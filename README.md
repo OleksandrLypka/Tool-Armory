@@ -1,163 +1,179 @@
-# HatchGrouper
+# ToolArmory
 
-A small Windows (WPF) tool that groups wall-niche sizes for water-meter (or others) inspection hatches
-into the smallest possible number of standard box sizes,
-so that one box can be manufactured for a whole group of similar niches instead of one box per niche.
+An engineering desktop toolkit and SolidWorks batch automation suite for Windows (WPF), built for mechanical designers, sheet-metal fabricators, and manufacturing engineers.
 
-**Version:** 0.4-beta · **Author:** Oleksandr Lypka · **License:** [CC BY-NC 4.0](LICENSE)
+**Version:** 0.5-beta · **Author:** Oleksandr Lypka · **License:** [CC BY-NC 4.0](LICENSE)
 
-## Features
+---
 
-- Paste the niche list straight from the customer's document (Word, Excel, plain text).
-- Full decimal millimeter support (0.1 mm precision) for niche dimensions in input text and calculations.
-- Exact grouping: finds the minimum number of groups that cover all niches, and assigns borderline niches that fit into several groups so that the maximum gap is minimal.
-- Per group: exact box size, drawing designation (W×H×D, mm), size with trim, hatch size, maximum gap, minimum trim lap, editable drawing code / note column, and the list of niches with source line numbers (by entrance).
-- Support for **single-piece bent sheet metal profiles** (CAD bend offsets `TrimDiffWMm = 116.2`, `TrimDiffHMm = 117.8`) where trim and box body form a single bent part.
-- Dedicated **Drawing size** column (`BoxDrawing`, e.g. `852 × 768 × 80`) with configurable rounding in Settings (To nearest, Always up / Ceiling, Always down / Floor).
-- Editable **Code / Note** column in the table for drawing designations, saved in project files and exported to CSV.
-- Direct **cell and row clipboard copying** via right-click Context Menu and `Ctrl+C` shortcut with status bar confirmation.
-- **Double-click group inspection**: double-clicking any group row in the main table directly opens the Extreme Cases window for that specific group.
-- Adjustable parameters: gap, trim, minimum lap, hatch offset, hatch opening clearance, mounting ears, box depth (symmetric on all sides by default; optional separate parameters/tolerance for width and height in **Settings…**).
-- Units of measurement (cm / mm) chosen separately for the input list, the parameter fields and the result table.
-- Interface languages: English (default), Ukrainian, Polish. Switch in **Settings…**.
-- **Formulas & CAD…** window: tabbed window with formulas, plain-language calculation explanation, and a step-by-step visual CAD guide with screenshots showing where to measure your 3D model in SolidWorks/Inventor.
-- **Click-to-enlarge image viewer**: full-resolution modal preview window with mouse wheel zoom, drag-to-pan, 1:1, and fit controls for CAD guide illustrations.
-- **Visualization…** window: interactive 2D map of niches and group bounding boxes with zoom, pan, and group highlighting.
-- **Extreme cases…** window: visual 2D cross-section schematic and recommendation analysis of critical cases (smallest and largest niches) with wall clearances and trim laps so you don't need to test every single niche.
-- **Niche specification tab (1.1, 1.2...)**: list of every niche with its matching box size, trim, hatch, and group, with one-click clipboard copying (`(1.1) Niche... - Box...`), dedicated CSV export, and a toggle to **group identical boxes together** in the list.
-- **Labels & Word (.docx) export**: dedicated window for previewing and printing installation stickers for field workers installing hatches across building entrances/floors (e.g. `Entrance: 1`, `Floor: 2`, `ID: 1.2`, drawing size, hatch size, group note), with entrance filtering, sorting, clipboard copy, and direct Microsoft Word (`.docx`) printable sticker sheet export.
-- Settings are saved automatically between runs.
-- Save / open a whole project (`*.hatch.json`) and export the result to CSV (opens correctly in Excel).
-- Readable error messages instead of crashes.
+## Tools & Features
+
+ToolArmory opens on a categorized home launcher where every tool runs in its own independent window with a **🏠 ← All Tools** navigation bar, automatic settings persistence (`%AppData%\ToolArmory\settings.json`), and full trilingual UI (**Ukrainian**, **English**, **Polish**) plus a configurable **SolidWorks Properties Dictionary** (`UK / EN / PL`).
+
+### 📐 SolidWorks & Documentation
+- **Batch Print & PDF Pipeline** (`SolidWorksPrintWindow`): queue `.SLDDRW` and `.PDF` files from folders, assemblies, or open SolidWorks documents; per-file printer, paper size, paper source/roll, orientation, and copy presets; queue save/load (`*.taprint` / `*.json`); automatically exits sheet-format edit mode before printing.
+- **Sheet Metal DXF Exporter** (`SolidWorksDxfExportWindow`): batch flat-pattern `.dxf` export from open parts, assemblies, selected components, or folders (`*.tadxf`), with bend lines, sketches, forming tools, hidden edges, and bounding-box options plus VBA macro export.
+- **Batch Macros & Automation** (`SolidWorksMacroWindow`): unified batch runner for `.SLDPRT`, `.SLDASM`, and `.SLDDRW` files with support for installing and running custom `.swp` / `.swb` / `.dll` macros (`%AppData%\ToolArmory\Macros\`) with **UI-exposed macro parameters** (auto-scanning `Const` declarations, editable parameter table with path pickers, automatic `.swb` Const override, and `%AppData%\ToolArmory\Macros\active_params.ini` + `TA_GetParam` VBA helper), plus built-in tasks:
+  - **Batch Custom Properties**: add, update, rename, or delete Document & Configuration properties with `{FileName}`, `{Folder}`, `{Date}`, and SolidWorks expressions (`"SW-Material"`, `"SW-Mass"`), quick buttons (incl. Title / Description), built-in & custom saved presets (`property_presets.json`), JSON export/import (`*.taprops.json`), plus sample property import.
+  - **Unify & Clean Conflicting Properties** (`PropertyConflictWindow`): full property audit across Custom and Configuration tabs — flags cross-tab conflicts (`Custom ≠ Config`), cross-tab duplicates, empty/broken `$PRP:` expressions, and multi-file value mismatches with color-coded diagnostics, Show-All junk cleanup mode, in-place rename, scope move (`Custom ↔ Config`), and one-click cleanup buttons.
+  - **Batch Renumber & Relink** (`BatchRenumberWindow`): shifts numbered SolidWorks parts/assemblies/drawings, updates all `.SLDASM` / `.SLDDRW` references via `ReplaceReferencedDocument`, detects numbering gaps in preview, and supports one-click gap compaction.
+  - **Sheet Metal Thickness & Bend Radius Replacement**: batch-updates `SheetMetal` thickness and bend radius across `.SLDPRT` files with optional filter by current thickness.
+  - **Replace Drawing Sheet Format (`.slddrt`)**: updates title blocks/borders across drawing sheets while preserving sheet size and scale.
+  - **Find & Replace in Drawing Notes**: replaces text across annotations, notes, and optionally sheet formats on all sheets.
+  - **Hide Sketches, Planes & Axes**: cleans model visibility across parts and assemblies.
+  - **Optimize Image Quality**: lowers mesh tessellation and disables saved tessellation in parts to shrink files and speed up large assemblies.
+  - **Write Mass & Bounding Box Properties**: writes mass (formula or numeric kg) and overall `L×W×H` dimensions into custom properties.
+  - **Assembly Mates Tool**: fix all, float all, or remove broken/error mates in `.SLDASM` assemblies.
+  - **Assembly Component Count (BOM)**: counts unique non-suppressed components per configuration and exports UTF-8 CSV.
+  - **Insert Sketch Block (`.SLDBLK`) at Face Center**: runs live in the active SolidWorks document on a selected planar face (or active 2D sketch), projects the face midpoint via `GetClosestPointOn` + `ModelToSketchTransform`, auto-heals the block's `InsertionPoint` to the geometric center of its sketch geometry, locks with `sgFIXED`, and exports a standalone VBA macro (`.bas`).
+  - **Batch Export PDF / STEP / IGES**, **Force Rebuild & Save (`Ctrl+Q`)**, **Isometric + Zoom to Fit**, and **Delete Empty Folders** (works without SolidWorks).
+- **Did I Make a Drawing?** (`DrawingCoverageWindow`): scans a project folder or active SolidWorks assembly to find parts/assemblies missing `.SLDDRW` drawings, with missing-only filter, clipboard export, and one-click open in SolidWorks.
+- **Current Projects & Pre-Release Checklist** (`ProjectChecklistWindow`): track active engineering projects with client, color-coded status, deadline & urgency badges, folder link, quick `.SLDDRW` check launch, progress bar, customizable **Default pre-release checklist** (e.g. overall & mounting dimensions on assembly drawings, sheet format exit, DXF, properties, BOM, interferences — editable and saveable as the template for new projects), **Custom checklist** for client-specific requirements, **Manager Mode** (assignee, priority, filter by engineer, issue single or per-assignee task packages `*.tatask.json` with ready-to-paste chat message, and import worker progress reports back), formatted **Word (`.docx`) export** (`DocxProjectReportWriter` — KPI strip, summary table, and optional per-project checklists for both Manager and Engineer views), full JSON **Export / Import** (merge or replace), clipboard summary report, automatic JSON persistence (`%AppData%\ToolArmory\projects.json`), plus **system tray background deadline reminders** and optional **Start with Windows** in Settings.
+- **SolidWorks Project Cleaner** (`SolidWorksProjectCleanerWindow`): finds unused files in a project folder that are not referenced by the target assembly.
+- **Part Code Builder**: ESKD and factory part designation constructor for machined and sheet-metal parts.
+
+### 🚪 Structures & Cabinets
+- **Inspection Hatches** (`MainWindow` / `Grouper`): exact set-cover grouping of wall-niche lists (cm or 0.1 mm precision) into minimal standardized box sizes, single-piece bent sheet metal offsets (`TrimDiffWMm`, `TrimDiffHMm`), editable codes/notes, grouped text report with group quantities (`№2) 902 × 780 × 80 (4 шт.)`), 2D visualization (`VisualizerWindow`), extreme-case cross-section analysis (`ExtremeCasesWindow`), Word `.docx` installation sticker sheets (`LabelsWindow` / `DocxLabelWriter`), illustrated **Formulas & CAD Guide** (`HelpWindow`), and **SolidWorks Configurations & Global Variables Sync** (`SolidWorksConfigSyncWindow` — creates/renames configurations, writes properties, and drives SolidWorks Global Variables `Ширина` / `Висота` / `Глибина` or direct dimensions).
+- **Gate, Wicket & Hinge Calculator** (`GateCalculatorWindow`): swing/sliding gates, wicket framing, Ø10 ball hinges, weld leg check, and live 2D canvas.
+- **Floor Cabinet & Control Cabinet Configurators** (`FloorCabinetWindow`, `ControlCabinetWindow`): 2D parametric diagrams, multi-door layouts, window cutouts, glass sizing, adhesive tape length, and BOM.
+- **Seal / Gasket Length `L` Calculator** (`SealLengthWindow`): outer/centerline/inner perimeter calculation for rectangular contours `W × H` with strip width `b`, 4 independent corner radii `R₁..R₄`, reserve `%` / joint allowance, and live 2D sketch preview.
+
+### ⚙ Manufacturing & Machining
+- **Fillet & Structural Weld Calculator** (`WeldingCalculatorWindow` / `WeldingModels`): 7 joint profiles (`Т1/Т3`, `У4/У5`, `Н1/Н2`, `С2/С8`, `Т8`, `П`, `С1`), independent rolled-profile selectors for **Part 1** and **Part 2** (plate, round pipe, box tube, I-beam, channel, angle, round bar) with automatic contact perimeter `L` and wall thickness `S₁/S₂`; burn-through and dissimilar-thickness checks; dynamic intermittent/tack weld mode (`15/50`, `20/50`, `30/100`, `50/150`) with EN 1993-1-8 gap limits and outdoor corrosion warnings; ГОСТ 2.312 / ISO 2553 drawing callouts; wire/electrode, gas, and arc-time estimates with 2D cross-section visualization.
+- **Tolerance & Roughness Advisor** (`ToleranceAdvisorWindow`): recommends general tolerances (`ISO 2768-mK/fH/cL`, `ISO 13920-B`), fits (`H7/g6`, `k6/H7`, `H12/H13`), and surface roughness `Ra` for parts without known mating assemblies, with size-based deviation lookup and copyable drawing notes.
+- **Sheet Metal K-Factor Calculator** (`KFactorCalculatorWindow`): K-factor, Bend Allowance (`BA`), and Bend Deduction (`BD`).
+- **Engineering Tech Calculators** (`TechCalculatorsWindow`): machining allowances, casting, forging, labor & cost estimation, countersink/counterbore depth & remaining wall check with ГОСТ 2.318 / ISO 15786 drawing callouts, and measured-vs-nominal checks (holes, threads, sheet thickness).
+
+### 📏 Layout & Fasteners
+- **Hole Layout Calculator** (`HoleLayoutWindow`): linear bar (6 modes including **desired exact pitch** reverse mode), circular flange PCD, and 2D rectangular grid; hole shapes (round, square, rectangle, slot, hex); live 2D diagram; copyable coordinates and pitch/margin summaries.
+- **Standard Gears & Chain Sprockets** (`GearSprocketWindow`): ISO 53 / ГОСТ 13755 / ГОСТ 16532 spur gears (single wheel or mating pair, module `m`, profile shift `x₁/x₂`, undercut check, **worn-gear reverse-engineering detector** supporting `da`, `df`, and base tangent span `W` with multi-reading lists, wear/ovality spread, and tip-wear warnings; **base tangent length `W` & tooth span `k`**; exact involute operating center distance `aw` and reverse `aw → x₁, x₂` solver; dynamic preferred-number tooth end chamfers `0.4m / 0.6m`; ГОСТ 2.402 callouts) and ISO 606 / ГОСТ 13568 roller chain sprockets (`06B-1`–`24B-1`, even chain links, exact center distance, ГОСТ 2.408 callouts), both with 2D canvas diagrams.
+- **Bolt Strength Classes** (`BoltStrengthWindow`): ISO 898-1 (`4.6`–`12.9`) and ISO 3506 (`A2-70`, `A4-80`) for `M4`–`M36`, ultimate & yield force, allowable tension/shear loads with safety factor and bolt count, tightening torque estimates, and full class comparison table.
+- **Bearings, Anchors, Fits & Drawing Scale**: ISO 15 / ГОСТ 8338 bearing lookup, anchor & concrete drill sizing, ISO 286 shaft/hole fits (`FitCheckWindow`), and drawing scale converter (`ScaleCalculatorWindow`).
+
+---
 
 ## Requirements
 
-- Windows 10/11
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (or Visual Studio 2022 with the ".NET desktop development" workload)
+- Windows 10 / 11 (x64)
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (for building from source)
+- SolidWorks (optional — required only for SolidWorks COM automation windows)
 
 ## Build and run
 
-```
-dotnet build src
-dotnet run --project src
+```powershell
+dotnet build src\ToolArmory.csproj
+dotnet run --project src\ToolArmory.csproj
 ```
 
-Or open `src/HatchGrouper.csproj` in Visual Studio and press F5.
+Or open `src\ToolArmory.sln` in Visual Studio and press F5.
 
 ## Releases
 
-```
+```powershell
 .\publish.ps1                      # interactive: asks to choose Self-Contained or Framework-Dependent
-.\publish.ps1 -SelfContained       # single self-contained .exe, works without .NET installed
+.\publish.ps1 -SelfContained       # single self-contained ToolArmory.exe, works without .NET installed
 .\publish.ps1 -FrameworkDependent  # small build, needs the .NET 8 Desktop Runtime
 ```
 
-The script puts the build and a `.zip` (with `LICENSE` and `README.md`) into the `releases` folder,
-named `HatchGrouper-v<version>-win-x64`. The version comes from `<Version>` in `src/HatchGrouper.csproj`.
-The contents of `releases` are not committed to git: upload the `.zip` to GitHub → Releases instead.
+The script outputs the build and a `.zip` (including `LICENSE` and `README.md`) into the `releases` folder, named `ToolArmory-v<version>-win-x64`. The version comes from `<Version>` in `src/ToolArmory.csproj`.
 
-## Usage
+---
 
-1. Paste the list of niches into the left box (an example is shown on first start).
-2. Check the parameters at the top and the units in **Settings…**.
-3. Press **Group**.
-4. Read the table, then **Save…** the project or **Export CSV…**.
+## Inspection Hatches: Usage & Formulas
 
-### Input format
+1. Open **📦 Inspection Hatches** from the home launcher.
+2. Paste the list of niches into the left box (one niche per line, `width x height`, optional entrance header `(2 entrance)` / `(2 під’їзд)` / `(2 klatka)`).
+3. Check the parameters at the top and units in **Settings…**.
+4. Press **Group**, inspect the table/report/extreme cases, export CSV/TXT/Word labels, or push directly to SolidWorks via **📐 To SolidWorks…**.
 
-One niche per line, `width x height`, in the unit chosen for the input list (cm by default):
-
-```
-(1 entrance)
-1)  84 x 89
-2)  86 x 89
-(2 entrance)
-1)  100 x 105
-```
-
-- A header line switches the current entrance: `(2 під’їзд)`, `(2 entrance)`, `(2 klatka)` or `Entrance 2`.
-- The separator can be Latin `x`, Cyrillic `х` or `×`; decimal comma or dot are both accepted.
-- Numbering (`1)`, `-`, tabs) and blank lines are ignored.
-- Other lines are skipped and counted in a warning under the table.
-
-## How it works
-
-All sizes are millimetres internally.
+All sizes are millimetres internally:
 
 | Parameter | Default | Meaning |
 |---|---|---|
 | Gap | 5 | gap between box and niche, per side |
 | Trim | 60 | nominal trim flange width beyond the nominal box body |
-| Min. lap | 25 | minimal trim overlap on the wall (assumption, confirm with the designer) |
-| Hatch smaller than trim (W / H) | 131.6 / 131.2 | how much smaller the hatch width / height is than the outer trim size |
-| Ears | 1 | flat mounting tabs/ears on top, bottom and sides (+1 mm per side; 0 allowed) |
-| Trim to box bend offset (W / H) | 116.2 / 117.8 | difference between outer trim and box body in CAD sheet metal bend profile |
+| Min. lap | 25 | minimal trim overlap on the wall |
+| Hatch smaller than trim (W / H) | 131.6 / 131.2 | difference between hatch door size and outer trim |
+| Ears | 1 | flat mounting tabs/ears per side (0 allowed) |
+| Trim to box bend offset (W / H) | 116.2 / 117.8 | difference between outer trim and box body in single-piece bent sheet metal profile |
 | Box Depth | 80 | standard box depth callout for drawings |
-
-Formulas:
 
 ```
 max gap per side       = trim - min. lap
-spread tolerance       = 2 * (max gap - (gap + ears))     # per dimension
+spread tolerance       = 2 * (max gap - (gap + ears))
 nominal box size       = smallest niche in the group - 2 * (gap + ears)
 size with trim         = nominal box size + 2 * trim
 actual CAD box body    = (trim width - 116.2) × (trim height - 117.8)
 drawing callout        = rounded(actual box W) × rounded(actual box H) × depth
 hatch size (W × H)     = (trim width - 131.6) × (trim height - 131.2)
-gap to box body        = (gap + ears) + spread / 2        # spread = largest - smallest niche in the group
+gap to box body        = (gap + ears) + spread / 2
 gap to ear             = gap to box body - ears
 lap on the wall        = trim - gap to box body
 ```
 
-Group: every distinct (width, height) is a point. A group is a `toleranceW × toleranceH` rectangle
-(a square by default when tolerance is symmetric on all sides).
-The program searches for the minimal number of rectangles that cover all points
-(exact set cover, depth-first search with pruning), and then assigns points that fall into
-several chosen rectangles so that the maximum gap across groups is minimal (see [`Grouper.cs`](src/Grouper.cs)).
+For a step-by-step visual CAD measurement tutorial, see [`docs/CAD_GUIDE.md`](docs/CAD_GUIDE.md) or click **Formulas & CAD…** inside the Inspection Hatches workspace.
 
-## CAD & Sheet Metal Profile Customization
-
-> [!NOTE]
-> Different manufacturers and sheet metal workshops use different sheet metal thicknesses, bend deductions (K-factors), and construction profiles.
-
-By default, HatchGrouper is configured for an **integrated single-piece bent sheet metal hatch** (where the internal box body and the outer trim flange are formed from a single unfolded sheet):
-- Outer trim dimensions are driven by the nominal flange width (e.g. 60 mm nominal trim: `TrimW = NominalBoxW + 2 * TrimMm`).
-- Internal box dimensions are calculated via CAD bend difference parameters:
-  - `TrimDiffWMm = 116.2 mm`
-  - `TrimDiffHMm = 117.8 mm`
-  - Result: `ActualBoxW = TrimW - 116.2 mm`, `ActualBoxH = TrimH - 117.8 mm`
-
-If your 3D CAD model or manufacturing technology uses a different profile (for example, a welded frame, a separate bolt-on trim profile, or different bending deductions for thicker/thinner sheet metal), these parameters can be customized in **Settings…** or in the source code to match your specific CAD model and workshop tooling.
-
-For a step-by-step visual tutorial with SolidWorks screenshots, see the **[CAD Measurement Guide (docs/CAD_GUIDE.md)](docs/CAD_GUIDE.md)** or open the **Formulas & CAD…** window directly in the application.
+---
 
 ## Project structure
 
 | File | Purpose |
 |---|---|
-| `src/Models.cs` | data classes, settings, units, input parser |
-| `src/Grouper.cs` | grouping algorithm (no UI code, easy to unit-test) |
+| `src/App.*` | application entry point, `OnLastWindowClose` lifecycle, shared `🏠 ← All Tools` header bar |
+| `src/MainWindow.*` | categorized home launcher + Inspection Hatches workspace, project save/load, CSV & TXT report |
+| `src/Models.cs`, `src/Grouper.cs` | data models, settings, `SwPropertyDictionary` (UK/EN/PL), exact set-cover hatch grouping |
 | `src/Localization.cs` | all UI texts in Ukrainian / English / Polish |
-| `src/MainWindow.*` | main window, project save/load, CSV export |
-| `src/SettingsWindow.*` | settings dialog (units, language) |
-| `src/HelpWindow.*` | formulas, calculation explanation, and CAD guide tutorial |
-| `src/ImagePreviewWindow.*` | modal image viewer with smooth zoom and pan for CAD illustrations |
-| `src/VisualizerWindow.*` | interactive 2D niche grouping map (zoom, pan, legend) |
-| `src/ExtremeCasesWindow.*` | 2D cross-section diagram and recommendation analysis of extreme cases |
-| `src/LabelsWindow.*` | interactive preview, sorting, filtering, and export for installation stickers |
-| `src/DocxLabelWriter.cs` | zero-dependency OpenXML Word (.docx) export for printable sticker sheets |
-| `src/SettingsStore.cs` | saves the settings to `%AppData%\HatchGrouper\settings.json` |
-| `docs/CAD_GUIDE.md` | illustrated CAD measurement guide (English & Ukrainian) |
+| `src/SettingsStore.cs`, `src/SettingsWindow.*` | persists settings to `%AppData%\ToolArmory\settings.json` + legacy folder cleaner |
+| `src/SolidWorksComHelper.cs` | shared IDispatch COM late-binding helpers for SolidWorks automation |
+| `src/SolidWorksMacro*`, `src/SolidWorksBlockCenterHelper.cs`, `src/ExternalMacroParamHelper.cs`, `src/MacroPresetsStore.cs`, `src/InstallMacroWindow.*` | batch macro runner, macro store (`%AppData%\ToolArmory\Macros\`), built-in SW tasks, favorite presets & JSON export/import, exposed external macro parameters & `.swp` installer |
+| `src/PropertyConflictWindow.*` | property conflict unifier across selected SolidWorks files |
+| `src/BatchRenumberWindow.*` | batch part renumbering, SolidWorks reference relinking, gap detection & compaction |
+| `src/DrawingCoverageWindow.*` | "Did I Make a Drawing?" `.SLDDRW` coverage scanner |
+| `src/ProjectChecklistModels.cs`, `src/ProjectChecklistWindow.*`, `src/DocxProjectReportWriter.cs` | current projects tracker, deadlines, Manager Mode (`*.tatask.json`), Word `.docx` report export, auto-save (`%AppData%\ToolArmory\projects.json`) |
+| `src/TrayReminderService.cs`, `src/WindowsStartupHelper.cs` | system tray icon, single-instance wake-up, background deadline balloon reminders, and HKCU Windows startup (`--tray`) |
+| `src/SolidWorksConfigSyncWindow.*` | sync hatch groups to SolidWorks configurations, properties, Global Variables & dimensions |
+| `src/SolidWorksPrint*`, `src/PdfPrintHelper.cs` | batch `.SLDDRW` / `.PDF` print pipeline, printer presets, paper sources |
+| `src/SolidWorksDxf*` | batch Sheet Metal flat-pattern DXF exporter & VBA generator |
+| `src/SolidWorksProjectCleanerWindow.*` | unused SolidWorks project file cleaner |
+| `src/WeldingModels.cs`, `src/WeldingCalculatorWindow.*` | fillet/structural weld calculator (7 joint profiles, dual rolled profiles, dynamic stitch `20/50`, EN 1993-1-8) |
+| `src/ToleranceAdvisorWindow.*` | ISO 2768 / ISO 13920 / `Ra` tolerance & roughness advisor |
+| `src/GearSprocketWindow.*` | spur gears (module, shift `x`, reverse detector) & roller chain sprockets with 2D canvas |
+| `src/BoltStrengthWindow.*` | ISO 898-1 / ISO 3506 bolt strength classes, loads & tightening torque |
+| `src/SealLengthWindow.*` | seal/gasket perimeter `L` calculator with 4 corner radii & 2D sketch canvas |
+| `src/HoleLayoutWindow.*` | hole pattern calculator (linear, PCD, grid, desired-pitch reverse mode) |
+| `src/KFactorCalculatorWindow.*`, `src/KFactorModels.cs` | sheet metal K-factor & bend allowance/deduction calculator |
+| `src/TechCalculatorsWindow.*`, `src/Tech*Models.cs` | allowances, casting, forging, labor, cost, countersink/counterbore, bearings, anchors, measured-vs-nominal |
+| `src/GateCalculatorWindow.*`, `src/Gate*` | gate, wicket & Ø10 hinge calculator with 2D canvas renderer |
+| `src/FloorCabinetWindow.*`, `src/ControlCabinetWindow.*` | floor & control cabinet configurators |
+| `src/FitCheckWindow.*`, `src/ScaleCalculatorWindow.*` | ISO 286 fits check and drawing scale calculator |
+| `src/VisualizerWindow.*`, `src/ExtremeCasesWindow.*`, `src/LabelsWindow.*`, `src/DocxLabelWriter.cs`, `src/HelpWindow.*` | hatch visualization, extreme-case analysis, Word `.docx` stickers, CAD guide |
+| `src/Resources/ToolArmory.ico` | multi-resolution application icon |
+
+---
+
+## Engineering Standards Referenced
+
+ToolArmory's calculators and reference modules implement formulas and tables from the following engineering standards:
+
+- **ISO 2768-1 / ГОСТ 30893** — General linear and angular tolerances (`f`, `m`, `c`) and surface roughness (`Ra`) defaults ([`ToleranceAdvisorWindow.xaml.cs`](src/ToleranceAdvisorWindow.xaml.cs)).
+- **ISO 13920** — General tolerances for welded constructions (Class `B`, linear/angular).
+- **ISO 286 / ГОСТ 25346 / ГОСТ 25347** — Shaft and hole limits and fits (`H7/g6`, `H8/f7`, `k6`, `H12/H13`, etc.) ([`FitCheckWindow.xaml.cs`](src/FitCheckWindow.xaml.cs)).
+- **ISO 898-1 / ISO 3506 / VDI 2230** — Bolt strength classes (`4.6`–`12.9`, `A2-70`, `A4-80`), allowable tension/shear loads, and tightening torques ([`BoltStrengthWindow.xaml.cs`](src/BoltStrengthWindow.xaml.cs)).
+- **ISO 15 / ГОСТ 8338 / ГОСТ 520** — Rolling bearing dimensions and seat fit recommendations ([`TechCalculatorsWindow.xaml.cs`](src/TechCalculatorsWindow.xaml.cs)).
+- **ISO 53 / ГОСТ 13755 / ГОСТ 16532 / ГОСТ 10948 / ГОСТ 2.402 / ISO 2203** — Standard module cylindrical spur gears (`m`, `d`, `da`, `df`, involute `aw`, profile shift `x`, base tangent length `W` over `k` teeth, preferred tooth end chamfers, drawing parameter tables) ([`GearSprocketWindow.xaml.cs`](src/GearSprocketWindow.xaml.cs)).
+- **ISO 606 / ГОСТ 13568 / ГОСТ 2.408** — Short-pitch transmission precision roller chains and sprockets (`06B-1`–`24B-1`) ([`GearSprocketWindow.xaml.cs`](src/GearSprocketWindow.xaml.cs)).
+- **ISO 2553 / ГОСТ 2.312 / EN 1993-1-8** — Symbolic representation of welded joints on drawings (fillet leg `k`, throat `a`, intermittent/stitch welds `20/50`, maximum spacing `16×S`, and outdoor corrosion rules) ([`WeldingModels.cs`](src/WeldingModels.cs)).
+- **ISO 15786 / ГОСТ 2.318 / DIN 74 / DIN EN 20273** — Countersink, counterbore, fastener clearance holes, and simplified drawing callouts ([`TechCountersinkModels.cs`](src/TechCountersinkModels.cs), [`TechCalculatorsWindow.xaml.cs`](src/TechCalculatorsWindow.xaml.cs)).
+- **ГОСТ 2.104 / ЄСКД** — Part designation / code construction and drawing scale rules ([`MainWindow.xaml.cs`](src/MainWindow.xaml.cs), [`ScaleCalculatorWindow.xaml.cs`](src/ScaleCalculatorWindow.xaml.cs)).
+
+---
 
 ## Adding or fixing a translation
 
 Every text is one line in `src/Localization.cs`: `["key"] = (Ukrainian, English, Polish)`.
-To add a language, add a value to `AppLanguage`, one more text to every row of the table (and to `Loc.T`) and an item to the language list in `SettingsWindow`.
+To add a language, add a value to `AppLanguage`, one more text to every row of the table (and to `Loc.T`), and an item to the language list in `SettingsWindow`.
 
-## Roadmap
-
-- Unit tests for `Grouper` (expected result for the sample list: 10 groups at 60 mm tolerance).
-- Optional visual label designer with custom layout templates.
+---
 
 ## License
 
@@ -175,7 +191,7 @@ In plain words:
 
 ### Additional permission: use at work
 
-Using HatchGrouper as a tool in your daily work, including at a commercial company
+Using ToolArmory as a tool in your daily work, including at a commercial company
 (for example to prepare quotations or production sizes), is explicitly allowed and is
 **not** considered commercial use under this license. The results you get from the program are yours.
 A company may also modify the code to fit its own needs and use that modified version internally;
@@ -185,7 +201,17 @@ a new commercial product based on its code.
 
 For anything beyond that, contact the author to agree on separate terms.
 
+---
+
 ## Changelog
+
+### v0.5-beta
+- **Rebranded to ToolArmory** with custom multi-resolution icon (`ToolArmory.ico`), categorized Home Launcher, independent tool windows (`OnLastWindowClose`), uniform **🏠 ← All Tools** header bar, and clean `%AppData%\ToolArmory\` storage (with optional legacy cleaner in Settings).
+- **SolidWorks Batch Macros & Automation**: batch custom properties, property conflict unifier, batch renumber & relink with gap detection/compaction, sheet-metal thickness & bend radius replacement, drawing sheet format replacement (`.slddrt`), find & replace in drawing notes/title blocks, hide sketches/planes/axes, image quality optimization, mass & bounding-box properties, assembly mates (fix/float/delete broken), assembly BOM component count CSV, PDF/STEP/IGES export, empty-folder cleanup, and custom `.swp` / `.swb` / `.dll` macro installation.
+- **SolidWorks Tools**: Batch Print & PDF Pipeline (`*.taprint`), Sheet Metal DXF Exporter (`*.tadxf`), "Did I Make a Drawing?" (`.SLDDRW` coverage scanner), **Current Projects & Pre-Release Checklist** (`projects.json` auto-save, customizable default template & per-project client checklist), Project Cleaner, SolidWorks Configurations & Global Variables Sync for Inspection Hatches, and configurable SolidWorks Properties Dictionary (`UK / EN / PL`).
+- **New Engineering Calculators**: Tolerance & Roughness Advisor (`ISO 2768` / `ISO 13920` / `Ra`), Standard Gears & Chain Sprockets (single/pair 2D canvas, profile shift `x`, reverse standard module detector, drawing callouts), Bolt Strength Classes (`ISO 898-1` / `ISO 3506`), Seal/Gasket Length `L` with live 2D diagram, Hole Layout (6 modes incl. desired-pitch reverse mode & copy buttons), K-Factor, Gate/Wicket/Hinge Calculator, Floor & Control Cabinets, Tech Calculators (allowances, casting, forging, labor, cost, countersink/counterbore callouts, bearings, anchors, measured-vs-nominal), Fits, and Drawing Scale.
+- **Upgraded Welding Calculator**: 7 joint profiles, independent rolled profiles for Part 1 & Part 2 (pipe, box tube, I-beam, channel, angle, round bar), dynamic stitch/tack mode (`15/50`, `20/50`, `30/100`, `50/150`), EN 1993-1-8 spacing & outdoor corrosion checks, and ГОСТ 2.312 / ISO 2553 callouts.
+- **Inspection Hatches Report**: added group quantity in report headers (`№2) 902 × 780 × 80 (4 шт.)`), direct TXT export, and live sync.
 
 ### v0.4-beta
 - **Worker Installation Labels & Word (.docx) export**: dedicated window for previewing and printing installation sticker sheets for site workers (`Entrance: 1`, `Floor: 2`, `ID: 1.2`, drawing box size, wall niche, hatch door size, trim, group name, code/note).
@@ -216,7 +242,7 @@ For anything beyond that, contact the author to agree on separate terms.
 - **Extreme cases & gap analysis** window (`ExtremeCasesWindow`) with 2D cross-section diagram, critical niches check (narrowest, lowest, widest, tallest, envelope), and dynamic clearance recommendations.
 
 ### v0.1
-Initial release of HatchGrouper — a WPF tool for grouping wall-niche sizes into standardized inspection hatch box sizes:
+Initial release — a WPF tool for grouping wall-niche sizes into standardized inspection hatch box sizes:
 - Paste the niche list straight from the customer's document (Word, Excel, plain text).
 - Exact grouping: finds the minimum number of groups that cover all niches, and assigns borderline niches that fit into several groups so that the maximum gap is minimal.
 - Per group: box size, hatch size, maximum gap, minimum trim lap, and the list of niches (by entrance).
