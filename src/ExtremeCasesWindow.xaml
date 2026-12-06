@@ -1,4 +1,4 @@
-<Window x:Class="HatchGrouper.ExtremeCasesWindow"
+<Window x:Class="ToolArmory.ExtremeCasesWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Аналіз зазорів та крайні випадки" Height="660" Width="960" MinHeight="520" MinWidth="800"

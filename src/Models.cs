@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
-namespace HatchGrouper
+namespace ToolArmory
 {
     /// <summary>One wall niche. All sizes are stored in millimetres.</summary>
     public class Niche
@@ -30,7 +30,7 @@ namespace HatchGrouper
         public UserException(string message) : base(message) { }
     }
 
-    /// <summary>Program version (shown in the window title). Set in HatchGrouper.csproj.</summary>
+    /// <summary>Program version (shown in the window title). Set in ToolArmory.csproj.</summary>
     public static class AppInfo
     {
         public const string Author = "Oleksandr Lypka";
@@ -48,7 +48,7 @@ namespace HatchGrouper
                     return plusIdx > 0 ? info.Substring(0, plusIdx) : info;
                 }
                 var v = typeof(AppInfo).Assembly.GetName().Version;
-                return v == null ? "0.4-beta" : $"{v.Major}.{v.Minor}-beta";
+                return v == null ? "0.5-beta" : $"{v.Major}.{v.Minor}-beta";
             }
         }
     }
@@ -63,12 +63,64 @@ namespace HatchGrouper
     }
 
     /// <summary>All tunable parameters. Change them here or in the UI, never inside the algorithm.</summary>
+    public sealed class SwPropertyDictionary
+    {
+        public string Code { get; init; }
+        public string Title { get; init; }
+        public string Material { get; init; }
+        public string Weight { get; init; }
+        public string Author { get; init; }
+        public string Checker { get; init; }
+        public string Date { get; init; }
+        public string Quantity { get; init; }
+
+        public static SwPropertyDictionary Current => Get(SettingsStore.Load().SwPropertyLanguage);
+
+        public static SwPropertyDictionary Get(AppLanguage lang) => lang switch
+        {
+            AppLanguage.En => new SwPropertyDictionary
+            {
+                Code = "PartNo",
+                Title = "Description",
+                Material = "Material",
+                Weight = "Weight",
+                Author = "DrawnBy",
+                Checker = "CheckedBy",
+                Date = "Date",
+                Quantity = "Quantity"
+            },
+            AppLanguage.Pl => new SwPropertyDictionary
+            {
+                Code = "Oznaczenie",
+                Title = "Nazwa",
+                Material = "Materiał",
+                Weight = "Masa",
+                Author = "Opracował",
+                Checker = "Sprawdził",
+                Date = "Data",
+                Quantity = "Ilość"
+            },
+            _ => new SwPropertyDictionary
+            {
+                Code = "Позначення",
+                Title = "Найменування",
+                Material = "Матеріал",
+                Weight = "Маса",
+                Author = "Розробник",
+                Checker = "Перевірив",
+                Date = "Дата",
+                Quantity = "Кількість"
+            }
+        };
+    }
+
     public class Settings
     {
         public LengthUnit InputUnit { get; set; } = LengthUnit.Cm;   // unit of niche sizes in the input text
         public LengthUnit ParamUnit { get; set; } = LengthUnit.Mm;   // unit of the parameter fields
         public LengthUnit DisplayUnit { get; set; } = LengthUnit.Cm; // unit of sizes in the result table / CSV
         public AppLanguage Language { get; set; } = AppLanguage.En; // interface language, English by default (an app preference, not part of a project)
+        public AppLanguage SwPropertyLanguage { get; set; } = AppLanguage.Uk; // SolidWorks custom property names dictionary (UK / EN / PL)
         public bool SeparateTolerance { get; set; } = false;         // false = symmetric on all sides (default); true = separate W and H
         public BoxRounding BoxRounding { get; set; } = BoxRounding.Nearest; // rounding for the drawing box size
 
@@ -106,6 +158,113 @@ namespace HatchGrouper
 
         /// <summary>Whether identical boxes should be grouped together in the detailed niche list.</summary>
         public bool GroupNichesByBox { get; set; } = false;
+
+        // First-run & QoL persisted state
+        public bool HasShownInitialSettings { get; set; } = false;
+
+        // System tray, Windows startup & deadline reminders
+        public bool MinimizeToTray { get; set; } = true;
+        public bool StartWithWindows { get; set; } = false;
+        public bool DeadlineRemindersEnabled { get; set; } = true;
+        public int DeadlineReminderDaysBefore { get; set; } = 1;
+
+        // Manager mode (task JSON assignment)
+        public bool ManagerModeEnabled { get; set; } = false;
+        public string ManagerName { get; set; } = "";
+
+        // SolidWorks batch macros auto-remembered last fields
+        public int MacroExportFormatIndex { get; set; } = 0;
+        public string MacroExportFolder { get; set; } = "";
+        public bool MacroExportOverwrite { get; set; } = true;
+        public string SmFilterOldThick { get; set; } = "";
+        public string SmNewThick { get; set; } = "2.0";
+        public string SmNewRadius { get; set; } = "2.0";
+        public bool MacroWriteMass { get; set; } = true;
+        public string MacroMassPropName { get; set; } = "";
+        public bool MacroMassAsFormula { get; set; } = true;
+        public bool MacroWriteBBox { get; set; } = true;
+        public string MacroBBoxPropName { get; set; } = "";
+        public bool MacroWriteSeparateDims { get; set; } = false;
+        public string MacroDimLProp { get; set; } = "L";
+        public string MacroDimWProp { get; set; } = "W";
+        public string MacroDimHProp { get; set; } = "H";
+        public string EmptyFoldersLastRoot { get; set; } = "";
+        public bool EmptyFoldersIgnoreTemp { get; set; } = true;
+        public bool EmptyFoldersPreviewOnly { get; set; } = true;
+
+        // SolidWorks DXF Exporter QoL state
+        public int SwDxfSourceMode { get; set; } = 0;
+        public string SwDxfAssemblyPath { get; set; } = "";
+        public string SwDxfSourceFolder { get; set; } = "";
+        public bool SwDxfIncludeSubfolders { get; set; } = false;
+        public string SwDxfOutputFolder { get; set; } = "";
+        public bool SwDxfSkipExisting { get; set; } = true;
+        public bool SwDxfSheetMetalOnly { get; set; } = true;
+        public bool SwDxfLaunchIfNotRunning { get; set; } = true;
+        public bool SwDxfIncludeBendLines { get; set; } = false;
+        public bool SwDxfIncludeSketches { get; set; } = false;
+        public bool SwDxfIncludeFormingTools { get; set; } = false;
+        public bool SwDxfIncludeHiddenEdges { get; set; } = false;
+        public bool SwDxfMergeCoplanarFaces { get; set; } = false;
+        public bool SwDxfIncludeBoundingBox { get; set; } = false;
+        public List<SavedDxfQueueItem> SwDxfQueue { get; set; } = new();
+
+        // Tech calculators QoL state
+        public int TechCalcLastTabIndex { get; set; } = 0;
+
+        // Hole layout calculator QoL state
+        public double HoleLengthMm { get; set; } = 493.2;
+        public int HoleCount { get; set; } = 4;
+        public double HoleEdgeLeftMm { get; set; } = 25.0;
+        public double HoleEdgeRightMm { get; set; } = 25.0;
+        public double HolePitchMm { get; set; } = 150.0;
+        public double HoleDiameterMm { get; set; } = 8.5;
+        public double HoleHeightMm { get; set; } = 8.5;
+        public int HoleShapeIndex { get; set; } = 0; // 0: Circle, 1: Square, 2: Rect, 3: Slot, 4: Hex
+        public int HoleModeIndex { get; set; } = 0;
+
+        // SolidWorks pipeline printing QoL state
+        public bool HasInitializedPrintPresets { get; set; } = false;
+        public List<PrintPreset> PrintPresets { get; set; } = new();
+        public string PrintLastFolder { get; set; } = "";
+        public string PrintPdfOutputFolder { get; set; } = "";
+        public List<SavedPrintQueueItem> PrintQueue { get; set; } = new();
+
+        // Scale calculator QoL state
+        public double ScaleWrittenMm { get; set; } = 1000.0;
+        public double ScaleMeasuredMm { get; set; } = 50.0;
+    }
+
+    public class SavedPrintQueueItem
+    {
+        public string FilePath { get; set; } = "";
+        public bool IsEnabled { get; set; } = true;
+        public string PresetName { get; set; } = "Власний";
+        public string PrinterName { get; set; } = "";
+        public string PaperSize { get; set; } = "Auto";
+        public string PaperSource { get; set; } = "Auto";
+        public string Orientation { get; set; } = "Auto";
+        public bool ScaleToFit { get; set; } = true;
+        public int Copies { get; set; } = 1;
+    }
+
+    public class SavedDxfQueueItem
+    {
+        public string PartPath { get; set; } = "";
+        public string PartName { get; set; } = "";
+        public bool IsSelected { get; set; } = true;
+        public string DxfPath { get; set; } = "";
+    }
+
+    public class PrintPreset
+    {
+        public string Name { get; set; } = "";
+        public string PrinterName { get; set; } = "";
+        public string PaperSize { get; set; } = "Auto";     // Auto, A4, A3, A2, A1, A0, Letter
+        public string PaperSource { get; set; } = "Auto";   // Auto, Roll (Рулон), Sheet / Лоток
+        public string Orientation { get; set; } = "Auto";   // Auto, Landscape, Portrait
+        public bool ScaleToFit { get; set; } = true;
+        public int Copies { get; set; } = 1;
     }
 
     /// <summary>A set of niches that share one box size.</summary>

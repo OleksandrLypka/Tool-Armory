@@ -1,4 +1,4 @@
-<Window x:Class="HatchGrouper.HelpWindow"
+<Window x:Class="ToolArmory.HelpWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Formulas &amp; CAD Guide" Height="720" Width="850" MinWidth="600" MinHeight="450"

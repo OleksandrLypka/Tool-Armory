@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <RootNamespace>ToolArmory</RootNamespace>
+    <AssemblyName>ToolArmory</AssemblyName>
+    <Version>0.5-beta</Version>
+    <Authors>Oleksandr Lypka</Authors>
+    <Company>Oleksandr Lypka</Company>
+    <Product>ToolArmory</Product>
+    <Copyright>Copyright (c) Oleksandr Lypka</Copyright>
+    <ApplicationIcon>Resources\ToolArmory.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\CadGuide\*.png" />
+    <Resource Include="Resources\ToolArmory.ico" />
+  </ItemGroup>
+</Project>

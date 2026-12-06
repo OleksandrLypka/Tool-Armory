@@ -1,4 +1,4 @@
-namespace HatchGrouper
+namespace ToolArmory
 {
     /// <summary>
     /// Finds the minimal number of groups such that, inside every group,

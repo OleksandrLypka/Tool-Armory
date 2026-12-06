@@ -1,9 +1,200 @@
-<Window x:Class="HatchGrouper.MainWindow"
+<Window x:Class="ToolArmory.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Групування ніш для ревізійних люків" Height="640" Width="1240">
+        Title="ToolArmory" Height="700" Width="1260" Background="#F8FAFC"
+        Icon="pack://application:,,,/Resources/ToolArmory.ico">
     <!-- All visible texts are (re)assigned from Localization.cs in MainWindow.UpdateTexts() -->
-    <Grid Margin="8">
+    <Grid>
+        <!-- ==================== HOME LAUNCHER VIEW ==================== -->
+        <ScrollViewer x:Name="LauncherView" VerticalScrollBarVisibility="Auto" Padding="20">
+            <StackPanel MaxWidth="1180">
+                <!-- Header -->
+                <DockPanel Margin="0,0,0,16">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="HomeHideToTrayButton" Click="HideToTray_Click" Padding="10,6" Margin="0,0,8,0"
+                                Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" Cursor="Hand" />
+                        <Button x:Name="HomeSettingsButton" Click="Settings_Click" Padding="12,6" Background="White" BorderBrush="#CBD5E1" Cursor="Hand" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock x:Name="HomeTitleText" FontSize="22" FontWeight="Bold" Foreground="#0F172A" />
+                        <TextBlock x:Name="HomeSubtitleText" FontSize="12.5" Foreground="#64748B" Margin="0,3,0,0" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- Category 1: SolidWorks & Docs -->
+                <TextBlock x:Name="HomeCatSwText" FontSize="14" FontWeight="Bold" Foreground="#1E40AF" Margin="0,4,0,8" />
+                <WrapPanel Margin="0,0,0,14">
+                    <Button Click="SolidWorksPrint_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BFDBFE" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardPrintTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardPrintDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="SolidWorksDxf_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BFDBFE" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardDxfTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardDxfDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="SolidWorksCleaner_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BFDBFE" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardCleanerTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardCleanerDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="PartCode_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BFDBFE" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardCodeTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardCodeDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="SolidWorksMacros_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BFDBFE" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardMacrosTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardMacrosDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="DrawingCoverage_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BFDBFE" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardDrwCheckTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardDrwCheckDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="ProjectChecklist_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="#EFF6FF" BorderBrush="#93C5FD" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardProjTitle" FontWeight="Bold" FontSize="13" Foreground="#1E3A8A" />
+                            <TextBlock x:Name="CardProjDesc" FontSize="11" Foreground="#1E40AF" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+
+                <!-- Category 2: Structures & Cabinets -->
+                <TextBlock x:Name="HomeCatStructText" FontSize="14" FontWeight="Bold" Foreground="#166534" Margin="0,4,0,8" />
+                <WrapPanel Margin="0,0,0,14">
+                    <Button Click="OpenHatchWorkspace_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="#F0FDF4" BorderBrush="#86EFAC" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardHatchTitle" FontWeight="Bold" FontSize="13" Foreground="#14532D" />
+                            <TextBlock x:Name="CardHatchDesc" FontSize="11" Foreground="#166534" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="Gate_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BBF7D0" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardGateTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardGateDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="FloorCabinet_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BBF7D0" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardFloorTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardFloorDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="ControlCabinet_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BBF7D0" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardCtrlTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardCtrlDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="SealLength_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BBF7D0" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardSealTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardSealDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+
+                <!-- Category 3: Tech & Machining -->
+                <TextBlock x:Name="HomeCatTechText" FontSize="14" FontWeight="Bold" Foreground="#9A3412" Margin="0,4,0,8" />
+                <WrapPanel Margin="0,0,0,14">
+                    <Button Click="TechCalcs_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#FED7AA" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardTechTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardTechDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="Countersink_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#FED7AA" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardCsTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardCsDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="MeasuredVs_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#FED7AA" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardMvnTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardMvnDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="KFactor_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#FED7AA" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardKFactorTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardKFactorDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="Welding_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#FED7AA" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardWeldTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardWeldDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="ToleranceAdvisor_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#FED7AA" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardTolTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardTolDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+
+                <!-- Category 4: Layout & Fasteners -->
+                <TextBlock x:Name="HomeCatLayoutText" FontSize="14" FontWeight="Bold" Foreground="#475569" Margin="0,4,0,8" />
+                <WrapPanel>
+                    <Button Click="HoleLayout_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardHoleTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardHoleDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="Bearing_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardBearingTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardBearingDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="Anchor_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardAnchorTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardAnchorDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="FitCheck_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardFitTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardFitDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="ScaleCalc_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardScaleTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardScaleDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="GearSprocket_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardGearTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardGearDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="BoltStrength_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                        <StackPanel>
+                            <TextBlock x:Name="CardBoltTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
+                            <TextBlock x:Name="CardBoltDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ==================== HATCH GROUPER WORKSPACE ==================== -->
+        <Grid x:Name="HatchWorkspaceView" Margin="8" Visibility="Collapsed">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="210" />
             <ColumnDefinition Width="*" />
@@ -49,19 +240,22 @@
                 <TextBox x:Name="LapHBox" Text="25" Width="40" Margin="4,0,12,0" />
             </WrapPanel>
             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Button x:Name="BackToLauncherButton" Click="BackToLauncher_Click" Padding="10,4" Margin="0,0,10,0" FontWeight="SemiBold" Background="#EFF6FF" BorderBrush="#93C5FD" />
                 <Button x:Name="GroupButton" Click="Group_Click" Padding="12,4" Margin="0,0,8,0" />
                 <Button x:Name="VisualizerButton" Click="Visualizer_Click" Padding="12,4" Margin="0,0,8,0" />
                 <Button x:Name="ExtremesButton" Click="Extremes_Click" Padding="12,4" Margin="0,0,8,0" />
                 <Button x:Name="NicheListButton" Click="NicheList_Click" Padding="12,4" Margin="0,0,8,0" />
+                <Button x:Name="ReportButton" Click="Report_Click" Padding="12,4" Margin="0,0,8,0" />
                 <Button x:Name="OpenButton" Click="Open_Click" Padding="12,4" Margin="0,0,8,0" />
                 <Button x:Name="SaveButton" Click="Save_Click" Padding="12,4" Margin="0,0,8,0" />
                 <Button x:Name="ExportButton" Click="Export_Click" Padding="12,4" Margin="0,0,8,0" />
                 <Button x:Name="SettingsButton" Click="Settings_Click" Padding="12,4" Margin="0,0,8,0" />
                 <Button x:Name="LabelsMainButton" Click="Labels_Click" Padding="12,4" Margin="0,0,8,0" />
+                <Button x:Name="SwSyncButton" Click="SwSync_Click" Padding="12,4" Margin="0,0,8,0" Background="#ECFDF5" BorderBrush="#6EE7B7" />
                 <Button x:Name="HelpButton" Click="Help_Click" Padding="12,4" />
             </WrapPanel>
             <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap" />
-            <TabControl x:Name="ViewsTabControl">
+            <TabControl x:Name="ViewsTabControl" SelectionChanged="ViewsTabControl_SelectionChanged">
                 <TabItem x:Name="GroupsTabItem">
                     <DataGrid x:Name="ResultGrid" AutoGenerateColumns="False" IsReadOnly="False"
                               CanUserAddRows="False" HeadersVisibility="Column" MouseDoubleClick="ResultGrid_MouseDoubleClick"
@@ -70,6 +264,11 @@
                             <ContextMenu x:Name="ResultGridContextMenu">
                                 <MenuItem x:Name="CopyCellMenuItem" Click="CopyCell_Click" InputGestureText="Ctrl+C" />
                                 <MenuItem x:Name="CopyRowMenuItem" Click="CopyRow_Click" />
+                                <Separator />
+                                <MenuItem x:Name="CreateCabinetFromGroupMenuItem" Click="CreateCabinetFromGroup_Click" />
+                                <MenuItem x:Name="CreateControlCabinetFromGroupMenuItem" Click="CreateControlCabinetFromGroup_Click" />
+                                <Separator />
+                                <MenuItem x:Name="CopyReportMenuItem" Click="CopyReport_Click" />
                             </ContextMenu>
                         </DataGrid.ContextMenu>
                         <DataGrid.Columns>
@@ -105,6 +304,7 @@
                     <DockPanel>
                         <WrapPanel DockPanel.Dock="Top" Margin="0,6,0,8">
                             <Button x:Name="CopyNicheListButton" Click="CopyNicheList_Click" Padding="12,4" Margin="0,0,8,0" />
+                            <Button x:Name="CopyReportQuickButton" Click="CopyReport_Click" Padding="12,4" Margin="0,0,8,0" />
                             <Button x:Name="ExportNichesButton" Click="ExportNiches_Click" Padding="12,4" Margin="0,0,8,0" />
                             <Button x:Name="LabelsButton" Click="Labels_Click" Padding="12,4" Margin="0,0,12,0" />
                             <CheckBox x:Name="GroupByBoxCheckBox" VerticalAlignment="Center" Margin="0,0,12,0"
@@ -118,6 +318,11 @@
                                 <ContextMenu x:Name="NichesGridContextMenu">
                                     <MenuItem x:Name="CopyNicheCellMenuItem" Click="CopyCell_Click" InputGestureText="Ctrl+C" />
                                     <MenuItem x:Name="CopyNicheRowMenuItem" Click="CopyRow_Click" />
+                                    <Separator />
+                                    <MenuItem x:Name="CreateCabinetFromNicheMenuItem" Click="CreateCabinetFromNiche_Click" />
+                                    <MenuItem x:Name="CreateControlCabinetFromNicheMenuItem" Click="CreateControlCabinetFromNiche_Click" />
+                                    <Separator />
+                                    <MenuItem x:Name="CopyReportNichesMenuItem" Click="CopyReport_Click" />
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                             <DataGrid.Columns>
@@ -141,7 +346,23 @@
                         </DataGrid>
                     </DockPanel>
                 </TabItem>
+                <TabItem x:Name="ReportTabItem">
+                    <DockPanel Margin="0,6,0,0">
+                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <Button x:Name="CopyReportButton" Click="CopyReport_Click" Padding="14,4" Margin="0,0,8,0" FontWeight="SemiBold"
+                                    Background="#0284C7" Foreground="White" BorderThickness="0" Cursor="Hand" />
+                            <Button x:Name="ExportReportTxtButton" Click="ExportReportTxt_Click" Padding="12,4" Margin="0,0,12,0" Cursor="Hand" />
+                            <TextBlock x:Name="ReportHintLabel" VerticalAlignment="Center" Foreground="#64748B" FontSize="11" />
+                        </WrapPanel>
+                        <TextBox x:Name="ReportTextBox" IsReadOnly="True" AcceptsReturn="True"
+                                 FontFamily="Consolas, Segoe UI, monospace" FontSize="13"
+                                 Background="White" Foreground="#0F172A" BorderBrush="#CBD5E1"
+                                 BorderThickness="1" Padding="12,10"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
+                    </DockPanel>
+                </TabItem>
             </TabControl>
         </DockPanel>
+        </Grid>
     </Grid>
 </Window>

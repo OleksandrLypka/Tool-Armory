@@ -5,7 +5,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 
-namespace HatchGrouper
+namespace ToolArmory
 {
     /// <summary>Generates clean OpenXML Word document (.docx) with printable installation labels.</summary>
     public static class DocxLabelWriter

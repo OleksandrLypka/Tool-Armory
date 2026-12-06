@@ -2,14 +2,41 @@ using System.IO;
 using System.Text;
 using System.Text.Json;
 
-namespace HatchGrouper
+namespace ToolArmory
 {
-    /// <summary>Persists the program settings between runs (%AppData%\HatchGrouper\settings.json).</summary>
+    /// <summary>Persists the program settings between runs (%AppData%\ToolArmory\settings.json).</summary>
     public static class SettingsStore
     {
         private static readonly string FilePath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "HatchGrouper", "settings.json");
+            "ToolArmory", "settings.json");
+
+        public static readonly string LegacyDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "HatchGrouper");
+
+        public static bool HasLegacySaves() => Directory.Exists(LegacyDirectory);
+
+        public static bool CleanLegacySaves()
+        {
+            if (!Directory.Exists(LegacyDirectory)) return false;
+            Directory.Delete(LegacyDirectory, recursive: true);
+            return true;
+        }
+
+        public static bool Exists => File.Exists(FilePath);
+
+        public static void Update(Action<Settings> mutator)
+        {
+            if (mutator == null) return;
+            try
+            {
+                var s = Load();
+                mutator(s);
+                Save(s);
+            }
+            catch { }
+        }
 
         /// <summary>Returns saved settings, or defaults if the file is missing or damaged.</summary>
         public static Settings Load()

@@ -1,4 +1,4 @@
-﻿# Builds a release of HatchGrouper into the "releases" folder.
+﻿# Builds a release of ToolArmory into the "releases" folder.
 #
 #   .\publish.ps1                      interactive prompt (asks 1 or 2)
 #   .\publish.ps1 -SelfContained       self-contained single .exe (works without .NET installed, bigger)
@@ -11,12 +11,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$project = Join-Path $root 'src\HatchGrouper.csproj'
+$project = Join-Path $root 'src\ToolArmory.csproj'
 
 # If no switch was explicitly passed via command line, prompt interactively
 if (-not $PSBoundParameters.ContainsKey('FrameworkDependent') -and -not $PSBoundParameters.ContainsKey('SelfContained')) {
     Write-Host ""
-    Write-Host "=== HatchGrouper: Release Build ===" -ForegroundColor Cyan
+    Write-Host "=== ToolArmory: Release Build ===" -ForegroundColor Cyan
     Write-Host "Select build type:"
     Write-Host "  [1] Self-Contained      - runs on any PC without .NET installed (approx. 150 MB) [default]" -ForegroundColor Green
     Write-Host "  [2] Framework-Dependent - requires .NET 8 Desktop Runtime installed (approx. 1-2 MB)" -ForegroundColor Yellow
@@ -34,7 +34,7 @@ if (-not $PSBoundParameters.ContainsKey('FrameworkDependent') -and -not $PSBound
 $version = @($csproj.Project.PropertyGroup.Version) | Where-Object { $_ } | Select-Object -First 1
 if (-not $version) { throw "No <Version> found in $project" }
 
-$name = "HatchGrouper-v$version-win-x64"
+$name = "ToolArmory-v$version-win-x64"
 if ($FrameworkDependent) { $name += '-framework-dependent' }
 $releases = Join-Path $root 'releases'
 $out = Join-Path $releases $name

@@ -7,7 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace HatchGrouper
+namespace ToolArmory
 {
     /// <summary>Window with formulas, plain explanation, and visual CAD guide tutorial.</summary>
     public partial class HelpWindow : Window

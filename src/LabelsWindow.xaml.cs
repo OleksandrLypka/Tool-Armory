@@ -8,7 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace HatchGrouper
+namespace ToolArmory
 {
     /// <summary>Window for previewing and exporting printable worker installation labels to Word (.docx).</summary>
     public partial class LabelsWindow : Window

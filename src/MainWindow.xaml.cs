@@ -11,7 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace HatchGrouper
+namespace ToolArmory
 {
     public partial class MainWindow : Window
     {
@@ -28,9 +28,19 @@ namespace HatchGrouper
         public MainWindow()
         {
             InitializeComponent();
-            ApplySettings(SettingsStore.Load());
+            bool isFirstRun = !SettingsStore.Exists;
+            var loaded = SettingsStore.Load();
+            ApplySettings(loaded);
             InputBox.Text = ExampleFor(_inputUnit);
             Closing += (_, _) => SaveSettingsQuietly();
+            Loaded += (_, _) =>
+            {
+                if (isFirstRun || !loaded.HasShownInitialSettings)
+                {
+                    Settings_Click(this, new RoutedEventArgs());
+                    SettingsStore.Update(s => s.HasShownInitialSettings = true);
+                }
+            };
 
             // Auto-save settings whenever user finishes editing any parameter field
             RoutedEventHandler onParamLostFocus = (_, _) => SaveSettingsQuietly();
@@ -107,6 +117,7 @@ namespace HatchGrouper
                         {
                             foreach (var nr in _nicheRows.Where(r => r.GroupNo == grp.No))
                                 if (nr.Note != grp.Note) nr.Note = grp.Note;
+                            UpdateReportText();
                         }
                     };
                 }
@@ -144,6 +155,7 @@ namespace HatchGrouper
                                 {
                                     foreach (var sibling in _nicheRows.Where(r => r.GroupNo == nr.GroupNo && r != nr))
                                         if (sibling.Note != nr.Note) sibling.Note = nr.Note;
+                                    UpdateReportText();
                                 }
                             }
                         };
@@ -153,6 +165,7 @@ namespace HatchGrouper
                 _nicheRows = nicheList;
                 UpdateNichesGridSorting();
                 NichesCountLabel.Text = Loc.T("status.niches.count", _nicheRows.Count);
+                UpdateReportText();
 
                 var u = UnitHelper.Name(_displayUnit);
                 string tolText = settings.ToleranceWMm == settings.ToleranceHMm
@@ -278,7 +291,7 @@ namespace HatchGrouper
                 return;
             }
 
-            new VisualizerWindow(_lastGroups, _lastSettings) { Owner = this }.Show();
+            new VisualizerWindow(_lastGroups, _lastSettings).Show();
         }
 
         private void Extremes_Click(object sender, RoutedEventArgs e)
@@ -295,7 +308,7 @@ namespace HatchGrouper
             }
 
             int selectedIndex = ResultGrid.SelectedIndex >= 0 ? ResultGrid.SelectedIndex : 0;
-            new ExtremeCasesWindow(_lastGroups, _lastSettings, selectedIndex) { Owner = this }.Show();
+            new ExtremeCasesWindow(_lastGroups, _lastSettings, selectedIndex).Show();
         }
 
         private void NicheList_Click(object sender, RoutedEventArgs e)
@@ -312,6 +325,431 @@ namespace HatchGrouper
             }
 
             ViewsTabControl.SelectedItem = NichesTabItem;
+        }
+
+        private void Report_Click(object sender, RoutedEventArgs e)
+        {
+            if (_rows == null || _rows.Count == 0)
+            {
+                Group_Click(sender, e);
+            }
+
+            if (_rows == null || _rows.Count == 0)
+            {
+                StatusText.Text = Loc.T("status.pressgroup");
+                return;
+            }
+
+            UpdateReportText();
+            ViewsTabControl.SelectedItem = ReportTabItem;
+        }
+
+        private void FloorCabinet_Click(object sender, RoutedEventArgs e)
+        {
+            OpenFloorCabinet(initialGroupIdx: -1, initialNicheId: null);
+        }
+
+        private void CreateCabinetFromGroup_Click(object sender, RoutedEventArgs e)
+        {
+            int groupIdx = -1;
+            if (ResultGrid.SelectedItem is GroupRow row && row.No > 0)
+            {
+                groupIdx = row.No - 1;
+            }
+            OpenFloorCabinet(initialGroupIdx: groupIdx, initialNicheId: null);
+        }
+
+        private void CreateCabinetFromNiche_Click(object sender, RoutedEventArgs e)
+        {
+            string nicheId = null;
+            int groupIdx = -1;
+            if (NichesGrid.SelectedItem is NicheDetailRow row)
+            {
+                nicheId = row.Id;
+                groupIdx = row.GroupNo > 0 ? row.GroupNo - 1 : -1;
+            }
+            OpenFloorCabinet(initialGroupIdx: groupIdx, initialNicheId: nicheId);
+        }
+
+        private void OpenFloorCabinet(int initialGroupIdx, string initialNicheId)
+        {
+            new FloorCabinetWindow(_lastGroups, _nicheRows, _lastSettings, initialGroupIdx, initialNicheId).Show();
+        }
+
+        private void ControlCabinet_Click(object sender, RoutedEventArgs e)
+        {
+            OpenControlCabinet(initialGroupIdx: -1, initialNicheId: null);
+        }
+
+        private void CreateControlCabinetFromGroup_Click(object sender, RoutedEventArgs e)
+        {
+            int groupIdx = -1;
+            if (ResultGrid.SelectedItem is GroupRow row && row.No > 0)
+            {
+                groupIdx = row.No - 1;
+            }
+            OpenControlCabinet(initialGroupIdx: groupIdx, initialNicheId: null);
+        }
+
+        private void CreateControlCabinetFromNiche_Click(object sender, RoutedEventArgs e)
+        {
+            string nicheId = null;
+            int groupIdx = -1;
+            if (NichesGrid.SelectedItem is NicheDetailRow row)
+            {
+                nicheId = row.Id;
+                groupIdx = row.GroupNo > 0 ? row.GroupNo - 1 : -1;
+            }
+            OpenControlCabinet(initialGroupIdx: groupIdx, initialNicheId: nicheId);
+        }
+
+        private void OpenControlCabinet(int initialGroupIdx, string initialNicheId)
+        {
+            new ControlCabinetWindow(_lastGroups, _nicheRows, _lastSettings, initialGroupIdx, initialNicheId).Show();
+        }
+
+        private void Welding_Click(object sender, RoutedEventArgs e)
+        {
+            new WeldingCalculatorWindow().Show();
+        }
+
+        private void KFactor_Click(object sender, RoutedEventArgs e)
+        {
+            new KFactorCalculatorWindow().Show();
+        }
+
+        private void SolidWorksDxf_Click(object sender, RoutedEventArgs e)
+        {
+            new SolidWorksDxfExportWindow().Show();
+        }
+
+        private void OpenHatchWorkspace_Click(object sender, RoutedEventArgs e)
+        {
+            LauncherView.Visibility = Visibility.Collapsed;
+            HatchWorkspaceView.Visibility = Visibility.Visible;
+            Title = LauncherView != null && LauncherView.Visibility == Visibility.Visible
+                ? Loc.T("home.title")
+                : Loc.T("title") + " v" + AppInfo.VersionText;
+
+            if (HomeTitleText != null) HomeTitleText.Text = Loc.T("home.title");
+            if (HomeSubtitleText != null) HomeSubtitleText.Text = Loc.T("home.subtitle");
+            if (HomeHideToTrayButton != null) HomeHideToTrayButton.Content = Loc.T("home.hide_tray");
+            if (HomeSettingsButton != null) HomeSettingsButton.Content = Loc.T("btn.settings");
+            if (BackToLauncherButton != null) BackToLauncherButton.Content = Loc.T("home.back");
+
+            if (HomeCatSwText != null) HomeCatSwText.Text = Loc.T("home.cat.sw");
+            if (HomeCatStructText != null) HomeCatStructText.Text = Loc.T("home.cat.struct");
+            if (HomeCatTechText != null) HomeCatTechText.Text = Loc.T("home.cat.tech");
+            if (HomeCatLayoutText != null) HomeCatLayoutText.Text = Loc.T("home.cat.layout");
+
+            if (CardPrintTitle != null) CardPrintTitle.Text = Loc.T("btn.sw.print");
+            if (CardPrintDesc != null) CardPrintDesc.Text = Loc.T("home.card.print.desc");
+            if (CardDxfTitle != null) CardDxfTitle.Text = Loc.T("btn.sw.dxf");
+            if (CardDxfDesc != null) CardDxfDesc.Text = Loc.T("home.card.dxf.desc");
+            if (CardCleanerTitle != null) CardCleanerTitle.Text = Loc.T("btn.sw.cleaner");
+            if (CardCleanerDesc != null) CardCleanerDesc.Text = Loc.T("home.card.cleaner.desc");
+            if (CardCodeTitle != null) CardCodeTitle.Text = Loc.T("btn.part.code");
+            if (CardCodeDesc != null) CardCodeDesc.Text = Loc.T("home.card.code.desc");
+            if (CardMacrosTitle != null) CardMacrosTitle.Text = Loc.T("btn.sw.macros");
+            if (CardMacrosDesc != null) CardMacrosDesc.Text = Loc.T("home.card.macros.desc");
+            if (CardDrwCheckTitle != null) CardDrwCheckTitle.Text = Loc.T("btn.drwcheck");
+            if (CardDrwCheckDesc != null) CardDrwCheckDesc.Text = Loc.T("home.card.drwcheck.desc");
+            if (CardProjTitle != null) CardProjTitle.Text = Loc.T("btn.proj");
+            if (CardProjDesc != null) CardProjDesc.Text = Loc.T("home.card.proj.desc");
+
+            if (CardHatchTitle != null) CardHatchTitle.Text = Loc.T("home.card.hatch");
+            if (CardHatchDesc != null) CardHatchDesc.Text = Loc.T("home.card.hatch.desc");
+            if (CardGateTitle != null) CardGateTitle.Text = Loc.T("btn.gate");
+            if (CardGateDesc != null) CardGateDesc.Text = Loc.T("home.card.gate.desc");
+            if (CardFloorTitle != null) CardFloorTitle.Text = Loc.T("btn.cabinet");
+            if (CardFloorDesc != null) CardFloorDesc.Text = Loc.T("home.card.floor.desc");
+            if (CardCtrlTitle != null) CardCtrlTitle.Text = Loc.T("btn.control.cabinet");
+            if (CardCtrlDesc != null) CardCtrlDesc.Text = Loc.T("home.card.ctrl.desc");
+
+            if (CardTechTitle != null) CardTechTitle.Text = Loc.T("btn.tech.calcs");
+            if (CardTechDesc != null) CardTechDesc.Text = Loc.T("home.card.tech.desc");
+            if (CardCsTitle != null) CardCsTitle.Text = Loc.T("btn.countersink");
+            if (CardCsDesc != null) CardCsDesc.Text = Loc.T("home.card.cs.desc");
+            if (CardMvnTitle != null) CardMvnTitle.Text = Loc.T("btn.measured.vs");
+            if (CardMvnDesc != null) CardMvnDesc.Text = Loc.T("home.card.mvn.desc");
+            if (CardKFactorTitle != null) CardKFactorTitle.Text = Loc.T("btn.kfactor");
+            if (CardKFactorDesc != null) CardKFactorDesc.Text = Loc.T("home.card.kfactor.desc");
+            if (CardWeldTitle != null) CardWeldTitle.Text = Loc.T("btn.welding");
+            if (CardWeldDesc != null) CardWeldDesc.Text = Loc.T("home.card.weld.desc");
+
+            if (CardHoleTitle != null) CardHoleTitle.Text = Loc.T("btn.hole.layout");
+            if (CardHoleDesc != null) CardHoleDesc.Text = Loc.T("home.card.hole.desc");
+            if (CardBearingTitle != null) CardBearingTitle.Text = Loc.T("btn.bearing");
+            if (CardBearingDesc != null) CardBearingDesc.Text = Loc.T("home.card.bearing.desc");
+            if (CardAnchorTitle != null) CardAnchorTitle.Text = Loc.T("btn.anchor");
+            if (CardAnchorDesc != null) CardAnchorDesc.Text = Loc.T("home.card.anchor.desc");
+            if (CardFitTitle != null) CardFitTitle.Text = Loc.T("btn.fit.check");
+            if (CardFitDesc != null) CardFitDesc.Text = Loc.T("home.card.fit.desc");
+            if (CardScaleTitle != null) CardScaleTitle.Text = Loc.T("btn.scale.calc");
+            if (CardScaleDesc != null) CardScaleDesc.Text = Loc.T("home.card.scale.desc");
+            if (CardSealTitle != null) CardSealTitle.Text = Loc.T("btn.seal");
+            if (CardSealDesc != null) CardSealDesc.Text = Loc.T("home.card.seal.desc");
+            if (CardTolTitle != null) CardTolTitle.Text = Loc.T("btn.tol");
+            if (CardTolDesc != null) CardTolDesc.Text = Loc.T("home.card.tol.desc");
+            if (CardGearTitle != null) CardGearTitle.Text = Loc.T("btn.gear");
+            if (CardGearDesc != null) CardGearDesc.Text = Loc.T("home.card.gear.desc");
+            if (CardBoltTitle != null) CardBoltTitle.Text = Loc.T("btn.bolt");
+            if (CardBoltDesc != null) CardBoltDesc.Text = Loc.T("home.card.bolt.desc");
+        }
+
+        private void BackToLauncher_Click(object sender, RoutedEventArgs e)
+        {
+            ShowLauncher();
+        }
+
+        public void ShowLauncher()
+        {
+            HatchWorkspaceView.Visibility = Visibility.Collapsed;
+            LauncherView.Visibility = Visibility.Visible;
+            UpdateTexts();
+            Title = Loc.T("home.title");
+        }
+
+        public static void OpenOrFocusLauncher()
+        {
+            var mw = Application.Current.Windows.OfType<MainWindow>().FirstOrDefault();
+            if (mw == null)
+            {
+                mw = new MainWindow();
+                mw.Show();
+            }
+            mw.ShowLauncher();
+            if (mw.WindowState == WindowState.Minimized)
+                mw.WindowState = WindowState.Normal;
+            mw.Activate();
+        }
+
+        public static void OpenLauncherAndSettings()
+        {
+            OpenOrFocusLauncher();
+            var mw = Application.Current.Windows.OfType<MainWindow>().FirstOrDefault();
+            mw?.Settings_Click(mw, new RoutedEventArgs());
+        }
+
+        private void HideToTray_Click(object sender, RoutedEventArgs e)
+        {
+            App.HideAllWindowsToTray();
+        }
+
+        private void SolidWorksPrint_Click(object sender, RoutedEventArgs e)
+        {
+            new SolidWorksPrintWindow().Show();
+        }
+
+        private void SolidWorksCleaner_Click(object sender, RoutedEventArgs e)
+        {
+            new SolidWorksProjectCleanerWindow().Show();
+        }
+
+        private void SolidWorksMacros_Click(object sender, RoutedEventArgs e)
+        {
+            new SolidWorksMacroWindow().Show();
+        }
+
+        private void ToleranceAdvisor_Click(object sender, RoutedEventArgs e)
+        {
+            new ToleranceAdvisorWindow().Show();
+        }
+
+        private void GearSprocket_Click(object sender, RoutedEventArgs e)
+        {
+            new GearSprocketWindow().Show();
+        }
+
+        private void SealLength_Click(object sender, RoutedEventArgs e)
+        {
+            new SealLengthWindow().Show();
+        }
+
+        private void DrawingCoverage_Click(object sender, RoutedEventArgs e)
+        {
+            new DrawingCoverageWindow().Show();
+        }
+
+        private void BoltStrength_Click(object sender, RoutedEventArgs e)
+        {
+            new BoltStrengthWindow().Show();
+        }
+
+        private void ProjectChecklist_Click(object sender, RoutedEventArgs e)
+        {
+            new ProjectChecklistWindow().Show();
+        }
+
+        private void TechCalcs_Click(object sender, RoutedEventArgs e)
+        {
+            new TechCalculatorsWindow().Show();
+        }
+
+        private void Countersink_Click(object sender, RoutedEventArgs e)
+        {
+            new TechCalculatorsWindow(5).Show();
+        }
+
+        private void MeasuredVs_Click(object sender, RoutedEventArgs e)
+        {
+            new TechCalculatorsWindow(6).Show();
+        }
+
+        private void PartCode_Click(object sender, RoutedEventArgs e)
+        {
+            new TechCalculatorsWindow(7).Show();
+        }
+
+        private void Bearing_Click(object sender, RoutedEventArgs e)
+        {
+            new TechCalculatorsWindow(8).Show();
+        }
+
+        private void Anchor_Click(object sender, RoutedEventArgs e)
+        {
+            new TechCalculatorsWindow(9).Show();
+        }
+
+        private void HoleLayout_Click(object sender, RoutedEventArgs e)
+        {
+            new HoleLayoutWindow().Show();
+        }
+
+        private void Gate_Click(object sender, RoutedEventArgs e)
+        {
+            new GateCalculatorWindow().Show();
+        }
+
+        private void FitCheck_Click(object sender, RoutedEventArgs e)
+        {
+            new FitCheckWindow().Show();
+        }
+
+        private void ScaleCalc_Click(object sender, RoutedEventArgs e)
+        {
+            new ScaleCalculatorWindow().Show();
+        }
+
+        private void CopyReport_Click(object sender, RoutedEventArgs e)
+        {
+            if (_rows == null || _rows.Count == 0)
+            {
+                Group_Click(sender, e);
+            }
+
+            if (_rows == null || _rows.Count == 0)
+            {
+                StatusText.Text = Loc.T("status.pressgroup");
+                return;
+            }
+
+            string text = GenerateReportText();
+            if (string.IsNullOrWhiteSpace(text)) return;
+
+            Clipboard.SetText(text);
+            StatusText.Text = Loc.T("status.report.copied");
+        }
+
+        private void ExportReportTxt_Click(object sender, RoutedEventArgs e)
+        {
+            if (_rows == null || _rows.Count == 0)
+            {
+                Group_Click(sender, e);
+            }
+
+            if (_rows == null || _rows.Count == 0)
+            {
+                StatusText.Text = Loc.T("status.pressgroup");
+                return;
+            }
+
+            string text = GenerateReportText();
+            if (string.IsNullOrWhiteSpace(text)) return;
+
+            try
+            {
+                var dlg = new SaveFileDialog
+                {
+                    Filter = Loc.T("filter.txt"),
+                    DefaultExt = ".txt",
+                    FileName = "hatch_report.txt"
+                };
+
+                if (dlg.ShowDialog(this) != true) return;
+
+                File.WriteAllText(dlg.FileName, text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+                StatusText.Text = Loc.T("status.exported", dlg.FileName);
+            }
+            catch (Exception ex)
+            {
+                Fail(Loc.T("err.export"), ex);
+            }
+        }
+
+        private void ViewsTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (ReferenceEquals(e.OriginalSource, ViewsTabControl) && ViewsTabControl.SelectedItem == ReportTabItem)
+            {
+                UpdateReportText();
+            }
+        }
+
+        private string GenerateReportText()
+        {
+            if (_rows == null || _rows.Count == 0 || _lastGroups == null || _lastGroups.Count == 0)
+                return "";
+
+            var u = UnitHelper.Name(_displayUnit);
+            var sb = new StringBuilder();
+
+            // Header line: (Під’їзд.НомерНіші, 1.1 = 1 під’їзд 1 ніша)
+            sb.AppendLine(Loc.T("report.header"));
+
+            for (int i = 0; i < _lastGroups.Count && i < _rows.Count; i++)
+            {
+                var g = _lastGroups[i];
+                var row = _rows[i];
+
+                string countUnit = Loc.T("col.count");
+                if (countUnit == "шт") countUnit = "шт.";
+                string qtyText = $"({row.Count} {countUnit})";
+                string groupHeader = !string.IsNullOrWhiteSpace(row.Note)
+                    ? $"№{row.No}) {row.BoxDrawing} {qtyText} [{row.Note}]"
+                    : $"№{row.No}) {row.BoxDrawing} {qtyText}";
+
+                sb.AppendLine(groupHeader);
+
+                var sortedNiches = g.Niches
+                    .OrderBy(n => n.Entrance)
+                    .ThenBy(n => n.NicheNo);
+
+                foreach (var n in sortedNiches)
+                {
+                    string dimW = UnitHelper.Format(n.WidthMm, _displayUnit);
+                    string dimH = UnitHelper.Format(n.HeightMm, _displayUnit);
+                    sb.AppendLine($"({n.Entrance}.{n.NicheNo}) {Loc.T("niche.word")} {dimW} × {dimH} {u}");
+                }
+
+                if (i < _lastGroups.Count - 1)
+                {
+                    sb.AppendLine();
+                }
+            }
+
+            return sb.ToString();
+        }
+
+        private void UpdateReportText()
+        {
+            if (ReportTextBox != null)
+            {
+                ReportTextBox.Text = GenerateReportText();
+                if (_rows != null && _rows.Count > 0 && ReportHintLabel != null)
+                {
+                    ReportHintLabel.Text = Loc.T("report.hint");
+                }
+            }
         }
 
         private void CopyNicheList_Click(object sender, RoutedEventArgs e)
@@ -384,6 +822,21 @@ namespace HatchGrouper
             new LabelsWindow(items, _displayUnit) { Owner = this }.ShowDialog();
         }
 
+        private void SwSync_Click(object sender, RoutedEventArgs e)
+        {
+            if (_rows == null || _rows.Count == 0)
+                Group_Click(sender, e);
+
+            if (_rows == null || _rows.Count == 0 || _lastGroups == null || _lastGroups.Count == 0)
+            {
+                StatusText.Text = Loc.T("status.pressgroup");
+                return;
+            }
+
+            double depthMm = _lastSettings?.DepthMm ?? 80.0;
+            new SolidWorksConfigSyncWindow(_lastGroups, _rows, depthMm).Show();
+        }
+
         private void GroupByBox_Changed(object sender, RoutedEventArgs e)
         {
             UpdateNichesGridSorting();
@@ -413,7 +866,7 @@ namespace HatchGrouper
             if (ResultGrid.SelectedItem is GroupRow row && _lastGroups.Count > 0)
             {
                 int groupIdx = Math.Clamp(row.No - 1, 0, _lastGroups.Count - 1);
-                new ExtremeCasesWindow(_lastGroups, _lastSettings, groupIdx) { Owner = this }.Show();
+                new ExtremeCasesWindow(_lastGroups, _lastSettings, groupIdx).Show();
             }
         }
 
@@ -585,6 +1038,7 @@ namespace HatchGrouper
 
         private void Settings_Click(object sender, RoutedEventArgs e)
         {
+            var persisted = SettingsStore.Load();
             var current = new Settings
             {
                 InputUnit = _inputUnit,
@@ -593,9 +1047,35 @@ namespace HatchGrouper
                 SeparateTolerance = _separateTolerance,
                 BoxRounding = _boxRounding,
                 Language = Loc.Current,
+                SwPropertyLanguage = persisted.SwPropertyLanguage,
+                MinimizeToTray = persisted.MinimizeToTray,
+                StartWithWindows = WindowsStartupHelper.IsEnabled(),
+                DeadlineRemindersEnabled = persisted.DeadlineRemindersEnabled,
+                DeadlineReminderDaysBefore = persisted.DeadlineReminderDaysBefore
             };
             var dlg = new SettingsWindow(current) { Owner = this };
             if (dlg.ShowDialog() != true) return;
+
+            bool systemChanged =
+                dlg.SelectedSwPropertyLanguage != current.SwPropertyLanguage ||
+                dlg.MinimizeToTray != current.MinimizeToTray ||
+                dlg.StartWithWindows != current.StartWithWindows ||
+                dlg.DeadlineRemindersEnabled != current.DeadlineRemindersEnabled ||
+                dlg.DeadlineReminderDaysBefore != current.DeadlineReminderDaysBefore;
+
+            if (systemChanged)
+            {
+                SettingsStore.Update(s =>
+                {
+                    s.SwPropertyLanguage = dlg.SelectedSwPropertyLanguage;
+                    s.MinimizeToTray = dlg.MinimizeToTray;
+                    s.StartWithWindows = dlg.StartWithWindows;
+                    s.DeadlineRemindersEnabled = dlg.DeadlineRemindersEnabled;
+                    s.DeadlineReminderDaysBefore = dlg.DeadlineReminderDaysBefore;
+                });
+                WindowsStartupHelper.SetEnabled(dlg.StartWithWindows);
+                App.TrayService?.OnSettingsChanged();
+            }
 
             var inputChanged = dlg.InputUnit != _inputUnit;
             var paramChanged = dlg.ParamUnit != _paramUnit;
@@ -628,6 +1108,8 @@ namespace HatchGrouper
             if (isExample) InputBox.Text = ExampleFor(_inputUnit);
             UpdateTexts();
             SaveSettingsQuietly();
+            if (languageChanged)
+                App.TrayService?.OnSettingsChanged();
 
             if (inputChanged)
             {
@@ -721,7 +1203,74 @@ namespace HatchGrouper
             var parU = UnitHelper.Name(_paramUnit);
             var outU = UnitHelper.Name(_displayUnit);
 
-            Title = Loc.T("title") + " v" + AppInfo.VersionText;
+            Title = LauncherView != null && LauncherView.Visibility == Visibility.Visible
+                ? Loc.T("home.title")
+                : Loc.T("title") + " v" + AppInfo.VersionText;
+
+            if (HomeTitleText != null) HomeTitleText.Text = Loc.T("home.title");
+            if (HomeSubtitleText != null) HomeSubtitleText.Text = Loc.T("home.subtitle");
+            if (HomeHideToTrayButton != null) HomeHideToTrayButton.Content = Loc.T("home.hide_tray");
+            if (HomeSettingsButton != null) HomeSettingsButton.Content = Loc.T("btn.settings");
+            if (BackToLauncherButton != null) BackToLauncherButton.Content = Loc.T("home.back");
+
+            if (HomeCatSwText != null) HomeCatSwText.Text = Loc.T("home.cat.sw");
+            if (HomeCatStructText != null) HomeCatStructText.Text = Loc.T("home.cat.struct");
+            if (HomeCatTechText != null) HomeCatTechText.Text = Loc.T("home.cat.tech");
+            if (HomeCatLayoutText != null) HomeCatLayoutText.Text = Loc.T("home.cat.layout");
+
+            if (CardPrintTitle != null) CardPrintTitle.Text = Loc.T("btn.sw.print");
+            if (CardPrintDesc != null) CardPrintDesc.Text = Loc.T("home.card.print.desc");
+            if (CardDxfTitle != null) CardDxfTitle.Text = Loc.T("btn.sw.dxf");
+            if (CardDxfDesc != null) CardDxfDesc.Text = Loc.T("home.card.dxf.desc");
+            if (CardCleanerTitle != null) CardCleanerTitle.Text = Loc.T("btn.sw.cleaner");
+            if (CardCleanerDesc != null) CardCleanerDesc.Text = Loc.T("home.card.cleaner.desc");
+            if (CardCodeTitle != null) CardCodeTitle.Text = Loc.T("btn.part.code");
+            if (CardCodeDesc != null) CardCodeDesc.Text = Loc.T("home.card.code.desc");
+            if (CardMacrosTitle != null) CardMacrosTitle.Text = Loc.T("btn.sw.macros");
+            if (CardMacrosDesc != null) CardMacrosDesc.Text = Loc.T("home.card.macros.desc");
+            if (CardDrwCheckTitle != null) CardDrwCheckTitle.Text = Loc.T("btn.drwcheck");
+            if (CardDrwCheckDesc != null) CardDrwCheckDesc.Text = Loc.T("home.card.drwcheck.desc");
+            if (CardProjTitle != null) CardProjTitle.Text = Loc.T("btn.proj");
+            if (CardProjDesc != null) CardProjDesc.Text = Loc.T("home.card.proj.desc");
+
+            if (CardHatchTitle != null) CardHatchTitle.Text = Loc.T("home.card.hatch");
+            if (CardHatchDesc != null) CardHatchDesc.Text = Loc.T("home.card.hatch.desc");
+            if (CardGateTitle != null) CardGateTitle.Text = Loc.T("btn.gate");
+            if (CardGateDesc != null) CardGateDesc.Text = Loc.T("home.card.gate.desc");
+            if (CardFloorTitle != null) CardFloorTitle.Text = Loc.T("btn.cabinet");
+            if (CardFloorDesc != null) CardFloorDesc.Text = Loc.T("home.card.floor.desc");
+            if (CardCtrlTitle != null) CardCtrlTitle.Text = Loc.T("btn.control.cabinet");
+            if (CardCtrlDesc != null) CardCtrlDesc.Text = Loc.T("home.card.ctrl.desc");
+
+            if (CardTechTitle != null) CardTechTitle.Text = Loc.T("btn.tech.calcs");
+            if (CardTechDesc != null) CardTechDesc.Text = Loc.T("home.card.tech.desc");
+            if (CardCsTitle != null) CardCsTitle.Text = Loc.T("btn.countersink");
+            if (CardCsDesc != null) CardCsDesc.Text = Loc.T("home.card.cs.desc");
+            if (CardMvnTitle != null) CardMvnTitle.Text = Loc.T("btn.measured.vs");
+            if (CardMvnDesc != null) CardMvnDesc.Text = Loc.T("home.card.mvn.desc");
+            if (CardKFactorTitle != null) CardKFactorTitle.Text = Loc.T("btn.kfactor");
+            if (CardKFactorDesc != null) CardKFactorDesc.Text = Loc.T("home.card.kfactor.desc");
+            if (CardWeldTitle != null) CardWeldTitle.Text = Loc.T("btn.welding");
+            if (CardWeldDesc != null) CardWeldDesc.Text = Loc.T("home.card.weld.desc");
+
+            if (CardHoleTitle != null) CardHoleTitle.Text = Loc.T("btn.hole.layout");
+            if (CardHoleDesc != null) CardHoleDesc.Text = Loc.T("home.card.hole.desc");
+            if (CardBearingTitle != null) CardBearingTitle.Text = Loc.T("btn.bearing");
+            if (CardBearingDesc != null) CardBearingDesc.Text = Loc.T("home.card.bearing.desc");
+            if (CardAnchorTitle != null) CardAnchorTitle.Text = Loc.T("btn.anchor");
+            if (CardAnchorDesc != null) CardAnchorDesc.Text = Loc.T("home.card.anchor.desc");
+            if (CardFitTitle != null) CardFitTitle.Text = Loc.T("btn.fit.check");
+            if (CardFitDesc != null) CardFitDesc.Text = Loc.T("home.card.fit.desc");
+            if (CardScaleTitle != null) CardScaleTitle.Text = Loc.T("btn.scale.calc");
+            if (CardScaleDesc != null) CardScaleDesc.Text = Loc.T("home.card.scale.desc");
+            if (CardSealTitle != null) CardSealTitle.Text = Loc.T("btn.seal");
+            if (CardSealDesc != null) CardSealDesc.Text = Loc.T("home.card.seal.desc");
+            if (CardTolTitle != null) CardTolTitle.Text = Loc.T("btn.tol");
+            if (CardTolDesc != null) CardTolDesc.Text = Loc.T("home.card.tol.desc");
+            if (CardGearTitle != null) CardGearTitle.Text = Loc.T("btn.gear");
+            if (CardGearDesc != null) CardGearDesc.Text = Loc.T("home.card.gear.desc");
+            if (CardBoltTitle != null) CardBoltTitle.Text = Loc.T("btn.bolt");
+            if (CardBoltDesc != null) CardBoltDesc.Text = Loc.T("home.card.bolt.desc");
             InputLabel.Text = Loc.T("input.label", inU);
 
             WidthRowPrefix.Text = Loc.T("p.width.prefix");
@@ -744,19 +1293,25 @@ namespace HatchGrouper
             VisualizerButton.Content = Loc.T("btn.visualize");
             ExtremesButton.Content = Loc.T("btn.extremes");
             NicheListButton.Content = Loc.T("btn.niches");
+            if (ReportButton != null) ReportButton.Content = Loc.T("btn.report");
             OpenButton.Content = Loc.T("btn.open");
             SaveButton.Content = Loc.T("btn.save");
             ExportButton.Content = Loc.T("btn.export");
             SettingsButton.Content = Loc.T("btn.settings");
             if (LabelsMainButton != null) LabelsMainButton.Content = Loc.T("btn.labels");
+            if (SwSyncButton != null) SwSyncButton.Content = Loc.T("btn.swsync");
             HelpButton.Content = Loc.T("btn.help");
 
             GroupsTabItem.Header = Loc.T("tab.groups");
             NichesTabItem.Header = Loc.T("tab.niches");
+            if (ReportTabItem != null) ReportTabItem.Header = Loc.T("tab.report");
             CopyNicheListButton.Content = Loc.T("btn.copy.niches");
+            if (CopyReportQuickButton != null) CopyReportQuickButton.Content = Loc.T("btn.copy.report");
             ExportNichesButton.Content = Loc.T("btn.export.niches");
             if (LabelsButton != null) LabelsButton.Content = Loc.T("btn.labels");
             if (GroupByBoxCheckBox != null) GroupByBoxCheckBox.Content = Loc.T("chk.group.by.box");
+            if (CopyReportButton != null) CopyReportButton.Content = Loc.T("btn.copy.report");
+            if (ExportReportTxtButton != null) ExportReportTxtButton.Content = Loc.T("btn.export.report");
             if (_nicheRows.Count > 0)
                 NichesCountLabel.Text = Loc.T("status.niches.count", _nicheRows.Count);
 
@@ -783,8 +1338,16 @@ namespace HatchGrouper
 
             if (CopyCellMenuItem != null) CopyCellMenuItem.Header = Loc.T("menu.copy.cell");
             if (CopyRowMenuItem != null) CopyRowMenuItem.Header = Loc.T("menu.copy.row");
+            if (CreateCabinetFromGroupMenuItem != null) CreateCabinetFromGroupMenuItem.Header = Loc.T("menu.cabinet.group");
+            if (CreateControlCabinetFromGroupMenuItem != null) CreateControlCabinetFromGroupMenuItem.Header = Loc.T("menu.control.cabinet.group");
+            if (CopyReportMenuItem != null) CopyReportMenuItem.Header = Loc.T("btn.copy.report");
             if (CopyNicheCellMenuItem != null) CopyNicheCellMenuItem.Header = Loc.T("menu.copy.cell");
             if (CopyNicheRowMenuItem != null) CopyNicheRowMenuItem.Header = Loc.T("menu.copy.row");
+            if (CreateCabinetFromNicheMenuItem != null) CreateCabinetFromNicheMenuItem.Header = Loc.T("menu.cabinet.niche");
+            if (CreateControlCabinetFromNicheMenuItem != null) CreateControlCabinetFromNicheMenuItem.Header = Loc.T("menu.control.cabinet.niche");
+            if (CopyReportNichesMenuItem != null) CopyReportNichesMenuItem.Header = Loc.T("btn.copy.report");
+
+            UpdateReportText();
         }
 
         private Settings ReadSettingsSafe()
@@ -849,18 +1412,56 @@ namespace HatchGrouper
         /// <summary>Saves the current values on exit; invalid fields are skipped silently.</summary>
         private void SaveSettingsQuietly()
         {
-            try
+            var cur = ReadSettingsSafe();
+            SettingsStore.Update(s =>
             {
-                var s = ReadSettingsSafe();
-                SettingsStore.Save(s);
-            }
-            catch { }
+                s.InputUnit = cur.InputUnit;
+                s.ParamUnit = cur.ParamUnit;
+                s.DisplayUnit = cur.DisplayUnit;
+                s.SeparateTolerance = cur.SeparateTolerance;
+                s.BoxRounding = cur.BoxRounding;
+                s.Language = cur.Language;
+                s.GroupNichesByBox = cur.GroupNichesByBox;
+                s.GapMm = cur.GapMm;
+                s.TrimMm = cur.TrimMm;
+                s.TrimDiffWMm = cur.TrimDiffWMm;
+                s.TrimDiffHMm = cur.TrimDiffHMm;
+                s.MinLapMm = cur.MinLapMm;
+                s.HatchDiffWMm = cur.HatchDiffWMm;
+                s.HatchDiffHMm = cur.HatchDiffHMm;
+                s.DepthMm = cur.DepthMm;
+                s.EarMm = cur.EarMm;
+                s.GapHMm = cur.GapHMm;
+                s.TrimHMm = cur.TrimHMm;
+                s.MinLapHMm = cur.MinLapHMm;
+            });
         }
 
-        private static void SaveSettingsQuietly(Settings settings)
+        private static void SaveSettingsQuietly(Settings cur)
         {
-            try { SettingsStore.Save(settings); }
-            catch { }
+            if (cur == null) return;
+            SettingsStore.Update(s =>
+            {
+                s.InputUnit = cur.InputUnit;
+                s.ParamUnit = cur.ParamUnit;
+                s.DisplayUnit = cur.DisplayUnit;
+                s.SeparateTolerance = cur.SeparateTolerance;
+                s.BoxRounding = cur.BoxRounding;
+                s.Language = cur.Language;
+                s.GroupNichesByBox = cur.GroupNichesByBox;
+                s.GapMm = cur.GapMm;
+                s.TrimMm = cur.TrimMm;
+                s.TrimDiffWMm = cur.TrimDiffWMm;
+                s.TrimDiffHMm = cur.TrimDiffHMm;
+                s.MinLapMm = cur.MinLapMm;
+                s.HatchDiffWMm = cur.HatchDiffWMm;
+                s.HatchDiffHMm = cur.HatchDiffHMm;
+                s.DepthMm = cur.DepthMm;
+                s.EarMm = cur.EarMm;
+                s.GapHMm = cur.GapHMm;
+                s.TrimHMm = cur.TrimHMm;
+                s.MinLapHMm = cur.MinLapHMm;
+            });
         }
 
         /// <summary>Parses a non-negative length allowing tenths of a millimetre (e.g. 6.5 or 131.6 mm).</summary>

@@ -1,4 +1,4 @@
-<Window x:Class="HatchGrouper.ImagePreviewWindow"
+<Window x:Class="ToolArmory.ImagePreviewWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Image Preview" Height="720" Width="960" MinWidth="500" MinHeight="400"

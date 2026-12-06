@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 
-namespace HatchGrouper
+namespace ToolArmory
 {
     /// <summary>Full-resolution modal image viewer with zoom, pan, and fit controls.</summary>
     public partial class ImagePreviewWindow : Window
@@ -12,9 +12,11 @@ namespace HatchGrouper
         private Point _lastPoint;
         private double _currentScale = 1.0;
 
-        public ImagePreviewWindow(BitmapSource source, string title)
+        public ImagePreviewWindow(BitmapSource source, string title, bool startMaximized = false)
         {
             InitializeComponent();
+            if (startMaximized)
+                WindowState = WindowState.Maximized;
 
             Title = string.IsNullOrWhiteSpace(title) ? Loc.T("img.preview.title") : title;
             HeaderTitle.Text = Title;
