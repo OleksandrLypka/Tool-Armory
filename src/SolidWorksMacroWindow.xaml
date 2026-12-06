@@ -1,0 +1,520 @@
+<Window x:Class="ToolArmory.SolidWorksMacroWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc win.swmacro.title}"
+        Icon="pack://application:,,,/Resources/ToolArmory.ico"
+        Width="1180" Height="760"
+        MinWidth="960" MinHeight="620"
+        WindowStartupLocation="CenterOwner"
+        Background="#F8FAFC">
+    <Grid Margin="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300" MinWidth="240" />
+            <ColumnDefinition Width="10" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ==================== LEFT PANEL: MACRO LIBRARY ==================== -->
+        <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Text="{local:Loc swmacro.lib.header}"
+                           FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
+
+                <TextBox x:Name="MacroSearchBox" Grid.Row="1" Padding="7,5" Margin="0,0,0,8"
+                         TextChanged="MacroSearchBox_TextChanged"
+                         ToolTip="{local:Loc swmacro.lib.search.tip}" />
+
+                <ListBox x:Name="MacroListBox" Grid.Row="2" BorderBrush="#E2E8F0"
+                         SelectionChanged="MacroListBox_SelectionChanged"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="6,6" Margin="0,2" BorderBrush="#F1F5F9" BorderThickness="0,0,0,1">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Right" Background="#EFF6FF" BorderBrush="#BFDBFE"
+                                                BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="6,0,0,0">
+                                            <TextBlock Text="{Binding ExtensionsBadge}" FontSize="10" FontWeight="SemiBold" Foreground="#1D4ED8" />
+                                        </Border>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Category}" FontSize="11" Foreground="#64748B" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <WrapPanel Grid.Row="3" Margin="0,8,0,0">
+                    <Button Content="{local:Loc swmacro.lib.install}" Padding="10,6" Margin="0,0,6,4"
+                            Background="#2563EB" Foreground="White" FontWeight="SemiBold" BorderThickness="0"
+                            Click="InstallMacro_Click" />
+                    <Button x:Name="DeleteMacroButton" Content="{local:Loc swmacro.lib.delete}" Padding="10,6" Margin="0,0,6,4"
+                            Click="DeleteMacro_Click" />
+                    <Button Content="{local:Loc swmacro.lib.openfolder}" Padding="10,6" Margin="0,0,0,4"
+                            Click="OpenMacrosFolder_Click" />
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" Background="Transparent" />
+
+        <!-- ==================== RIGHT PANEL: CONFIG + QUEUE + RUN ==================== -->
+        <Grid Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- 1. Selected Macro Header & Config -->
+            <Border Grid.Row="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                        <TextBlock x:Name="SelectedMacroBadge" DockPanel.Dock="Right" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="#1D4ED8" Background="#EFF6FF" Padding="8,3" VerticalAlignment="Center" />
+                        <TextBlock x:Name="SelectedMacroTitle" FontSize="15" FontWeight="Bold" Foreground="#0F172A" />
+                    </DockPanel>
+                    <TextBlock x:Name="SelectedMacroDesc" FontSize="12" Foreground="#475569" TextWrapping="Wrap" Margin="0,0,0,10" />
+
+                    <!-- Config Panel: Batch Properties -->
+                    <StackPanel x:Name="PropertiesConfigPanel" Visibility="Collapsed">
+                        <WrapPanel Margin="0,0,0,6">
+                            <Button Content="{local:Loc swmacro.props.add}" Padding="9,5" Margin="0,0,6,4"
+                                    Background="#0F172A" Foreground="White" BorderThickness="0" Click="AddPropertyRule_Click" />
+                            <Button Content="{local:Loc swmacro.props.remove}" Padding="9,5" Margin="0,0,6,4"
+                                    Click="RemovePropertyRule_Click" />
+                            <Button Content="{local:Loc swmacro.props.readsample}" Padding="9,5" Margin="0,0,6,4"
+                                    Click="ReadSampleProperties_Click" />
+                            <Button Content="{local:Loc swmacro.props.merge}" Padding="9,5" Margin="0,0,12,4"
+                                    Background="#FEF3C7" BorderBrush="#F59E0B" Click="OpenPropMerge_Click" />
+                            <TextBlock Text="{local:Loc swmacro.props.presets}" VerticalAlignment="Center" Foreground="#64748B" Margin="0,0,6,4" />
+                            <Button x:Name="QuickMatBtn" Content="Material" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Material|&quot;SW-Material&quot;" />
+                            <Button x:Name="QuickMassBtn" Content="Mass" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Weight|&quot;SW-Mass&quot;" />
+                            <Button x:Name="QuickCodeBtn" Content="Позначення" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Позначення|{FileName}" />
+                            <Button x:Name="QuickTitleBtn" Content="Найменування" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Найменування|" />
+                            <Button x:Name="QuickAuthorBtn" Content="Розробник" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Розробник|" />
+                            <Button x:Name="QuickDateBtn" Content="Дата" Padding="7,4" Margin="0,0,0,4" Click="QuickProp_Click" Tag="Дата|{Date}" />
+                        </WrapPanel>
+
+                        <WrapPanel Margin="0,0,0,6">
+                            <TextBlock Text="{local:Loc swmacro.props.preset.lbl}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#1E40AF" Margin="0,0,6,4" />
+                            <ComboBox x:Name="PropPresetCombo" IsEditable="True" Width="250" Padding="6,3" Margin="0,0,6,4"
+                                      DisplayMemberPath="Name" ToolTip="{local:Loc swmacro.props.preset.tip}" />
+                            <Button Content="{local:Loc swmacro.props.preset.apply}" Padding="8,4" Margin="0,0,5,4"
+                                    Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Click="ApplyPropPreset_Click" />
+                            <Button Content="{local:Loc swmacro.props.preset.save}" Padding="8,4" Margin="0,0,5,4"
+                                    Background="White" BorderBrush="#CBD5E1" Click="SavePropPreset_Click" />
+                            <Button Content="🗑" Padding="7,4" Margin="0,0,10,4" ToolTip="{local:Loc swmacro.props.preset.del}"
+                                    Background="White" BorderBrush="#CBD5E1" Click="DeletePropPreset_Click" />
+                            <Button Content="{local:Loc swmacro.props.json.export}" Padding="8,4" Margin="0,0,5,4"
+                                    Background="White" BorderBrush="#CBD5E1" Click="ExportPropRulesJson_Click" />
+                            <Button Content="{local:Loc swmacro.props.json.import}" Padding="8,4" Margin="0,0,0,4"
+                                    Background="White" BorderBrush="#CBD5E1" Click="ImportPropRulesJson_Click" />
+                        </WrapPanel>
+
+                        <DataGrid x:Name="PropertyRulesGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+                                  Height="155" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                  BorderBrush="#CBD5E1" BorderThickness="1">
+                            <DataGrid.Columns>
+                                <DataGridComboBoxColumn x:Name="ColPropAction" Header="{local:Loc swmacro.props.col.action}" Width="145"
+                                                        SelectedValueBinding="{Binding Action, UpdateSourceTrigger=PropertyChanged}"
+                                                        SelectedValuePath="Value" DisplayMemberPath="Label" />
+                                <DataGridComboBoxColumn x:Name="ColPropScope" Header="{local:Loc swmacro.props.col.scope}" Width="165"
+                                                        SelectedValueBinding="{Binding Scope, UpdateSourceTrigger=PropertyChanged}"
+                                                        SelectedValuePath="Value" DisplayMemberPath="Label" />
+                                <DataGridTextColumn Header="{local:Loc swmacro.props.col.name}" Width="180"
+                                                    Binding="{Binding PropertyName, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc swmacro.props.col.value}" Width="*"
+                                                    Binding="{Binding PropertyValue, UpdateSourceTrigger=PropertyChanged}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="{local:Loc swmacro.props.hint}" FontSize="11" Foreground="#64748B" Margin="0,5,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <!-- Config Panel: Export PDF/STEP/IGES -->
+                    <StackPanel x:Name="ExportConfigPanel" Visibility="Collapsed">
+                        <WrapPanel Margin="0,0,0,6">
+                            <TextBlock Text="{local:Loc swmacro.export.format}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0" />
+                            <ComboBox x:Name="ExportFormatCombo" Width="190" Padding="6,4" Margin="0,0,16,0" SelectedIndex="0">
+                                <ComboBoxItem Content="PDF (DRW)" Tag="PDF" />
+                                <ComboBoxItem Content="STEP (PRT / ASM)" Tag="STEP" />
+                                <ComboBoxItem Content="IGES (PRT / ASM)" Tag="IGES" />
+                            </ComboBox>
+                            <CheckBox x:Name="ExportOverwriteCheck" Content="{local:Loc swmacro.export.overwrite}" IsChecked="True" VerticalAlignment="Center" />
+                        </WrapPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{local:Loc swmacro.export.folder}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0" />
+                            <TextBox x:Name="ExportFolderBox" Grid.Column="1" Padding="6,4" Margin="0,0,6,0" />
+                            <Button Grid.Column="2" Content="{local:Loc common.browse}" Padding="10,4" Click="BrowseExportFolder_Click" />
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Config Panel: Sheet Metal Thickness & Radius -->
+                    <StackPanel x:Name="SheetMetalConfigPanel" Visibility="Collapsed">
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,14,4">
+                                <TextBlock Text="{local:Loc swmacro.sheetmetal.filter}" FontSize="11" Foreground="#64748B" />
+                                <TextBox x:Name="SmFilterOldThickBox" Width="130" Padding="6,4" ToolTip="Порожнє = для всіх товщин" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,14,4">
+                                <TextBlock Text="{local:Loc swmacro.sheetmetal.newthick}" FontSize="11" Foreground="#64748B" />
+                                <TextBox x:Name="SmNewThickBox" Text="2.0" Width="130" Padding="6,4" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,4">
+                                <TextBlock Text="{local:Loc swmacro.sheetmetal.newradius}" FontSize="11" Foreground="#64748B" />
+                                <TextBox x:Name="SmNewRadiusBox" Text="2.0" Width="130" Padding="6,4" />
+                            </StackPanel>
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- Config Panel: Replace Sheet Format -->
+                    <StackPanel x:Name="SheetFormatConfigPanel" Visibility="Collapsed">
+                        <WrapPanel Margin="0,0,0,6">
+                            <TextBlock Text="{local:Loc swmacro.props.preset.lbl}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#1E40AF" Margin="0,0,6,4" />
+                            <ComboBox x:Name="SheetFmtPresetCombo" IsEditable="True" Width="230" Padding="6,3" Margin="0,0,6,4" DisplayMemberPath="Name" ToolTip="{local:Loc swmacro.props.preset.tip}" />
+                            <Button Content="{local:Loc swmacro.props.preset.apply}" Padding="8,4" Margin="0,0,5,4" Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Click="ApplySheetFmtPreset_Click" />
+                            <Button Content="{local:Loc swmacro.props.preset.save}" Padding="8,4" Margin="0,0,5,4" Background="White" BorderBrush="#CBD5E1" Click="SaveSheetFmtPreset_Click" />
+                            <Button Content="🗑" Padding="7,4" Margin="0,0,10,4" ToolTip="{local:Loc swmacro.props.preset.del}" Background="White" BorderBrush="#CBD5E1" Click="DeleteSheetFmtPreset_Click" />
+                            <Button Content="{local:Loc swmacro.props.json.export}" Padding="8,4" Margin="0,0,5,4" Background="White" BorderBrush="#CBD5E1" Click="ExportSheetFmtPresetsJson_Click" />
+                            <Button Content="{local:Loc swmacro.props.json.import}" Padding="8,4" Margin="0,0,0,4" Background="White" BorderBrush="#CBD5E1" Click="ImportSheetFmtPresetsJson_Click" />
+                        </WrapPanel>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{local:Loc swmacro.sheetfmt.file}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0" />
+                            <TextBox x:Name="SheetFormatPathBox" Grid.Column="1" Padding="6,4" Margin="0,0,6,0" />
+                            <Button Grid.Column="2" Content="{local:Loc common.browse}" Padding="10,4" Click="BrowseSheetFormat_Click" />
+                        </Grid>
+                        <CheckBox x:Name="SheetFormatAllSheetsCheck" Content="{local:Loc swmacro.sheetfmt.allsheets}" IsChecked="True" />
+                    </StackPanel>
+
+                    <!-- Config Panel: Find & Replace in Drawing Notes -->
+                    <StackPanel x:Name="FindNotesConfigPanel" Visibility="Collapsed">
+                        <WrapPanel Margin="0,0,0,6">
+                            <TextBlock Text="{local:Loc swmacro.props.preset.lbl}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#1E40AF" Margin="0,0,6,4" />
+                            <ComboBox x:Name="FindNotesPresetCombo" IsEditable="True" Width="230" Padding="6,3" Margin="0,0,6,4" DisplayMemberPath="Name" ToolTip="{local:Loc swmacro.props.preset.tip}" />
+                            <Button Content="{local:Loc swmacro.props.preset.apply}" Padding="8,4" Margin="0,0,5,4" Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Click="ApplyFindNotesPreset_Click" />
+                            <Button Content="{local:Loc swmacro.props.preset.save}" Padding="8,4" Margin="0,0,5,4" Background="White" BorderBrush="#CBD5E1" Click="SaveFindNotesPreset_Click" />
+                            <Button Content="🗑" Padding="7,4" Margin="0,0,10,4" ToolTip="{local:Loc swmacro.props.preset.del}" Background="White" BorderBrush="#CBD5E1" Click="DeleteFindNotesPreset_Click" />
+                            <Button Content="{local:Loc swmacro.props.json.export}" Padding="8,4" Margin="0,0,5,4" Background="White" BorderBrush="#CBD5E1" Click="ExportFindNotesPresetsJson_Click" />
+                            <Button Content="{local:Loc swmacro.props.json.import}" Padding="8,4" Margin="0,0,0,4" Background="White" BorderBrush="#CBD5E1" Click="ImportFindNotesPresetsJson_Click" />
+                        </WrapPanel>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{local:Loc swmacro.findnotes.find}" FontSize="11" Foreground="#64748B" />
+                                <TextBox x:Name="FindNoteTextBox" Padding="6,4" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="{local:Loc swmacro.findnotes.replace}" FontSize="11" Foreground="#64748B" />
+                                <TextBox x:Name="ReplaceNoteTextBox" Padding="6,4" />
+                            </StackPanel>
+                        </Grid>
+                        <WrapPanel>
+                            <CheckBox x:Name="FindNoteMatchCaseCheck" Content="{local:Loc swmacro.findnotes.matchcase}" Margin="0,0,16,0" />
+                            <CheckBox x:Name="FindNoteIncludeFmtCheck" Content="{local:Loc swmacro.findnotes.includefmt}" IsChecked="True" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- Config Panel: Hide Sketches / Planes / Axes -->
+                    <StackPanel x:Name="HideEntitiesConfigPanel" Visibility="Collapsed">
+                        <WrapPanel>
+                            <CheckBox x:Name="HideSketchesCheck" Content="{local:Loc swmacro.hideent.sketches}" IsChecked="True" Margin="0,0,16,4" />
+                            <CheckBox x:Name="HidePlanesCheck" Content="{local:Loc swmacro.hideent.planes}" IsChecked="True" Margin="0,0,16,4" />
+                            <CheckBox x:Name="HideAxesCheck" Content="{local:Loc swmacro.hideent.axes}" IsChecked="True" Margin="0,0,0,4" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- Config Panel: Image Quality -->
+                    <StackPanel x:Name="ImageQualityConfigPanel" Visibility="Collapsed">
+                        <WrapPanel>
+                            <TextBlock Text="{local:Loc swmacro.imgqual.level}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0" />
+                            <ComboBox x:Name="ImgQualPresetCombo" Width="240" Padding="6,4" Margin="0,0,16,0" SelectedIndex="0">
+                                <ComboBoxItem Content="{local:Loc swmacro.imgqual.fast}" />
+                                <ComboBoxItem Content="{local:Loc swmacro.imgqual.balanced}" />
+                                <ComboBoxItem Content="{local:Loc swmacro.imgqual.high}" />
+                            </ComboBox>
+                            <CheckBox x:Name="ImgQualNoTessCheck" Content="{local:Loc swmacro.imgqual.notess}" IsChecked="True" VerticalAlignment="Center" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- Config Panel: Mass & Bounding Box -->
+                    <StackPanel x:Name="MassBBoxConfigPanel" Visibility="Collapsed">
+                        <WrapPanel Margin="0,0,0,6">
+                            <CheckBox x:Name="WriteMassCheck" Content="{local:Loc swmacro.massbbox.mass}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,8,4" />
+                            <TextBox x:Name="MassPropNameBox" Text="Маса" Width="105" Padding="5,3" Margin="0,0,10,4" />
+                            <CheckBox x:Name="MassAsFormulaCheck" Content="{local:Loc swmacro.massbbox.formula}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,16,4" />
+                            <CheckBox x:Name="WriteBBoxCheck" Content="{local:Loc swmacro.massbbox.bbox}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,8,4" />
+                            <TextBox x:Name="BBoxPropNameBox" Text="Габарити" Width="110" Padding="5,3" Margin="0,0,0,4" />
+                        </WrapPanel>
+                        <WrapPanel>
+                            <CheckBox x:Name="WriteSeparateDimsCheck" Content="{local:Loc swmacro.massbbox.sepdims}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <TextBlock Text="L:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBox x:Name="DimLPropBox" Text="L" Width="55" Padding="4,2" Margin="0,0,8,0" />
+                            <TextBlock Text="W:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBox x:Name="DimWPropBox" Text="W" Width="55" Padding="4,2" Margin="0,0,8,0" />
+                            <TextBlock Text="H:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBox x:Name="DimHPropBox" Text="H" Width="55" Padding="4,2" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- Config Panel: Mates Tool -->
+                    <StackPanel x:Name="MatesConfigPanel" Visibility="Collapsed">
+                        <WrapPanel>
+                            <TextBlock Text="{local:Loc swmacro.mates.mode}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0" />
+                            <ComboBox x:Name="MatesModeCombo" Width="320" Padding="6,4" SelectedIndex="0">
+                                <ComboBoxItem Content="{local:Loc swmacro.mates.fix}" />
+                                <ComboBoxItem Content="{local:Loc swmacro.mates.float}" />
+                                <ComboBoxItem Content="{local:Loc swmacro.mates.delbroken}" />
+                            </ComboBox>
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- Config Panel: Component Count (BOM) -->
+                    <StackPanel x:Name="CompCountConfigPanel" Visibility="Collapsed">
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{local:Loc swmacro.compcount.csv}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox x:Name="CompCountCsvBox" Grid.Column="1" Padding="6,4" Margin="0,0,6,0" ToolTip="Порожнє = поруч зі збіркою (*_BOM.csv)" />
+                            <Button Grid.Column="2" Content="{local:Loc common.browse}" Padding="10,4" Click="BrowseBomCsv_Click" />
+                        </Grid>
+                        <CheckBox x:Name="CompCountSubAsmCheck" Content="{local:Loc swmacro.compcount.subasm}" IsChecked="False" />
+                    </StackPanel>
+
+                    <!-- Config Panel: Delete Empty Folders -->
+                    <StackPanel x:Name="EmptyFoldersConfigPanel" Visibility="Collapsed">
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{local:Loc swmacro.emptyfolders.folder}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0" />
+                            <TextBox x:Name="EmptyFoldersPathBox" Grid.Column="1" Padding="6,4" Margin="0,0,6,0" />
+                            <Button Grid.Column="2" Content="{local:Loc common.browse}" Padding="10,4" Click="BrowseEmptyRoot_Click" />
+                        </Grid>
+                        <WrapPanel>
+                            <CheckBox x:Name="EmptyFoldersTempCheck" Content="{local:Loc swmacro.emptyfolders.ignoretemp}" IsChecked="True" Margin="0,0,16,0" />
+                            <CheckBox x:Name="EmptyFoldersPreviewCheck" Content="{local:Loc swmacro.emptyfolders.preview}" IsChecked="True" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- Config Panel: Insert Sketch Block (.SLDBLK) at Face Center -->
+                    <StackPanel x:Name="InsertBlockConfigPanel" Visibility="Collapsed">
+                        <WrapPanel Margin="0,0,0,6">
+                            <TextBlock Text="{local:Loc swmacro.block.preset.lbl}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#1E40AF" Margin="0,0,6,4" />
+                            <ComboBox x:Name="BlockPresetCombo" IsEditable="True" Width="230" Padding="6,3" Margin="0,0,6,4" DisplayMemberPath="Name" ToolTip="{local:Loc swmacro.props.preset.tip}" />
+                            <Button Content="{local:Loc swmacro.props.preset.apply}" Padding="8,4" Margin="0,0,5,4" Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Click="ApplyBlockPreset_Click" />
+                            <Button Content="{local:Loc swmacro.props.preset.save}" Padding="8,4" Margin="0,0,5,4" Background="White" BorderBrush="#CBD5E1" Click="SaveBlockPreset_Click" />
+                            <Button Content="🗑" Padding="7,4" Margin="0,0,10,4" ToolTip="{local:Loc swmacro.props.preset.del}" Background="White" BorderBrush="#CBD5E1" Click="DeleteBlockPreset_Click" />
+                            <Button Content="{local:Loc swmacro.props.json.export}" Padding="8,4" Margin="0,0,5,4" Background="White" BorderBrush="#CBD5E1" Click="ExportBlockPresetsJson_Click" />
+                            <Button Content="{local:Loc swmacro.props.json.import}" Padding="8,4" Margin="0,0,0,4" Background="White" BorderBrush="#CBD5E1" Click="ImportBlockPresetsJson_Click" />
+                        </WrapPanel>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{local:Loc swmacro.block.file}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0" />
+                            <TextBox x:Name="BlockFilePathBox" Grid.Column="1" Padding="6,4" Margin="0,0,6,0"
+                                     ToolTip="{local:Loc swmacro.block.file.tip}" />
+                            <Button Grid.Column="2" Content="{local:Loc common.browse}" Padding="10,4" Click="BrowseBlockFile_Click" />
+                        </Grid>
+                        <WrapPanel Margin="0,0,0,6">
+                            <TextBlock Text="{local:Loc swmacro.block.scale}" VerticalAlignment="Center" Margin="0,0,6,4" />
+                            <TextBox x:Name="BlockScaleBox" Text="1.0" Width="68" Padding="5,3" Margin="0,0,14,4" />
+                            <TextBlock Text="{local:Loc swmacro.block.angle}" VerticalAlignment="Center" Margin="0,0,6,4" />
+                            <TextBox x:Name="BlockAngleBox" Text="0" Width="68" Padding="5,3" Margin="0,0,16,4" />
+                            <CheckBox x:Name="BlockHealCenterCheck" Content="{local:Loc swmacro.block.heal}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,14,4" />
+                            <CheckBox x:Name="BlockLockCheck" Content="{local:Loc swmacro.block.lock}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,14,4" />
+                            <CheckBox x:Name="BlockLinkCheck" Content="{local:Loc swmacro.block.link}" IsChecked="False" VerticalAlignment="Center" Margin="0,0,0,4" />
+                        </WrapPanel>
+                        <WrapPanel Margin="0,0,0,6">
+                            <TextBlock Text="{local:Loc swmacro.block.savehealed}" VerticalAlignment="Center" FontSize="11.5" Foreground="#475569" Margin="0,0,8,4" />
+                            <ComboBox x:Name="BlockSaveHealedCombo" Width="320" Padding="6,3" SelectedIndex="1" Margin="0,0,14,4">
+                                <ComboBoxItem Content="{local:Loc swmacro.block.savehealed.no}" />
+                                <ComboBoxItem Content="{local:Loc swmacro.block.savehealed.ask}" />
+                                <ComboBoxItem Content="{local:Loc swmacro.block.savehealed.auto}" />
+                            </ComboBox>
+                            <Button Content="{local:Loc swmacro.block.copyvba}" Padding="10,4" Margin="0,0,6,4"
+                                    Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold"
+                                    Click="CopyBlockVba_Click" />
+                            <Button Content="{local:Loc swmacro.block.savevba}" Padding="10,4" Margin="0,0,0,4"
+                                    Background="White" BorderBrush="#CBD5E1"
+                                    Click="SaveBlockVba_Click" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- Config Panel: External Macro Info & Exposed Parameters -->
+                    <StackPanel x:Name="ExternalMacroPanel" Visibility="Collapsed">
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="125" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="125" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{local:Loc swmacro.install.filepath}" FontSize="11" Foreground="#64748B" />
+                                <TextBox x:Name="ExtMacroPathBox" Padding="6,4" LostFocus="ExtMacroField_LostFocus" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="{local:Loc common.browse}" Padding="8,4" Margin="4,0,0,0" VerticalAlignment="Bottom" Click="BrowseExtMacroFile_Click" />
+                            <StackPanel Grid.Column="3">
+                                <TextBlock Text="{local:Loc swmacro.install.module}" FontSize="11" Foreground="#64748B" />
+                                <TextBox x:Name="ExtMacroModuleBox" Padding="6,4" LostFocus="ExtMacroField_LostFocus" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="5">
+                                <TextBlock Text="{local:Loc swmacro.install.proc}" FontSize="11" Foreground="#64748B" />
+                                <TextBox x:Name="ExtMacroProcBox" Padding="6,4" LostFocus="ExtMacroField_LostFocus" />
+                            </StackPanel>
+                        </Grid>
+
+                        <WrapPanel Margin="0,0,0,6">
+                            <CheckBox x:Name="ExtMacroPrtCheck" Content="PRT" Margin="0,0,10,4" VerticalAlignment="Center" Click="ExtMacroFlag_Changed" />
+                            <CheckBox x:Name="ExtMacroAsmCheck" Content="ASM" Margin="0,0,10,4" VerticalAlignment="Center" Click="ExtMacroFlag_Changed" />
+                            <CheckBox x:Name="ExtMacroDrwCheck" Content="DRW" Margin="0,0,16,4" VerticalAlignment="Center" Click="ExtMacroFlag_Changed" />
+                            <CheckBox x:Name="ExtMacroPatchSwbCheck" Content="{local:Loc swmacro.ext.patchswb}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,0,4" Click="ExtMacroFlag_Changed" />
+                        </WrapPanel>
+
+                        <WrapPanel Margin="0,0,0,5">
+                            <TextBlock Text="{local:Loc swmacro.ext.params.hdr}" FontWeight="SemiBold" Foreground="#1E40AF" VerticalAlignment="Center" Margin="0,0,10,4" />
+                            <Button Content="{local:Loc swmacro.ext.params.add}" Padding="8,3" Margin="0,0,5,4"
+                                    Background="#0F172A" Foreground="White" BorderThickness="0" Click="AddExtParam_Click" />
+                            <Button Content="{local:Loc swmacro.props.remove}" Padding="8,3" Margin="0,0,5,4" Click="RemoveExtParam_Click" />
+                            <Button Content="{local:Loc swmacro.ext.params.browseval}" Padding="8,3" Margin="0,0,5,4" Click="BrowseExtParamValue_Click" />
+                            <Button Content="{local:Loc swmacro.ext.params.scan}" Padding="8,3" Margin="0,0,5,4"
+                                    Background="#FEF3C7" BorderBrush="#F59E0B" Click="ScanExtParams_Click" />
+                            <Button Content="{local:Loc swmacro.ext.params.copyvba}" Padding="8,3" Margin="0,0,0,4"
+                                    Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" Click="CopyExtParamVba_Click" />
+                        </WrapPanel>
+
+                        <DataGrid x:Name="ExtMacroParamsGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+                                  Height="125" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                  BorderBrush="#CBD5E1" BorderThickness="1" CellEditEnding="ExtMacroParamsGrid_CellEditEnding">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="{local:Loc swmacro.ext.col.name}" Width="155"
+                                                    Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridComboBoxColumn x:Name="ColExtParamType" Header="{local:Loc swmacro.ext.col.type}" Width="110"
+                                                        SelectedValueBinding="{Binding ParamType, UpdateSourceTrigger=PropertyChanged}"
+                                                        SelectedValuePath="Value" DisplayMemberPath="Label" />
+                                <DataGridTextColumn Header="{local:Loc swmacro.ext.col.value}" Width="1.4*"
+                                                    Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc swmacro.ext.col.desc}" Width="*"
+                                                    Binding="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="{local:Loc swmacro.ext.params.hint}" FontSize="10.5" Foreground="#64748B" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <!-- Config Panel: Dedicated Tool Launcher (Print / DXF) -->
+                    <StackPanel x:Name="DedicatedLauncherPanel" Visibility="Collapsed">
+                        <Button x:Name="LaunchDedicatedToolButton" Padding="14,8" HorizontalAlignment="Left"
+                                Background="#2563EB" Foreground="White" FontWeight="Bold" BorderThickness="0"
+                                Click="LaunchDedicatedTool_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 2. File Queue -->
+            <Border Grid.Row="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <WrapPanel Grid.Row="0" Margin="0,0,0,8">
+                        <TextBlock Text="{local:Loc swmacro.queue.header}" FontSize="13" FontWeight="Bold" Foreground="#0F172A"
+                                   VerticalAlignment="Center" Margin="0,0,12,4" />
+                        <Button Content="{local:Loc swmacro.queue.addfiles}" Padding="8,4" Margin="0,0,6,4" Click="AddFiles_Click" />
+                        <Button Content="{local:Loc swmacro.queue.addfolder}" Padding="8,4" Margin="0,0,6,4" Click="AddFolder_Click" />
+                        <Button Content="{local:Loc swmacro.queue.fromasm}" Padding="8,4" Margin="0,0,6,4" Click="AddFromActiveAsm_Click" />
+                        <Button Content="{local:Loc swmacro.queue.fromopen}" Padding="8,4" Margin="0,0,10,4" Click="AddFromOpenDocs_Click" />
+                        <Button Content="{local:Loc swmacro.queue.selectall}" Padding="8,4" Margin="0,0,4,4" Click="SelectAllQueue_Click" />
+                        <Button Content="{local:Loc swmacro.queue.selectnone}" Padding="8,4" Margin="0,0,4,4" Click="SelectNoneQueue_Click" />
+                        <Button Content="{local:Loc swmacro.queue.removeselected}" Padding="8,4" Margin="0,0,4,4" Click="RemoveSelectedQueue_Click" />
+                        <Button Content="{local:Loc swmacro.queue.clear}" Padding="8,4" Margin="0,0,0,4" Click="ClearQueue_Click" />
+                    </WrapPanel>
+
+                    <DataGrid x:Name="QueueGrid" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                              BorderBrush="#E2E8F0" BorderThickness="1">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Width="36" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTextColumn Header="№" Width="40" Binding="{Binding Index}" IsReadOnly="True" />
+                            <DataGridTextColumn Header="{local:Loc swmacro.queue.col.type}" Width="55" Binding="{Binding DocTypeLabel}" IsReadOnly="True" />
+                            <DataGridTextColumn Header="{local:Loc swmacro.queue.col.file}" Width="240" Binding="{Binding FileName}" IsReadOnly="True" />
+                            <DataGridTextColumn Header="{local:Loc swmacro.queue.col.folder}" Width="*" Binding="{Binding FolderPath}" IsReadOnly="True" />
+                            <DataGridTextColumn Header="{local:Loc swmacro.queue.col.status}" Width="180" Binding="{Binding Status}" IsReadOnly="True" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+
+            <!-- 3. Execution Controls & Log -->
+            <Border Grid.Row="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button x:Name="RunButton" Content="{local:Loc swmacro.run.start}" Padding="16,7" Margin="0,0,8,0"
+                                    Background="#16A34A" Foreground="White" FontWeight="Bold" BorderThickness="0"
+                                    Click="RunBatch_Click" />
+                            <Button x:Name="StopButton" Content="{local:Loc swmacro.run.stop}" Padding="12,7"
+                                    Background="#DC2626" Foreground="White" FontWeight="SemiBold" BorderThickness="0"
+                                    IsEnabled="False" Click="StopBatch_Click" />
+                        </StackPanel>
+
+                        <WrapPanel VerticalAlignment="Center">
+                            <CheckBox x:Name="LaunchSwCheck" Content="{local:Loc swmacro.opt.launch}" IsChecked="True" Margin="0,0,14,0" />
+                            <CheckBox x:Name="SaveDocsCheck" Content="{local:Loc swmacro.opt.save}" IsChecked="True" Margin="0,0,14,0" />
+                            <CheckBox x:Name="CloseDocsCheck" Content="{local:Loc swmacro.opt.close}" IsChecked="True" />
+                        </WrapPanel>
+                    </DockPanel>
+
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ProgressBar x:Name="RunProgressBar" Grid.Column="0" Height="16" Minimum="0" Maximum="100" Margin="0,0,10,0" />
+                        <TextBlock x:Name="RunSummaryText" Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,8,0" />
+                        <Button Grid.Column="2" Content="{local:Loc common.copy_result}" Padding="8,2" FontSize="11" Click="CopyLog_Click" />
+                    </Grid>
+
+                    <TextBox x:Name="LogBox" Height="82" IsReadOnly="True" TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11"
+                             Background="#F8FAFC" BorderBrush="#E2E8F0" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

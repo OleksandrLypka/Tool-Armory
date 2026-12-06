@@ -1,0 +1,97 @@
+<Window x:Class="ToolArmory.BatchRenumberWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc win.renum.title}"
+        Icon="pack://application:,,,/Resources/ToolArmory.ico"
+        Width="860" Height="640"
+        MinWidth="720" MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Background="#F8FAFC">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Parameters -->
+        <Border Grid.Row="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
+            <StackPanel>
+                <WrapPanel Margin="0,0,0,8">
+                    <TextBlock Text="{local:Loc swmacro.props.preset.lbl}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#1E40AF" Margin="0,0,6,4" />
+                    <ComboBox x:Name="RenumPresetCombo" IsEditable="True" Width="230" Padding="6,3" Margin="0,0,6,4" DisplayMemberPath="Name" ToolTip="{local:Loc swmacro.props.preset.tip}" />
+                    <Button Content="{local:Loc swmacro.props.preset.apply}" Padding="8,4" Margin="0,0,5,4" Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Click="ApplyRenumPreset_Click" />
+                    <Button Content="{local:Loc swmacro.props.preset.save}" Padding="8,4" Margin="0,0,5,4" Background="White" BorderBrush="#CBD5E1" Click="SaveRenumPreset_Click" />
+                    <Button Content="🗑" Padding="7,4" Margin="0,0,10,4" ToolTip="{local:Loc swmacro.props.preset.del}" Background="White" BorderBrush="#CBD5E1" Click="DeleteRenumPreset_Click" />
+                    <Button Content="{local:Loc swmacro.props.json.export}" Padding="8,4" Margin="0,0,5,4" Background="White" BorderBrush="#CBD5E1" Click="ExportRenumPresetsJson_Click" />
+                    <Button Content="{local:Loc swmacro.props.json.import}" Padding="8,4" Margin="0,0,0,4" Background="White" BorderBrush="#CBD5E1" Click="ImportRenumPresetsJson_Click" />
+                </WrapPanel>
+
+                <TextBlock Text="{local:Loc renum.folder}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="FolderBox" Grid.Column="0" Padding="7,5" Margin="0,0,6,0" />
+                    <Button Grid.Column="1" Content="{local:Loc common.browse}" Padding="10,5" Click="BrowseFolder_Click" />
+                </Grid>
+
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="{local:Loc renum.prefix}" FontWeight="SemiBold" Margin="0,0,0,3" />
+                        <TextBox x:Name="PrefixBox" Text="ХЗБ.О.17.11.2026." Padding="6,4" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="{local:Loc renum.min}" FontWeight="SemiBold" Margin="0,0,0,3" />
+                        <TextBox x:Name="MinBox" Text="2" Padding="6,4" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="{local:Loc renum.max}" FontWeight="SemiBold" Margin="0,0,0,3" />
+                        <TextBox x:Name="MaxBox" Text="21" Padding="6,4" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="6">
+                        <TextBlock Text="{local:Loc renum.shift}" FontWeight="SemiBold" Margin="0,0,0,3" />
+                        <TextBox x:Name="ShiftBox" Text="3" Padding="6,4" />
+                    </StackPanel>
+                </Grid>
+
+                <CheckBox x:Name="SubfoldersCheck" Content="{local:Loc swp.chk.subfolders}" IsChecked="False" Margin="0,0,0,8" />
+
+                <TextBlock Text="{local:Loc renum.extra_maps}" FontWeight="SemiBold" Margin="0,0,0,3" />
+                <TextBox x:Name="ExtraMapsBox" Height="64" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                         FontFamily="Consolas" Padding="6,4"
+                         Text="1-01-А=2&#x0a;1-02=3&#x0a;1-02-А=4" />
+            </StackPanel>
+        </Border>
+
+        <!-- Actions -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button Content="{local:Loc renum.preview}" Padding="12,6" Margin="0,0,8,0" Click="Preview_Click" />
+            <Button x:Name="CompactButton" Content="{local:Loc renum.compact}" Padding="12,6" Margin="0,0,8,0"
+                    Background="#EFF6FF" BorderBrush="#93C5FD" Click="Compact_Click" />
+            <Button x:Name="RunButton" Content="{local:Loc renum.run}" Padding="14,6"
+                    Background="#16A34A" Foreground="White" FontWeight="Bold" BorderThickness="0"
+                    Click="Run_Click" />
+        </StackPanel>
+
+        <!-- Preview / Log -->
+        <Border Grid.Row="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="8">
+            <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                     BorderThickness="0" Background="Transparent" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+        </Border>
+
+        <TextBlock x:Name="StatusText" Grid.Row="3" Margin="2,8,0,0" FontWeight="SemiBold" Foreground="#334155" />
+    </Grid>
+</Window>

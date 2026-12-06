@@ -1,0 +1,1187 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+
+namespace ToolArmory
+{
+    public class MacroRunResult
+    {
+        public int Total { get; set; }
+        public int Succeeded { get; set; }
+        public int Skipped { get; set; }
+        public int Failed { get; set; }
+    }
+
+    public class ReadPropertyEntry
+    {
+        public string Scope { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Value { get; set; } = "";
+        public string ResolvedValue { get; set; } = "";
+    }
+
+    public static class SolidWorksMacroRunner
+    {
+        private const int SwDocPART = 1;
+        private const int SwDocASSEMBLY = 2;
+        private const int SwDocDRAWING = 3;
+
+        public static int GetDocTypeFromPath(string path)
+        {
+            string ext = Path.GetExtension(path ?? "").ToLowerInvariant();
+            return ext switch
+            {
+                ".sldprt" => SwDocPART,
+                ".sldasm" => SwDocASSEMBLY,
+                ".slddrw" => SwDocDRAWING,
+                _ => 0
+            };
+        }
+
+        public static string GetDocTypeLabel(string path)
+        {
+            return GetDocTypeFromPath(path) switch
+            {
+                SwDocPART => "PRT",
+                SwDocASSEMBLY => "ASM",
+                SwDocDRAWING => "DRW",
+                _ => "?"
+            };
+        }
+
+        public static List<string> GetOpenDocumentPaths()
+        {
+            var result = new List<string>();
+            object swApp = SolidWorksDxfExporter.TryGetActiveSolidWorks();
+            if (swApp == null) return result;
+
+            try
+            {
+                object docsObj = SolidWorksComHelper.Call(swApp, "GetDocuments");
+                if (docsObj is Array arr)
+                {
+                    foreach (object doc in arr)
+                    {
+                        if (doc == null) continue;
+                        string path = SolidWorksComHelper.CallString(doc, "GetPathName");
+                        if (!string.IsNullOrWhiteSpace(path) && File.Exists(path) && GetDocTypeFromPath(path) != 0)
+                        {
+                            if (!result.Contains(path, StringComparer.OrdinalIgnoreCase))
+                                result.Add(path);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            return result;
+        }
+
+        public static List<string> GetActiveAssemblyFilePaths(bool includeAssemblyItself = true)
+        {
+            var result = new List<string>();
+            object swApp = SolidWorksDxfExporter.TryGetActiveSolidWorks();
+            if (swApp == null) return result;
+
+            try
+            {
+                object activeDoc = SolidWorksComHelper.Call(swApp, "ActiveDoc");
+                if (activeDoc == null) return result;
+
+                int docType = SolidWorksComHelper.CallInt(activeDoc, "GetType");
+                string asmPath = SolidWorksComHelper.CallString(activeDoc, "GetPathName");
+                if (docType != SwDocASSEMBLY)
+                {
+                    if (!string.IsNullOrWhiteSpace(asmPath) && File.Exists(asmPath))
+                        result.Add(asmPath);
+                    return result;
+                }
+
+                if (includeAssemblyItself && !string.IsNullOrWhiteSpace(asmPath) && File.Exists(asmPath))
+                    result.Add(asmPath);
+
+                object compsObj = SolidWorksComHelper.Call(activeDoc, "GetComponents", false);
+                if (compsObj is Array comps)
+                {
+                    foreach (object comp in comps)
+                    {
+                        if (comp == null) continue;
+                        string path = SolidWorksComHelper.CallString(comp, "GetPathName");
+                        if (!string.IsNullOrWhiteSpace(path) && File.Exists(path) && GetDocTypeFromPath(path) != 0)
+                        {
+                            if (!result.Contains(path, StringComparer.OrdinalIgnoreCase))
+                                result.Add(path);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            return result;
+        }
+
+        public static List<ReadPropertyEntry> ReadPropertiesFromFile(string filePath, bool launchIfNeeded)
+        {
+            var list = new List<ReadPropertyEntry>();
+            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+                return list;
+
+            int docType = GetDocTypeFromPath(filePath);
+            if (docType == 0) return list;
+
+            object swApp = SolidWorksDxfExporter.GetOrLaunchSolidWorks(launchIfNeeded);
+            bool wasAlreadyOpen = IsDocumentOpen(swApp, filePath, out object doc, out string title);
+
+            if (doc == null)
+            {
+                doc = SolidWorksComHelper.OpenDoc6(swApp, filePath, docType, out _);
+                if (doc == null) return list;
+                title = SolidWorksComHelper.CallString(doc, "GetTitle");
+            }
+
+            try
+            {
+                ReadPropsFromScope(doc, "", Loc.T("swmacro.scope.custom"), list);
+
+                foreach (string cfg in GetConfigurationNames(doc))
+                {
+                    ReadPropsFromScope(doc, cfg, cfg, list);
+                }
+            }
+            finally
+            {
+                if (!wasAlreadyOpen && !string.IsNullOrWhiteSpace(title))
+                {
+                    try { SolidWorksComHelper.Call(swApp, "CloseDoc", title); } catch { }
+                }
+            }
+
+            return list;
+        }
+
+        private static void ReadPropsFromScope(object doc, string configName, string scopeLabel, List<ReadPropertyEntry> target)
+        {
+            object propMgr = GetCustomPropertyManager(doc, configName);
+            if (propMgr == null) return;
+
+            object namesObj = SolidWorksComHelper.Call(propMgr, "GetNames");
+            if (namesObj is not Array names) return;
+
+            foreach (object nObj in names)
+            {
+                string name = nObj?.ToString();
+                if (string.IsNullOrWhiteSpace(name)) continue;
+
+                string val = GetPropertyRawAndResolved(propMgr, name, out string resolved);
+                target.Add(new ReadPropertyEntry
+                {
+                    Scope = scopeLabel,
+                    Name = name,
+                    Value = val ?? "",
+                    ResolvedValue = resolved ?? ""
+                });
+            }
+        }
+
+        public static MacroRunResult RunBatch(
+            MacroDefinition macro,
+            IReadOnlyList<MacroQueueItem> items,
+            IReadOnlyList<PropertyRuleItem> propertyRules,
+            MacroRunOptions options,
+            Action<MacroQueueItem, string> onItemUpdated,
+            Action<string> onLog,
+            Action<int, int> onProgress,
+            CancellationToken ct)
+        {
+            if (macro != null && macro.Kind == MacroKind.BuiltInDeleteEmptyFolders)
+            {
+                return RunDeleteEmptyFolders(options.DeleteEmptyFoldersOptions, onLog, onProgress, ct);
+            }
+
+            var result = new MacroRunResult { Total = items.Count };
+            if (macro == null || items.Count == 0)
+                return result;
+
+            object swApp = SolidWorksDxfExporter.GetOrLaunchSolidWorks(options.LaunchSwIfNotRunning);
+            onLog?.Invoke(Loc.T("swmacro.log.connected"));
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                var item = items[i];
+                onProgress?.Invoke(i, items.Count);
+
+                int docType = GetDocTypeFromPath(item.FilePath);
+                if (docType == 0 || !IsExtensionSupported(macro, docType))
+                {
+                    result.Skipped++;
+                    onItemUpdated?.Invoke(item, Loc.T("swmacro.status.skipped"));
+                    onLog?.Invoke($"[SKIP] {item.FileName}");
+                    continue;
+                }
+
+                if (!File.Exists(item.FilePath))
+                {
+                    result.Failed++;
+                    onItemUpdated?.Invoke(item, Loc.T("swmacro.status.notfound"));
+                    onLog?.Invoke($"[ERR] {item.FileName}: file not found");
+                    continue;
+                }
+
+                bool wasAlreadyOpen = false;
+                string title = "";
+                try
+                {
+                    onItemUpdated?.Invoke(item, Loc.T("swmacro.status.running"));
+
+                    wasAlreadyOpen = IsDocumentOpen(swApp, item.FilePath, out object doc, out title);
+                    if (doc == null)
+                    {
+                        doc = SolidWorksComHelper.OpenDoc6(swApp, item.FilePath, docType, out int openErr);
+                        if (doc == null)
+                            throw new InvalidOperationException($"OpenDoc6 failed (code {openErr})");
+                        title = SolidWorksComHelper.CallString(doc, "GetTitle");
+                    }
+
+                    SolidWorksComHelper.ActivateDoc(swApp, title);
+
+                    switch (macro.Kind)
+                    {
+                        case MacroKind.BuiltInProperties:
+                            ApplyPropertyRules(doc, item.FilePath, propertyRules, onLog);
+                            if (options.SaveModifiedDocs)
+                                SaveDocSilent(doc);
+                            break;
+
+                        case MacroKind.BuiltInRebuildSave:
+                            SolidWorksComHelper.Call(doc, "ForceRebuild3", false);
+                            if (options.SaveModifiedDocs)
+                                SaveDocSilent(doc);
+                            break;
+
+                        case MacroKind.BuiltInIsometricZoom:
+                            try { SolidWorksComHelper.Call(doc, "ShowNamedView2", "*Isometric", 7); } catch { }
+                            try { SolidWorksComHelper.Call(doc, "ViewZoomtofit2"); } catch { }
+                            if (options.SaveModifiedDocs)
+                                SaveDocSilent(doc);
+                            break;
+
+                        case MacroKind.BuiltInExportPdfStep:
+                            ExportDocument(doc, docType, item.FilePath, options.ExportOptions);
+                            break;
+
+                        case MacroKind.BuiltInSheetMetalThickness:
+                            ApplySheetMetalThicknessAndRadius(doc, options.SheetMetalOptions);
+                            SolidWorksComHelper.CallBool(doc, "EditRebuild3");
+                            if (options.SaveModifiedDocs)
+                                SaveDocSilent(doc);
+                            break;
+
+                        case MacroKind.BuiltInReplaceSheetFormat:
+                            ReplaceSheetFormat(doc, options.SheetFormatOptions, onLog);
+                            if (options.SaveModifiedDocs)
+                                SaveDocSilent(doc);
+                            break;
+
+                        case MacroKind.BuiltInFindReplaceNotes:
+                            int replaced = FindAndReplaceNotes(doc, options.FindReplaceOptions);
+                            onLog?.Invoke($"    -> replaced {replaced} note(s)");
+                            if (replaced > 0 && options.SaveModifiedDocs)
+                                SaveDocSilent(doc);
+                            break;
+
+                        case MacroKind.BuiltInHideSketchesPlanes:
+                            HideSketchesAndPlanes(doc, options.HideEntitiesOptions);
+                            if (options.SaveModifiedDocs)
+                                SaveDocSilent(doc);
+                            break;
+
+                        case MacroKind.BuiltInImageQuality:
+                            OptimizeImageQuality(doc, options.ImageQualityOptions);
+                            if (options.SaveModifiedDocs)
+                                SaveDocSilent(doc);
+                            break;
+
+                        case MacroKind.BuiltInMassAndBBox:
+                            WriteMassAndBoundingBox(doc, docType, options.MassBBoxOptions, onLog);
+                            if (options.SaveModifiedDocs)
+                                SaveDocSilent(doc);
+                            break;
+
+                        case MacroKind.BuiltInMatesTool:
+                            RunMatesTool(doc, options.MatesOptions, onLog);
+                            if (options.SaveModifiedDocs)
+                                SaveDocSilent(doc);
+                            break;
+
+                        case MacroKind.BuiltInComponentCount:
+                            RunComponentCount(doc, item.FilePath, options.ComponentCountOptions, onLog);
+                            break;
+
+                        case MacroKind.ExternalSwMacro:
+                            RunExternalMacro(swApp, macro, onLog);
+                            if (options.SaveModifiedDocs)
+                                SaveDocSilent(doc);
+                            break;
+                    }
+
+                    result.Succeeded++;
+                    onItemUpdated?.Invoke(item, Loc.T("swmacro.status.ok"));
+                    onLog?.Invoke($"[OK] {item.FileName}");
+                }
+                catch (Exception ex)
+                {
+                    result.Failed++;
+                    onItemUpdated?.Invoke(item, Loc.T("swmacro.status.error") + ": " + ex.Message);
+                    onLog?.Invoke($"[ERR] {item.FileName}: {ex.Message}");
+                }
+                finally
+                {
+                    if (!wasAlreadyOpen && options.CloseOpenedDocs && !string.IsNullOrWhiteSpace(title))
+                    {
+                        try { SolidWorksComHelper.Call(swApp, "CloseDoc", title); } catch { }
+                    }
+                }
+            }
+
+            onProgress?.Invoke(items.Count, items.Count);
+            return result;
+        }
+
+        private static bool IsExtensionSupported(MacroDefinition macro, int docType)
+        {
+            return docType switch
+            {
+                SwDocPART => macro.SupportsPrt,
+                SwDocASSEMBLY => macro.SupportsAsm,
+                SwDocDRAWING => macro.SupportsDrw,
+                _ => false
+            };
+        }
+
+        private static bool IsDocumentOpen(object swApp, string fullPath, out object foundDoc, out string title)
+        {
+            foundDoc = null;
+            title = "";
+            try
+            {
+                object docsObj = SolidWorksComHelper.Call(swApp, "GetDocuments");
+                if (docsObj is Array arr)
+                {
+                    string target = Path.GetFullPath(fullPath);
+                    foreach (object d in arr)
+                    {
+                        if (d == null) continue;
+                        string p = SolidWorksComHelper.CallString(d, "GetPathName");
+                        if (!string.IsNullOrWhiteSpace(p) &&
+                            string.Equals(Path.GetFullPath(p), target, StringComparison.OrdinalIgnoreCase))
+                        {
+                            foundDoc = d;
+                            title = SolidWorksComHelper.CallString(d, "GetTitle");
+                            return true;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private static void ApplyPropertyRules(
+            object doc,
+            string filePath,
+            IReadOnlyList<PropertyRuleItem> rules,
+            Action<string> onLog)
+        {
+            if (rules == null || rules.Count == 0)
+                throw new InvalidOperationException(Loc.T("swmacro.err.norules"));
+
+            var configs = GetConfigurationNames(doc);
+
+            foreach (var rule in rules)
+            {
+                if (string.IsNullOrWhiteSpace(rule.PropertyName))
+                    continue;
+
+                string propName = rule.PropertyName.Trim();
+                string propVal = ExpandPlaceholders(rule.PropertyValue ?? "", filePath);
+
+                var targetScopes = new List<string>();
+                if (rule.Scope == PropertyScopeType.CustomOnly || rule.Scope == PropertyScopeType.BothCustomAndConfigs)
+                    targetScopes.Add("");
+                if (rule.Scope == PropertyScopeType.AllConfigurations || rule.Scope == PropertyScopeType.BothCustomAndConfigs)
+                    targetScopes.AddRange(configs);
+
+                foreach (string scope in targetScopes.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    object propMgr = GetCustomPropertyManager(doc, scope);
+                    if (propMgr == null) continue;
+
+                    switch (rule.Action)
+                    {
+                        case PropertyActionType.SetOrAdd:
+                            // 30 = swCustomInfoText, 1 = swCustomPropertyDeleteAndAdd
+                            SolidWorksComHelper.CallInt(propMgr, "Add3", propName, 30, propVal, 1);
+                            break;
+
+                        case PropertyActionType.Delete:
+                            DeleteProperty(propMgr, propName);
+                            break;
+
+                        case PropertyActionType.Rename:
+                            string newName = propVal.Trim();
+                            if (string.IsNullOrWhiteSpace(newName) ||
+                                string.Equals(propName, newName, StringComparison.OrdinalIgnoreCase))
+                                break;
+
+                            string existingVal = GetPropertyRawValue(propMgr, propName);
+                            if (existingVal != null)
+                            {
+                                SolidWorksComHelper.CallInt(propMgr, "Add3", newName, 30, existingVal, 1);
+                                DeleteProperty(propMgr, propName);
+                            }
+                            break;
+                    }
+                }
+            }
+        }
+
+        private static string ExpandPlaceholders(string template, string filePath)
+        {
+            if (string.IsNullOrEmpty(template)) return "";
+            string fileName = Path.GetFileNameWithoutExtension(filePath);
+            string ext = Path.GetExtension(filePath);
+            string folderName = Path.GetFileName(Path.GetDirectoryName(filePath) ?? "");
+
+            return template
+                .Replace("{FileName}", fileName, StringComparison.OrdinalIgnoreCase)
+                .Replace("{FileNameExt}", fileName + ext, StringComparison.OrdinalIgnoreCase)
+                .Replace("{Folder}", folderName, StringComparison.OrdinalIgnoreCase)
+                .Replace("{Date}", DateTime.Now.ToString("yyyy-MM-dd"), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static object GetCustomPropertyManager(object doc, string configName)
+        {
+            object ext = SolidWorksComHelper.Call(doc, "Extension");
+            if (ext == null) return null;
+            return ext.GetType().InvokeMember(
+                "CustomPropertyManager",
+                BindingFlags.GetProperty,
+                null,
+                ext,
+                new object[] { configName ?? "" });
+        }
+
+        private static List<string> GetConfigurationNames(object doc)
+        {
+            var list = new List<string>();
+            try
+            {
+                object namesObj = SolidWorksComHelper.Call(doc, "GetConfigurationNames");
+                if (namesObj is Array arr)
+                {
+                    foreach (object item in arr)
+                    {
+                        string s = item?.ToString();
+                        if (!string.IsNullOrWhiteSpace(s))
+                            list.Add(s);
+                    }
+                }
+            }
+            catch { }
+            return list;
+        }
+
+        private static string GetPropertyRawValue(object propMgr, string name)
+        {
+            return GetPropertyRawAndResolved(propMgr, name, out _);
+        }
+
+        private static string GetPropertyRawAndResolved(object propMgr, string name, out string resolved)
+        {
+            resolved = "";
+            try
+            {
+                object[] args = { name, false, "", "", false, false };
+                var pmod = new ParameterModifier(6);
+                pmod[2] = true;
+                pmod[3] = true;
+                pmod[4] = true;
+                pmod[5] = true;
+                propMgr.GetType().InvokeMember(
+                    "Get6",
+                    BindingFlags.InvokeMethod,
+                    null,
+                    propMgr,
+                    args,
+                    new[] { pmod },
+                    null,
+                    null);
+                resolved = args[3]?.ToString() ?? "";
+                return args[2]?.ToString();
+            }
+            catch
+            {
+                try
+                {
+                    object[] args = { name, false, "", "", false };
+                    var pmod = new ParameterModifier(5);
+                    pmod[2] = true;
+                    pmod[3] = true;
+                    pmod[4] = true;
+                    propMgr.GetType().InvokeMember(
+                        "Get5",
+                        BindingFlags.InvokeMethod,
+                        null,
+                        propMgr,
+                        args,
+                        new[] { pmod },
+                        null,
+                        null);
+                    resolved = args[3]?.ToString() ?? "";
+                    return args[2]?.ToString();
+                }
+                catch
+                {
+                    return null;
+                }
+            }
+        }
+
+        private static void DeleteProperty(object propMgr, string name)
+        {
+            try { SolidWorksComHelper.CallInt(propMgr, "Delete2", name); }
+            catch
+            {
+                try { SolidWorksComHelper.CallInt(propMgr, "Delete", name); } catch { }
+            }
+        }
+
+        private static void SaveDocSilent(object doc)
+        {
+            object[] args = { 1, 0, 0 }; // 1 = swSaveAsOptions_Silent
+            var pmod = new ParameterModifier(3);
+            pmod[1] = true;
+            pmod[2] = true;
+            object res = doc.GetType().InvokeMember(
+                "Save3",
+                BindingFlags.InvokeMethod,
+                null,
+                doc,
+                args,
+                new[] { pmod },
+                null,
+                null);
+            bool ok = res != null && Convert.ToBoolean(res);
+            if (!ok)
+            {
+                int err = args[1] != null ? Convert.ToInt32(args[1]) : 0;
+                if (err != 0)
+                    throw new InvalidOperationException($"Save3 error code {err}");
+            }
+        }
+
+        private static void ExportDocument(object doc, int docType, string sourcePath, BatchExportOptions exportOpts)
+        {
+            if (exportOpts == null)
+                throw new InvalidOperationException("Export options missing.");
+
+            string outDir = string.IsNullOrWhiteSpace(exportOpts.OutputFolder)
+                ? Path.GetDirectoryName(sourcePath)
+                : exportOpts.OutputFolder;
+            Directory.CreateDirectory(outDir);
+
+            string format = (exportOpts.Format ?? "PDF").ToUpperInvariant();
+            string ext = format switch
+            {
+                "STEP" => ".step",
+                "IGES" => ".igs",
+                _ => ".pdf"
+            };
+
+            if (format == "PDF" && docType != SwDocDRAWING)
+                throw new InvalidOperationException(Loc.T("swmacro.err.pdfdrawingonly"));
+            if ((format == "STEP" || format == "IGES") && docType == SwDocDRAWING)
+                throw new InvalidOperationException(Loc.T("swmacro.err.stepmodelonly"));
+
+            string outPath = Path.Combine(outDir, Path.GetFileNameWithoutExtension(sourcePath) + ext);
+            if (!exportOpts.OverwriteExisting && File.Exists(outPath))
+                return;
+
+            object[] args = { outPath, 0, 1, 0, 0 }; // SaveAs4(NewName, CurrentVersion=0, Silent=1, out Err, out Warn)
+            var pmod = new ParameterModifier(5);
+            pmod[3] = true;
+            pmod[4] = true;
+            object res = doc.GetType().InvokeMember(
+                "SaveAs4",
+                BindingFlags.InvokeMethod,
+                null,
+                doc,
+                args,
+                new[] { pmod },
+                null,
+                null);
+
+            bool ok = res != null && Convert.ToBoolean(res);
+            if (!ok)
+            {
+                int err = args[3] != null ? Convert.ToInt32(args[3]) : 0;
+                throw new InvalidOperationException($"SaveAs4 failed (code {err})");
+            }
+        }
+
+        private static void ApplySheetMetalThicknessAndRadius(object doc, SheetMetalReplaceOptions opts)
+        {
+            if (opts == null || (!opts.NewThicknessMm.HasValue && !opts.NewBendRadiusMm.HasValue))
+                throw new InvalidOperationException(Loc.T("swmacro.sheetmetal.err_empty"));
+
+            bool modified = false;
+            object feat = SolidWorksComHelper.Call(doc, "FirstFeature");
+            while (feat != null)
+            {
+                string typeName = SolidWorksComHelper.CallString(feat, "GetTypeName2");
+                if (string.Equals(typeName, "SheetMetal", StringComparison.OrdinalIgnoreCase))
+                {
+                    object def = SolidWorksComHelper.Call(feat, "GetDefinition");
+                    if (def != null)
+                    {
+                        double curThickMm = Convert.ToDouble(SolidWorksComHelper.Call(def, "Thickness")) * 1000.0;
+                        if (opts.FilterOldThicknessMm.HasValue &&
+                            Math.Abs(curThickMm - opts.FilterOldThicknessMm.Value) > 0.05)
+                        {
+                            return; // Thickness filter did not match
+                        }
+
+                        if (opts.NewThicknessMm.HasValue && opts.NewThicknessMm.Value > 0)
+                            SolidWorksComHelper.SetProp(def, "Thickness", opts.NewThicknessMm.Value / 1000.0);
+
+                        if (opts.NewBendRadiusMm.HasValue && opts.NewBendRadiusMm.Value >= 0)
+                            SolidWorksComHelper.SetProp(def, "BendRadius", opts.NewBendRadiusMm.Value / 1000.0);
+
+                        SolidWorksComHelper.CallBool(feat, "ModifyDefinition", def, doc, null);
+                        modified = true;
+                        break;
+                    }
+                }
+                feat = SolidWorksComHelper.Call(feat, "GetNextFeature");
+            }
+
+            if (!modified)
+                throw new InvalidOperationException(Loc.T("swmacro.sheetmetal.err_nofeat"));
+        }
+
+        private static void ReplaceSheetFormat(object doc, ReplaceSheetFormatOptions opts, Action<string> onLog)
+        {
+            if (opts == null || string.IsNullOrWhiteSpace(opts.TemplatePath) || !File.Exists(opts.TemplatePath))
+                throw new FileNotFoundException(Loc.T("swmacro.sheetfmt.err_notpl"));
+
+            var sheetNames = new List<string>();
+            if (opts.AllSheets)
+            {
+                if (SolidWorksComHelper.Call(doc, "GetSheetNames") is Array arr)
+                {
+                    foreach (object s in arr)
+                        if (s != null) sheetNames.Add(s.ToString());
+                }
+            }
+            else
+            {
+                object curSheet = SolidWorksComHelper.Call(doc, "GetCurrentSheet");
+                if (curSheet != null)
+                    sheetNames.Add(SolidWorksComHelper.CallString(curSheet, "GetName"));
+            }
+
+            foreach (string sheetName in sheetNames)
+            {
+                if (string.IsNullOrWhiteSpace(sheetName)) continue;
+                SolidWorksComHelper.CallBool(doc, "ActivateSheet", sheetName);
+                object sheet = SolidWorksComHelper.Call(doc, "GetCurrentSheet");
+                if (sheet == null) continue;
+
+                double[] props = null;
+                if (SolidWorksComHelper.Call(sheet, "GetProperties2") is Array pArr && pArr.Length >= 7)
+                {
+                    props = new double[pArr.Length];
+                    for (int i = 0; i < pArr.Length; i++)
+                        props[i] = Convert.ToDouble(pArr.GetValue(i));
+                }
+
+                int paperSize = props != null ? (int)props[0] : 12;
+                double scale1 = props != null && props[2] > 0 ? props[2] : 1.0;
+                double scale2 = props != null && props[3] > 0 ? props[3] : 1.0;
+                bool firstAngle = props == null || props[4] != 0;
+                double width = props != null && props[5] > 0 ? props[5] : 0.297;
+                double height = props != null && props[6] > 0 ? props[6] : 0.210;
+
+                // 12 = swDwgTemplateCustom
+                SolidWorksComHelper.CallBool(doc, "SetupSheet5",
+                    sheetName, paperSize, 12, scale1, scale2, firstAngle,
+                    opts.TemplatePath, width, height, "Default", false);
+
+                try { SolidWorksComHelper.Call(doc, "EditSheet"); } catch { }
+                onLog?.Invoke($"    sheet [{sheetName}] format updated");
+            }
+        }
+
+        private static int FindAndReplaceNotes(object doc, FindReplaceNotesOptions opts)
+        {
+            if (opts == null || string.IsNullOrEmpty(opts.FindText))
+                throw new InvalidOperationException(Loc.T("swmacro.findnotes.err_empty"));
+
+            var comparison = opts.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+            int totalReplaced = 0;
+
+            var sheetNames = new List<string>();
+            if (SolidWorksComHelper.Call(doc, "GetSheetNames") is Array arr)
+            {
+                foreach (object s in arr)
+                    if (s != null) sheetNames.Add(s.ToString());
+            }
+
+            foreach (string sheetName in sheetNames)
+            {
+                SolidWorksComHelper.CallBool(doc, "ActivateSheet", sheetName);
+                totalReplaced += ReplaceNotesInActiveSheetViews(doc, opts.FindText, opts.ReplaceText ?? "", comparison);
+
+                if (opts.IncludeSheetFormat)
+                {
+                    try
+                    {
+                        SolidWorksComHelper.Call(doc, "EditTemplate");
+                        totalReplaced += ReplaceNotesInActiveSheetViews(doc, opts.FindText, opts.ReplaceText ?? "", comparison);
+                    }
+                    catch { }
+                    finally
+                    {
+                        try { SolidWorksComHelper.Call(doc, "EditSheet"); } catch { }
+                    }
+                }
+            }
+
+            return totalReplaced;
+        }
+
+        private static int ReplaceNotesInActiveSheetViews(object doc, string find, string replace, StringComparison comparison)
+        {
+            int count = 0;
+            object view = SolidWorksComHelper.Call(doc, "GetFirstView");
+            while (view != null)
+            {
+                object note = SolidWorksComHelper.Call(view, "GetFirstNote");
+                while (note != null)
+                {
+                    string txt = SolidWorksComHelper.CallString(note, "GetText");
+                    if (!string.IsNullOrEmpty(txt) && txt.Contains(find, comparison))
+                    {
+                        string updated = txt.Replace(find, replace, comparison);
+                        if (!string.Equals(txt, updated, StringComparison.Ordinal))
+                        {
+                            SolidWorksComHelper.CallBool(note, "SetText", updated);
+                            count++;
+                        }
+                    }
+                    note = SolidWorksComHelper.Call(note, "GetNext");
+                }
+                view = SolidWorksComHelper.Call(view, "GetNextView");
+            }
+            return count;
+        }
+
+        private static void HideSketchesAndPlanes(object doc, HideEntitiesOptions opts)
+        {
+            if (opts == null) return;
+            object ext = SolidWorksComHelper.Call(doc, "Extension");
+
+            // Document view toggles (verified swUserPreferenceToggle_e values)
+            if (ext != null)
+            {
+                if (opts.HideSketches)
+                    try { SolidWorksComHelper.CallBool(ext, "SetUserPreferenceToggle", 196, 0, false); } catch { } // swDisplaySketches
+                if (opts.HidePlanes)
+                    try { SolidWorksComHelper.CallBool(ext, "SetUserPreferenceToggle", 5, 0, false); } catch { }   // swDisplayPlanes
+                if (opts.HideAxesAndPoints)
+                {
+                    try { SolidWorksComHelper.CallBool(ext, "SetUserPreferenceToggle", 4, 0, false); } catch { }   // swDisplayAxes
+                    try { SolidWorksComHelper.CallBool(ext, "SetUserPreferenceToggle", 6, 0, false); } catch { }   // swDisplayOrigins
+                    try { SolidWorksComHelper.CallBool(ext, "SetUserPreferenceToggle", 13, 0, false); } catch { }  // swDisplayCoordSystems
+                }
+            }
+
+            // Also blank individual unabsorbed sketches / reference geometry features
+            try { SolidWorksComHelper.Call(doc, "ClearSelection2", true); } catch { }
+            object feat = SolidWorksComHelper.Call(doc, "FirstFeature");
+            while (feat != null)
+            {
+                string t = SolidWorksComHelper.CallString(feat, "GetTypeName2");
+                bool isSketch = t == "ProfileFeature" || t == "3DProfileFeature" || t == "3DSplineCurve";
+                bool isPlane = t == "RefPlane";
+                bool isAxisOrPt = t == "RefAxis" || t == "RefPoint" || t == "CoordSys";
+
+                if ((opts.HideSketches && isSketch) || (opts.HidePlanes && isPlane) || (opts.HideAxesAndPoints && isAxisOrPt))
+                {
+                    try
+                    {
+                        SolidWorksComHelper.CallBool(feat, "Select2", false, 0);
+                        if (isSketch) SolidWorksComHelper.Call(doc, "BlankSketch");
+                        else SolidWorksComHelper.Call(doc, "BlankRefGeom");
+                        SolidWorksComHelper.Call(doc, "ClearSelection2", true);
+                    }
+                    catch { }
+                }
+                feat = SolidWorksComHelper.Call(feat, "GetNextFeature");
+            }
+        }
+
+        private static void OptimizeImageQuality(object doc, ImageQualityOptions opts)
+        {
+            if (opts == null) return;
+            object ext = SolidWorksComHelper.Call(doc, "Extension");
+            if (ext == null) return;
+
+            // swImageQualitySaveTesselationWithPartDoc = 255
+            try { SolidWorksComHelper.CallBool(ext, "SetUserPreferenceToggle", 255, 0, !opts.DisableSaveTessellation); } catch { }
+
+            // swImageQualityShaded = 44 (1=Coarse, 2=Fine, 3=Custom)
+            // swImageQualityWireframe = 45 (1=Optimal, 2=Custom), swImageQualityWireframeValue = 46 (1..100)
+            // swImageQualityShadedDeviation = 32
+            double factor = opts.PresetLevel switch
+            {
+                0 => 0.75, // Fast / coarse (higher deviation -> fewer triangles)
+                1 => 0.40, // Balanced
+                _ => 0.15  // High quality (smaller deviation)
+            };
+            int wfVal = opts.PresetLevel switch
+            {
+                0 => 20,
+                1 => 50,
+                _ => 80
+            };
+
+            try
+            {
+                SolidWorksComHelper.CallBool(ext, "SetUserPreferenceInteger", 44, 0, 3); // Custom shaded
+                object[] rangeArgs = { 32, 0, 0.0, 0.0 };
+                var pmod = new ParameterModifier(4);
+                pmod[2] = true;
+                pmod[3] = true;
+                ext.GetType().InvokeMember("GetUserPreferenceDoubleValueRange", BindingFlags.InvokeMethod, null, ext, rangeArgs, new[] { pmod }, null, null);
+                double minDev = Convert.ToDouble(rangeArgs[2]);
+                double maxDev = Convert.ToDouble(rangeArgs[3]);
+                if (maxDev > minDev)
+                {
+                    double targetDev = minDev + (maxDev - minDev) * factor;
+                    SolidWorksComHelper.CallBool(ext, "SetUserPreferenceDouble", 32, 0, targetDev);
+                }
+            }
+            catch
+            {
+                try { SolidWorksComHelper.CallBool(ext, "SetUserPreferenceInteger", 44, 0, opts.PresetLevel == 0 ? 1 : 2); } catch { }
+            }
+
+            try
+            {
+                SolidWorksComHelper.CallBool(ext, "SetUserPreferenceInteger", 45, 0, 2); // Custom wireframe
+                SolidWorksComHelper.CallBool(ext, "SetUserPreferenceInteger", 46, 0, wfVal);
+            }
+            catch { }
+        }
+
+        private static void WriteMassAndBoundingBox(object doc, int docType, MassAndBBoxOptions opts, Action<string> onLog)
+        {
+            if (opts == null) return;
+            object propMgr = GetCustomPropertyManager(doc, "");
+            if (propMgr == null) return;
+
+            if (opts.WriteMass && !string.IsNullOrWhiteSpace(opts.MassPropName))
+            {
+                if (opts.MassAsFormula)
+                {
+                    SolidWorksComHelper.CallInt(propMgr, "Add3", opts.MassPropName.Trim(), 30, "\"SW-Mass\"", 1);
+                }
+                else
+                {
+                    object ext = SolidWorksComHelper.Call(doc, "Extension");
+                    object mp = ext != null ? SolidWorksComHelper.Call(ext, "CreateMassProperty") : null;
+                    double massKg = mp != null ? Convert.ToDouble(SolidWorksComHelper.Call(mp, "Mass")) : 0.0;
+                    SolidWorksComHelper.CallInt(propMgr, "Add3", opts.MassPropName.Trim(), 30, massKg.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture), 1);
+                }
+            }
+
+            if (opts.WriteBBox || opts.WriteSeparateDims)
+            {
+                object boxObj = docType == SwDocPART
+                    ? SolidWorksComHelper.Call(doc, "GetPartBox", true)
+                    : SolidWorksComHelper.Call(doc, "GetBox", 0);
+
+                if (boxObj is Array arr && arr.Length >= 6)
+                {
+                    double dx = Math.Abs(Convert.ToDouble(arr.GetValue(3)) - Convert.ToDouble(arr.GetValue(0))) * 1000.0;
+                    double dy = Math.Abs(Convert.ToDouble(arr.GetValue(4)) - Convert.ToDouble(arr.GetValue(1))) * 1000.0;
+                    double dz = Math.Abs(Convert.ToDouble(arr.GetValue(5)) - Convert.ToDouble(arr.GetValue(2))) * 1000.0;
+                    var dims = new[] { Math.Round(dx, 1), Math.Round(dy, 1), Math.Round(dz, 1) };
+                    Array.Sort(dims);
+                    Array.Reverse(dims); // L >= W >= H
+
+                    string bboxStr = $"{dims[0]:0.#}×{dims[1]:0.#}×{dims[2]:0.#}";
+                    if (opts.WriteBBox && !string.IsNullOrWhiteSpace(opts.BBoxPropName))
+                        SolidWorksComHelper.CallInt(propMgr, "Add3", opts.BBoxPropName.Trim(), 30, bboxStr, 1);
+
+                    if (opts.WriteSeparateDims)
+                    {
+                        if (!string.IsNullOrWhiteSpace(opts.DimLPropName))
+                            SolidWorksComHelper.CallInt(propMgr, "Add3", opts.DimLPropName.Trim(), 30, dims[0].ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), 1);
+                        if (!string.IsNullOrWhiteSpace(opts.DimWPropName))
+                            SolidWorksComHelper.CallInt(propMgr, "Add3", opts.DimWPropName.Trim(), 30, dims[1].ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), 1);
+                        if (!string.IsNullOrWhiteSpace(opts.DimHPropName))
+                            SolidWorksComHelper.CallInt(propMgr, "Add3", opts.DimHPropName.Trim(), 30, dims[2].ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), 1);
+                    }
+                    onLog?.Invoke($"    BBox: {bboxStr} мм");
+                }
+            }
+        }
+
+        private static void RunMatesTool(object doc, MatesToolOptions opts, Action<string> onLog)
+        {
+            if (opts == null) return;
+            try { SolidWorksComHelper.Call(doc, "ClearSelection2", true); } catch { }
+
+            if (opts.Mode == MatesActionMode.FixAll || opts.Mode == MatesActionMode.FloatAll)
+            {
+                object compsObj = SolidWorksComHelper.Call(doc, "GetComponents", true); // top-level components
+                int count = 0;
+                if (compsObj is Array comps)
+                {
+                    foreach (object comp in comps)
+                    {
+                        if (comp == null) continue;
+                        try
+                        {
+                            SolidWorksComHelper.CallBool(comp, "Select4", true, null, false);
+                            count++;
+                        }
+                        catch { }
+                    }
+                }
+                if (count > 0)
+                {
+                    if (opts.Mode == MatesActionMode.FixAll)
+                        SolidWorksComHelper.Call(doc, "FixComponent");
+                    else
+                        SolidWorksComHelper.Call(doc, "UnfixComponent");
+                    SolidWorksComHelper.Call(doc, "ClearSelection2", true);
+                }
+                onLog?.Invoke($"    {(opts.Mode == MatesActionMode.FixAll ? "Fixed" : "Floated")} {count} component(s)");
+            }
+            else if (opts.Mode == MatesActionMode.DeleteBrokenMates)
+            {
+                int deleted = 0;
+                object feat = SolidWorksComHelper.Call(doc, "FirstFeature");
+                while (feat != null)
+                {
+                    string t = SolidWorksComHelper.CallString(feat, "GetTypeName2");
+                    if (string.Equals(t, "MateGroup", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var toDelete = new List<object>();
+                        object sub = SolidWorksComHelper.Call(feat, "GetFirstSubFeature");
+                        while (sub != null)
+                        {
+                            try
+                            {
+                                object[] errArgs = { false };
+                                var pmod = new ParameterModifier(1);
+                                pmod[0] = true;
+                                object errObj = sub.GetType().InvokeMember("GetErrorCode2", BindingFlags.InvokeMethod, null, sub, errArgs, new[] { pmod }, null, null);
+                                int errCode = errObj != null ? Convert.ToInt32(errObj) : 0;
+                                if (errCode != 0)
+                                    toDelete.Add(sub);
+                            }
+                            catch { }
+                            sub = SolidWorksComHelper.Call(sub, "GetNextSubFeature");
+                        }
+
+                        foreach (object broken in toDelete)
+                        {
+                            try
+                            {
+                                SolidWorksComHelper.Call(doc, "ClearSelection2", true);
+                                SolidWorksComHelper.CallBool(broken, "Select2", false, 0);
+                                object ext = SolidWorksComHelper.Call(doc, "Extension");
+                                if (ext != null)
+                                    SolidWorksComHelper.CallBool(ext, "DeleteSelection2", 0);
+                                deleted++;
+                            }
+                            catch { }
+                        }
+                        break;
+                    }
+                    feat = SolidWorksComHelper.Call(feat, "GetNextFeature");
+                }
+                onLog?.Invoke($"    Deleted {deleted} broken mate(s)");
+            }
+        }
+
+        private static void RunComponentCount(object doc, string asmPath, ComponentCountOptions opts, Action<string> onLog)
+        {
+            object compsObj = SolidWorksComHelper.Call(doc, "GetComponents", false);
+            var counts = new Dictionary<string, (string Name, string Config, string Type, int Qty)>(StringComparer.OrdinalIgnoreCase);
+
+            if (compsObj is Array comps)
+            {
+                foreach (object comp in comps)
+                {
+                    if (comp == null) continue;
+                    try
+                    {
+                        // Skip suppressed (0 = swComponentSuppressed)
+                        int supp = SolidWorksComHelper.CallInt(comp, "GetSuppression2");
+                        if (supp == 0) continue;
+
+                        string path = SolidWorksComHelper.CallString(comp, "GetPathName");
+                        if (string.IsNullOrWhiteSpace(path)) continue;
+                        string ext = Path.GetExtension(path).ToLowerInvariant();
+                        if (ext == ".sldasm" && opts != null && !opts.IncludeSubassemblies)
+                            continue;
+
+                        string cfg = SolidWorksComHelper.CallString(comp, "ReferencedConfiguration");
+                        string key = $"{path}|{cfg}";
+                        if (counts.TryGetValue(key, out var existing))
+                            counts[key] = (existing.Name, existing.Config, existing.Type, existing.Qty + 1);
+                        else
+                            counts[key] = (Path.GetFileNameWithoutExtension(path), cfg, GetDocTypeLabel(path), 1);
+                    }
+                    catch { }
+                }
+            }
+
+            var ordered = counts.Values.OrderByDescending(v => v.Qty).ThenBy(v => v.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            int totalInstances = ordered.Sum(x => x.Qty);
+            onLog?.Invoke($"    BOM: {ordered.Count} unique items, {totalInstances} total instances");
+            foreach (var row in ordered)
+                onLog?.Invoke($"      {row.Qty,4}x  [{row.Type}] {row.Name} ({row.Config})");
+
+            string csvPath = opts?.ExportCsvPath?.Trim();
+            if (string.IsNullOrWhiteSpace(csvPath))
+                csvPath = Path.Combine(Path.GetDirectoryName(asmPath) ?? "", Path.GetFileNameWithoutExtension(asmPath) + "_BOM.csv");
+
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("Qty;Type;Name;Configuration");
+            foreach (var row in ordered)
+                sb.AppendLine($"{row.Qty};{row.Type};{row.Name};{row.Config}");
+            File.WriteAllText(csvPath, sb.ToString(), new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            onLog?.Invoke($"    CSV saved: {csvPath}");
+        }
+
+        private static MacroRunResult RunDeleteEmptyFolders(
+            DeleteEmptyFoldersOptions opts,
+            Action<string> onLog,
+            Action<int, int> onProgress,
+            CancellationToken ct)
+        {
+            var result = new MacroRunResult();
+            if (opts == null || string.IsNullOrWhiteSpace(opts.RootFolder) || !Directory.Exists(opts.RootFolder))
+                throw new DirectoryNotFoundException(Loc.T("drwcheck.err.folder"));
+
+            // Bottom-up directory list (deepest first)
+            var dirs = Directory.GetDirectories(opts.RootFolder, "*", SearchOption.AllDirectories)
+                .OrderByDescending(d => d.Length)
+                .ToList();
+
+            result.Total = dirs.Count;
+            for (int i = 0; i < dirs.Count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                onProgress?.Invoke(i, dirs.Count);
+                string dir = dirs[i];
+                try
+                {
+                    if (!Directory.Exists(dir)) continue;
+                    bool hasSubdirs = Directory.EnumerateDirectories(dir).Any();
+                    if (hasSubdirs) { result.Skipped++; continue; }
+
+                    var files = Directory.EnumerateFiles(dir).ToList();
+                    bool onlyTemp = files.All(f => Path.GetFileName(f).StartsWith("~$", StringComparison.Ordinal));
+                    if (files.Count == 0 || (opts.IgnoreSwTempFiles && onlyTemp))
+                    {
+                        if (opts.PreviewOnly)
+                        {
+                            onLog?.Invoke($"[EMPTY] {dir}");
+                        }
+                        else
+                        {
+                            foreach (string tf in files)
+                                try { File.Delete(tf); } catch { }
+                            Directory.Delete(dir, false);
+                            onLog?.Invoke($"[DEL] {dir}");
+                        }
+                        result.Succeeded++;
+                    }
+                    else
+                    {
+                        result.Skipped++;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    result.Failed++;
+                    onLog?.Invoke($"[ERR] {dir}: {ex.Message}");
+                }
+            }
+
+            onProgress?.Invoke(dirs.Count, dirs.Count);
+            return result;
+        }
+
+        private static void RunExternalMacro(object swApp, MacroDefinition macro, Action<string> onLog)
+        {
+            if (string.IsNullOrWhiteSpace(macro.FilePath) || !File.Exists(macro.FilePath))
+                throw new FileNotFoundException(Loc.T("swmacro.err.macrofilemissing"), macro.FilePath);
+
+            // Always publish live UI parameters to %AppData%\ToolArmory\Macros\active_params.ini
+            try
+            {
+                ExternalMacroParamHelper.WriteActiveParamsIni(macro);
+                if (macro.Parameters != null && macro.Parameters.Count > 0)
+                    onLog?.Invoke($"    -> exported {macro.Parameters.Count} UI parameter(s) to active_params.ini");
+            }
+            catch { }
+
+            // For .swb text macros, also patch Const values on a temp copy automatically
+            string tempSwb = ExternalMacroParamHelper.TryCreatePatchedSwbTempCopy(macro, out int patched);
+            string runPath = tempSwb ?? macro.FilePath;
+            if (patched > 0)
+                onLog?.Invoke($"    -> patched {patched} Const value(s) in temporary .swb copy");
+
+            try
+            {
+                // RunMacro2(FilePathName, ModuleName, ProcedureName, Options=2 (UnloadAfterRun), out Errors)
+                object[] args = { runPath, macro.ModuleName ?? "Main", macro.ProcedureName ?? "main", 2, 0 };
+                var pmod = new ParameterModifier(5);
+                pmod[4] = true;
+                object res = swApp.GetType().InvokeMember(
+                    "RunMacro2",
+                    BindingFlags.InvokeMethod,
+                    null,
+                    swApp,
+                    args,
+                    new[] { pmod },
+                    null,
+                    null);
+
+                bool ok = res != null && Convert.ToBoolean(res);
+                int err = args[4] != null ? Convert.ToInt32(args[4]) : 0;
+                if (!ok || err != 0)
+                    throw new InvalidOperationException($"RunMacro2 failed (ok={ok}, err={err})");
+            }
+            finally
+            {
+                if (!string.IsNullOrEmpty(tempSwb))
+                {
+                    try { File.Delete(tempSwb); } catch { }
+                }
+            }
+        }
+    }
+}
