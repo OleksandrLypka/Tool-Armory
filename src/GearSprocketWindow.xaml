@@ -1,0 +1,155 @@
+<Window x:Class="ToolArmory.GearSprocketWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc win.gear.title}"
+        Icon="pack://application:,,,/Resources/ToolArmory.ico"
+        Width="1060" Height="680"
+        MinWidth="840" MinHeight="540"
+        WindowStartupLocation="CenterOwner"
+        Background="#F8FAFC">
+    <TabControl Margin="12">
+        <!-- TAB 1: SPUR GEARS -->
+        <TabItem Header="{local:Loc gear.tab.gears}">
+            <Grid Margin="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="420" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Inputs + Reverse Detector + Results -->
+                <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="{local:Loc gear.sec.params}" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,6" />
+                                <CheckBox x:Name="SingleGearCheck" Content="{local:Loc gear.single_wheel}" Checked="GearInputChanged" Unchecked="GearInputChanged" Margin="0,0,0,8" />
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="120" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc gear.lbl.module}" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="ModuleCombo" Grid.Column="1" Padding="6,4" SelectionChanged="GearInputChanged" />
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="55" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="55" /></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="z₁:" VerticalAlignment="Center" />
+                                    <TextBox x:Name="GearZ1Box" Grid.Column="1" Text="20" Padding="6,4" TextChanged="GearInputChanged" />
+                                    <TextBlock Grid.Column="3" Text="z₂:" VerticalAlignment="Center" />
+                                    <TextBox x:Name="GearZ2Box" Grid.Column="4" Text="40" Padding="6,4" TextChanged="GearInputChanged" />
+                                </Grid>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="55" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="55" /></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{local:Loc gear.lbl.x1}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="GearX1Box" Grid.Column="1" Text="0" Padding="6,4" TextChanged="GearInputChanged" />
+                                    <TextBlock Grid.Column="3" Text="{local:Loc gear.lbl.x2}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="GearX2Box" Grid.Column="4" Text="0" Padding="6,4" TextChanged="GearInputChanged" />
+                                </Grid>
+                                <Grid x:Name="GearAwRow" Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="75" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{local:Loc gear.lbl.aw}" VerticalAlignment="Center" FontSize="11.5" Foreground="#334155" />
+                                    <TextBox x:Name="GearAwBox" Grid.Column="1" Padding="5,3" TextChanged="GearInputChanged" ToolTip="{local:Loc gear.lbl.aw.tip}" />
+                                    <Button x:Name="ApplyAwShiftButton" Grid.Column="3" Content="{local:Loc gear.btn.apply_aw}" Padding="7,3" FontSize="11"
+                                            Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold"
+                                            IsEnabled="False" Click="ApplyAwShift_Click" />
+                                </Grid>
+                                <TextBlock x:Name="GearAwHintText" Foreground="#1E40AF" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                <TextBlock x:Name="GearWarnText" Foreground="#B45309" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Reverse Detector -->
+                        <Border Background="#EFF6FF" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="{local:Loc gear.det.hdr}" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,6" />
+                                <Grid Margin="0,0,0,5">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="62" /><ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="20" /><ColumnDefinition Width="52" /></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="da (мм):" VerticalAlignment="Center" FontSize="11.5" />
+                                    <TextBox x:Name="DetDaBox" Grid.Column="1" Text="44" Padding="5,3" TextChanged="DetectorChanged" ToolTip="{local:Loc gear.det.list_tip}" />
+                                    <TextBlock Grid.Column="3" Text="z:" VerticalAlignment="Center" FontSize="11.5" />
+                                    <TextBox x:Name="DetZBox" Grid.Column="4" Text="20" Padding="5,3" TextChanged="DetectorChanged" />
+                                </Grid>
+                                <Grid Margin="0,0,0,5">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="62" /><ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="56" /><ColumnDefinition Width="75" /></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="df (мм):" VerticalAlignment="Center" FontSize="11.5" />
+                                    <TextBox x:Name="DetDfBox" Grid.Column="1" Padding="5,3" TextChanged="DetectorChanged" ToolTip="{local:Loc gear.det.df_tip}" />
+                                    <TextBlock Grid.Column="3" Text="W (мм):" VerticalAlignment="Center" FontSize="11.5" />
+                                    <TextBox x:Name="DetWBox" Grid.Column="4" Padding="5,3" TextChanged="DetectorChanged" ToolTip="{local:Loc gear.det.w_tip}" />
+                                </Grid>
+                                <TextBlock x:Name="DetResultText" FontSize="11.5" FontWeight="SemiBold" Foreground="#0F172A" TextWrapping="Wrap" Margin="0,2,0,4" />
+                                <TextBlock x:Name="DetWarnText" FontSize="11.5" FontWeight="Bold" Foreground="#B91C1C" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed" />
+                                <Button Content="{local:Loc gear.det.apply}" Padding="8,4" HorizontalAlignment="Left"
+                                        Background="#2563EB" Foreground="White" BorderThickness="0" Click="ApplyDetectedGear_Click" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Results -->
+                        <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Top" Content="{local:Loc common.copy_result}" Padding="8,4" HorizontalAlignment="Right" Margin="0,0,0,6" Click="CopyGearResult_Click" />
+                                <TextBox x:Name="GearResultBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                                         BorderThickness="0" Background="Transparent" TextWrapping="Wrap" />
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Right: 2D Gear Mesh Diagram -->
+                <Border Grid.Column="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
+                    <Canvas x:Name="GearCanvas" SizeChanged="GearCanvas_SizeChanged" ClipToBounds="True" />
+                </Border>
+            </Grid>
+        </TabItem>
+
+        <!-- TAB 2: CHAIN SPROCKETS -->
+        <TabItem Header="{local:Loc gear.tab.sprockets}">
+            <Grid Margin="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="420" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="{local:Loc gear.lbl.chain}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                <ComboBox x:Name="ChainCombo" Padding="6,4" Margin="0,0,0,6" SelectionChanged="SprocketInputChanged" />
+                                <CheckBox x:Name="SingleSprocketCheck" Content="{local:Loc gear.single_sprocket}" Checked="SprocketInputChanged" Unchecked="SprocketInputChanged" Margin="0,0,0,8" />
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="55" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="55" /></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="z₁:" VerticalAlignment="Center" />
+                                    <TextBox x:Name="SprZ1Box" Grid.Column="1" Text="15" Padding="6,4" TextChanged="SprocketInputChanged" />
+                                    <TextBlock Grid.Column="3" Text="z₂:" VerticalAlignment="Center" />
+                                    <TextBox x:Name="SprZ2Box" Grid.Column="4" Text="38" Padding="6,4" TextChanged="SprocketInputChanged" />
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{local:Loc gear.lbl.center}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="SprCenterBox" Grid.Column="1" Text="350" Padding="6,4" TextChanged="SprocketInputChanged" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Top" Content="{local:Loc common.copy_result}" Padding="8,4" HorizontalAlignment="Right" Margin="0,0,0,6" Click="CopySprocketResult_Click" />
+                                <TextBox x:Name="SprocketResultBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                                         BorderThickness="0" Background="Transparent" TextWrapping="Wrap" />
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Border Grid.Column="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
+                    <Canvas x:Name="SprocketCanvas" SizeChanged="SprocketCanvas_SizeChanged" ClipToBounds="True" />
+                </Border>
+            </Grid>
+        </TabItem>
+    </TabControl>
+</Window>

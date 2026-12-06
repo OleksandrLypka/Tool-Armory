@@ -1,0 +1,734 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using Microsoft.Win32;
+
+namespace ToolArmory
+{
+    public partial class KFactorCalculatorWindow : Window
+    {
+        public Action<double, double, double> OnApplyToCabinet { get; set; }
+        private bool _isInitialized = false;
+        private double _zoom = 1.0;
+        private Point _panOffset = new Point(0, 0);
+        private bool _isDragging = false;
+        private Point _lastDragPoint;
+
+        public KFactorCalculatorWindow(double initialThickness = 0.8, double initialKFactor = 0.38, double initialRadius = 1.0, Action<double, double, double> onApply = null)
+        {
+            InitializeComponent();
+            Title = Loc.T("win.kfactor.title");
+
+            OnApplyToCabinet = onApply;
+            if (OnApplyToCabinet != null)
+            {
+                ApplyToCabinetBorder.Visibility = Visibility.Visible;
+            }
+
+            ThicknessTBox.Text = initialThickness.ToString("0.##", CultureInfo.InvariantCulture);
+            KFactorBox.Text = initialKFactor.ToString("0.###", CultureInfo.InvariantCulture);
+            RadiusRBox.Text = initialRadius.ToString("0.#", CultureInfo.InvariantCulture);
+
+            FactoryTableTextBox.Text = KFactorCalculation.GenerateFactoryChartTableText();
+
+            _isInitialized = true;
+            CanvasContainer.SizeChanged += (s, e) => UpdateAll();
+            UpdateAll();
+        }
+
+        private void Canvas_MouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            double factor = e.Delta > 0 ? 1.15 : 0.85;
+            _zoom = Math.Clamp(_zoom * factor, 0.25, 8.0);
+            UpdateAll();
+        }
+
+        private void Canvas_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.LeftButton == MouseButtonState.Pressed || e.MiddleButton == MouseButtonState.Pressed)
+            {
+                _isDragging = true;
+                _lastDragPoint = e.GetPosition(CanvasContainer);
+                CanvasContainer.CaptureMouse();
+                CanvasContainer.Cursor = Cursors.SizeAll;
+            }
+        }
+
+        private void Canvas_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (_isDragging)
+            {
+                var cur = e.GetPosition(CanvasContainer);
+                _panOffset.X += cur.X - _lastDragPoint.X;
+                _panOffset.Y += cur.Y - _lastDragPoint.Y;
+                _lastDragPoint = cur;
+                UpdateAll();
+            }
+        }
+
+        private void Canvas_MouseUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_isDragging)
+            {
+                _isDragging = false;
+                CanvasContainer.ReleaseMouseCapture();
+                CanvasContainer.Cursor = Cursors.Hand;
+            }
+        }
+
+        private void FitBendView_Click(object sender, RoutedEventArgs e)
+        {
+            _zoom = 1.0;
+            _panOffset = new Point(0, 0);
+            UpdateAll();
+        }
+
+        private static double ParseDouble(string text, double fallback)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return fallback;
+            if (double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out var v))
+                return v;
+            return fallback;
+        }
+
+        private void FactoryDie_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_isInitialized || FactoryDieCombo == null) return;
+            int idx = FactoryDieCombo.SelectedIndex;
+            if (idx >= 0 && idx < KFactorCalculation.FactoryDies.Count)
+            {
+                var die = KFactorCalculation.FactoryDies[idx];
+                DieVBox.Text = die.V.ToString("0.##", CultureInfo.InvariantCulture);
+                MinFlangeBox.Text = die.Bmin.ToString("0.##", CultureInfo.InvariantCulture);
+                RadiusRBox.Text = die.Ri.ToString("0.##", CultureInfo.InvariantCulture);
+                PunchRadiusBox.Text = "0.8";
+            }
+            UpdateAll();
+        }
+
+        private void ApplyDieFromTable_Click(object sender, RoutedEventArgs e)
+        {
+            double t = ParseDouble(ThicknessTBox.Text, 0.8);
+            var die = KFactorCalculation.GetBestFactoryDie(t);
+            int idx = KFactorCalculation.FactoryDies.FindIndex(d => Math.Abs(d.V - die.V) < 0.1);
+            if (idx >= 0)
+            {
+                FactoryDieCombo.SelectedIndex = idx;
+            }
+            ModeTabControl.SelectedIndex = 0;
+            UpdateAll();
+            StatusText.Text = $"✅ Застосовано матрицю V = {die.V:0} мм для листа {t:0.##} мм";
+        }
+
+        private void InputChanged(object sender, TextChangedEventArgs e)
+        {
+            if (!_isInitialized) return;
+            UpdateAll();
+        }
+
+        private void TestInputChanged(object sender, TextChangedEventArgs e)
+        {
+            if (!_isInitialized) return;
+            UpdateTestCalculations();
+        }
+
+        private void Material_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_isInitialized) return;
+            UpdateAll();
+        }
+
+        private void ModeTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_isInitialized) return;
+            if (ModeTabControl.SelectedIndex == 1)
+            {
+                UpdateTestCalculations();
+            }
+        }
+
+        private void QuickThickness_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.Tag is string tag)
+            {
+                ThicknessTBox.Text = tag;
+                AutoKFactor_Click(sender, e);
+            }
+        }
+
+        private void AutoKFactor_Click(object sender, RoutedEventArgs e)
+        {
+            var mat = GetSelectedMaterial();
+            double t = ParseDouble(ThicknessTBox.Text, 0.8);
+            double r = ParseDouble(RadiusRBox.Text, 1.0);
+
+            double k = KFactorCalculation.GetRecommendedKFactor(mat, t, r);
+            KFactorBox.Text = k.ToString("0.###", CultureInfo.InvariantCulture);
+            UpdateAll();
+        }
+
+        private SheetMaterialType GetSelectedMaterial() => MaterialCombo.SelectedIndex switch
+        {
+            0 => SheetMaterialType.MildSteel,
+            1 => SheetMaterialType.Galvanized,
+            2 => SheetMaterialType.StainlessSteel,
+            3 => SheetMaterialType.Aluminum,
+            4 => SheetMaterialType.CopperBrass,
+            _ => SheetMaterialType.Custom
+        };
+
+        private KFactorCalculation ReadCalculation()
+        {
+            var calc = new KFactorCalculation();
+
+            calc.Material = GetSelectedMaterial();
+            calc.SheetThicknessT = Math.Max(0.1, ParseDouble(ThicknessTBox.Text, 0.8));
+            calc.InsideRadiusR = Math.Max(0.1, ParseDouble(RadiusRBox.Text, 1.0));
+            calc.BendAngleDeg = Math.Clamp(ParseDouble(BendAngleBox.Text, 90.0), 15.0, 175.0);
+            calc.KFactor = Math.Clamp(ParseDouble(KFactorBox.Text, 0.38), 0.10, 0.60);
+
+            calc.DieV = Math.Max(1.0, ParseDouble(DieVBox?.Text, 10.0));
+            calc.MinFlangeBmin = Math.Max(1.0, ParseDouble(MinFlangeBox?.Text, 7.0));
+            calc.PunchRadiusRp = Math.Max(0.1, ParseDouble(PunchRadiusBox?.Text, 0.8));
+
+            calc.Flange1 = Math.Max(1.0, ParseDouble(Flange1Box.Text, 50.0));
+            calc.Flange2 = Math.Max(1.0, ParseDouble(Flange2Box.Text, 50.0));
+
+            calc.TensileStrengthMpa = KFactorCalculation.GetTensileStrength(calc.Material);
+            return calc;
+        }
+
+        private void UpdateAll()
+        {
+            if (!_isInitialized) return;
+
+            var calc = ReadCalculation();
+
+            // KPIs
+            KpiBdText.Text = $"{calc.BendDeductionMm:0.##} мм";
+            KpiBaText.Text = $"{calc.BendAllowanceMm:0.##} мм";
+            KpiKFactorText.Text = $"{calc.KFactor:0.###}";
+            KpiNeutralDistText.Text = $"t = {calc.NeutralAxisDistanceMm:0.###} мм (від вн. радіуса)";
+            KpiOssbText.Text = $"{calc.OutsideSetbackMm:0.##} мм";
+
+            // Blank calculations
+            Blank1BendText.Text = $"• Деталь (полки {calc.Flange1:0.#} + {calc.Flange2:0.#} мм): L = {calc.BlankLengthMm:0.##} мм (A + B - BD)";
+            double hemHeight = 15.0;
+            double doorBlankExt = 2.0 * hemHeight - 2.0 * calc.BendDeductionMm;
+            BlankDoorHemText.Text = $"• Дверцята з 4 відгинами по {hemHeight:0} мм: +{doorBlankExt:0.##} мм до чистового габариту";
+
+            // Tooling guidance
+            DieVInfoText.Text = $"• Матриця ЧПУ: V = {calc.RecommendedDieV:0} мм (для листа {calc.SheetThicknessT:0.##} мм)";
+            NaturalRadiusInfoText.Text = $"• Природний радіус згину: R ≈ {calc.NaturalInsideRadiusR:0.#} мм";
+            MinFlangeInfoText.Text = $"• Мінімальна полиця: b_min ≈ {calc.MinimumFlangeMm:0.#} мм";
+            TonnageInfoText.Text = $"• Зусилля преса: ~{calc.BendingTonnagePerMeter:0.#} т/м ({KFactorCalculation.GetMaterialName(calc.Material)})";
+
+            // Subtitle
+            DiagramSubTitle.Text = $" (кут {calc.BendAngleDeg:0}°, лист {calc.SheetThicknessT:0.##} мм, K = {calc.KFactor:0.###})";
+
+            // Generate full report & bending chart
+            var sb = new StringBuilder();
+            sb.AppendLine("════════════════════════════════════════════════════════════════");
+            sb.AppendLine(" ПАРАМЕТРИ ЗГИНАННЯ ДЕТАЛІ (ДЛЯ ЧПУ ТА ТЕХНОЛОГА)");
+            sb.AppendLine("════════════════════════════════════════════════════════════════");
+            sb.AppendLine($"• Матеріал: {KFactorCalculation.GetMaterialName(calc.Material)}");
+            sb.AppendLine($"• Товщина листа (T): {calc.SheetThicknessT:0.##} мм");
+            sb.AppendLine($"• Внутрішній радіус пуансона (R): {calc.InsideRadiusR:0.#} мм (співвідношення R/T = {calc.RadiusToThicknessRatio:0.##})");
+            sb.AppendLine($"• Кут згину (α): {calc.BendAngleDeg:0}° (деформація θ = {180.0 - calc.BendAngleDeg:0}°)");
+            sb.AppendLine($"• K-фактор нейтральної лінії: {calc.KFactor:0.###}");
+            sb.AppendLine($"• Відстань до нейтрального шару: t = {calc.NeutralAxisDistanceMm:0.###} мм");
+            sb.AppendLine($"• Припуск на згин (BA): {calc.BendAllowanceMm:0.###} мм");
+            sb.AppendLine($"• Зменшення розгортки на 1 згин (BD): {calc.BendDeductionMm:0.###} мм");
+            sb.AppendLine($"• Відступ вершини згину (OSSB): {calc.OutsideSetbackMm:0.###} мм");
+            sb.AppendLine($"• Довжина розгортки деталі: {calc.BlankLengthMm:0.##} мм (при полках {calc.Flange1:0.#} та {calc.Flange2:0.#} мм)");
+            sb.AppendLine();
+            sb.AppendLine("── ІНСТРУМЕНТ ЛИСТОГИБА ЧПУ (AMADA / TRUMPF / BYSTRONIC) ──────");
+            sb.AppendLine($"• Рекомендована V-матриця: V = {calc.RecommendedDieV:0} мм");
+            sb.AppendLine($"• Мінімальна полиця, що не падає в ручай: b_min = {calc.MinimumFlangeMm:0.#} мм");
+            sb.AppendLine($"• Орієнтовний тоннаж згинання: ~{calc.BendingTonnagePerMeter:0.#} т/м лінії згину");
+            sb.AppendLine();
+            sb.AppendLine(KFactorCalculation.GenerateBendingChartText(calc.Material, calc.InsideRadiusR, calc.BendAngleDeg));
+
+            ResultsTextBox.Text = sb.ToString();
+
+            // Redraw 2D diagram
+            DrawBendDiagram(calc);
+        }
+
+        private void UpdateTestCalculations()
+        {
+            double l0 = ParseDouble(TestFlatLengthBox.Text, 100.0);
+            double leg1 = ParseDouble(MeasuredLeg1Box.Text, 50.0);
+            double leg2 = ParseDouble(MeasuredLeg2Box.Text, 51.6);
+            double t = ParseDouble(ThicknessTBox.Text, 0.8);
+            double r = ParseDouble(RadiusRBox.Text, 1.0);
+            double angle = ParseDouble(BendAngleBox.Text, 90.0);
+
+            var (k, bd, ba) = KFactorCalculation.ReverseCalculateFromTest(l0, leg1, leg2, t, r, angle);
+
+            TestResultKText.Text = $"• Фактичний K-фактор: {k:0.####}";
+            TestResultBdText.Text = $"• Фактичне зменшення BD: {bd:0.##} мм";
+            TestResultBaText.Text = $"• Фактичний припуск BA: {ba:0.##} мм";
+        }
+
+        private void ApplyTestKFactor_Click(object sender, RoutedEventArgs e)
+        {
+            double l0 = ParseDouble(TestFlatLengthBox.Text, 100.0);
+            double leg1 = ParseDouble(MeasuredLeg1Box.Text, 50.0);
+            double leg2 = ParseDouble(MeasuredLeg2Box.Text, 51.6);
+            double t = ParseDouble(ThicknessTBox.Text, 0.8);
+            double r = ParseDouble(RadiusRBox.Text, 1.0);
+            double angle = ParseDouble(BendAngleBox.Text, 90.0);
+
+            var (k, _, _) = KFactorCalculation.ReverseCalculateFromTest(l0, leg1, leg2, t, r, angle);
+
+            KFactorBox.Text = k.ToString("0.###", CultureInfo.InvariantCulture);
+            ModeTabControl.SelectedIndex = 0; // switch to standard tab
+            UpdateAll();
+            StatusText.Text = $"✅ Встановлено фактичний K-фактор: {k:0.###}";
+        }
+
+        private void ApplyToCabinet_Click(object sender, RoutedEventArgs e)
+        {
+            var calc = ReadCalculation();
+            OnApplyToCabinet?.Invoke(calc.KFactor, calc.SheetThicknessT, calc.InsideRadiusR);
+            Close();
+        }
+
+        private void DrawBendDiagram(KFactorCalculation calc)
+        {
+            BendCanvas.Children.Clear();
+
+            double cw = CanvasContainer.ActualWidth;
+            double ch = CanvasContainer.ActualHeight;
+            if (cw < 80 || ch < 80) return;
+
+            // Physical parameters in millimeters
+            double tMm = Math.Max(0.4, calc.SheetThicknessT);
+            double riMm = Math.Max(0.5, calc.InsideRadiusR);
+            double roMm = riMm + tMm;
+            double rpMm = Math.Max(0.4, calc.PunchRadiusRp);
+            double vDie = Math.Max(6.0, calc.DieV);
+            double bMin = Math.Max(4.0, calc.MinFlangeBmin);
+            double kFactor = Math.Clamp(calc.KFactor, 0.1, 0.6);
+
+            // Bend half angle in radians (45 degrees for 90 deg bend)
+            double halfAngleDeg = Math.Clamp(calc.BendAngleDeg / 2.0, 15.0, 85.0);
+            double gamma = halfAngleDeg * Math.PI / 180.0;
+            double sinG = Math.Sin(gamma);
+            double cosG = Math.Cos(gamma);
+
+            // Outside arc center in mm:
+            // The outside surface passes through the shoulders (-V/2, 0) and (+V/2, 0)
+            double ycMm = (vDie / (2.0 * Math.Tan(gamma))) - (roMm / sinG);
+
+            // Flange extension length in mm
+            double flangeLenMm = Math.Max(25.0, Math.Max(1.4 * bMin, 1.2 * vDie));
+
+            // Coordinates in millimeters (origin at center between die shoulders, Y pointing DOWN):
+            // 1. Die geometry in mm:
+            double halfV = vDie / 2.0;
+            double grooveDepthMm = Math.Max(6.0, halfV / Math.Tan(42.5 * Math.PI / 180.0));
+            double dieBottomMm = grooveDepthMm + Math.Max(15.0, 0.35 * vDie);
+            double dieHalfWidthMm = halfV + bMin;
+
+            // 2. Sheet metal in mm:
+            // Outside points:
+            double xEndLOut = -halfV - flangeLenMm * sinG;
+            double yEndLOut = 0 - flangeLenMm * cosG;
+
+            double xEndROut = +halfV + flangeLenMm * sinG;
+            double yEndROut = 0 - flangeLenMm * cosG;
+
+            double xTanLOut = -roMm * sinG;
+            double yTanLOut = ycMm + roMm * cosG;
+
+            double xTanROut = +roMm * sinG;
+            double yTanROut = ycMm + roMm * cosG;
+
+            // Inside points (offset inward by T):
+            double xEndLIn = xEndLOut + tMm * cosG;
+            double yEndLIn = yEndLOut - tMm * sinG;
+
+            double xEndRIn = xEndROut - tMm * cosG;
+            double yEndRIn = yEndROut - tMm * sinG;
+
+            double xTanLIn = -riMm * sinG;
+            double yTanLIn = ycMm + riMm * cosG;
+
+            double xTanRIn = +riMm * sinG;
+            double yTanRIn = ycMm + riMm * cosG;
+
+            // 3. Punch in mm:
+            // Punch tip contacts the inside apex of the sheet at (0, ycMm + riMm)
+            double yPunchTipCenter = ycMm + riMm - rpMm;
+            double punchW = Math.Max(24.0, 0.7 * vDie);
+            double punchTopYMm = Math.Min(yEndLIn, yEndRIn) - 15.0;
+            double punchShoulderYMm = yPunchTipCenter - Math.Max(15.0, 0.35 * vDie);
+            double halfPunchW = punchW / 2.0;
+
+            // 4. Bounding box in mm
+            double minXMm = Math.Min(-dieHalfWidthMm, xEndLOut) - 15.0;
+            double maxXMm = Math.Max(+dieHalfWidthMm, xEndROut) + 15.0;
+            double minYMm = punchTopYMm - 15.0;
+            double maxYMm = dieBottomMm + 15.0;
+
+            double sceneWMm = maxXMm - minXMm;
+            double sceneHMm = maxYMm - minYMm;
+
+            // Compute auto-scaling to fit window perfectly!
+            double baseScale = Math.Min((cw - 40) / sceneWMm, (ch - 40) / sceneHMm);
+            if (baseScale <= 0) baseScale = 2.0;
+            double scale = baseScale * _zoom;
+
+            // Screen transformation functions
+            double ToScrX(double mmX) => cw / 2.0 + (mmX - (minXMm + maxXMm) / 2.0) * scale + _panOffset.X;
+            double ToScrY(double mmY) => ch / 2.0 + (mmY - (minYMm + maxYMm) / 2.0) * scale + _panOffset.Y;
+
+            // DRAWING 1: LOWER V-DIE MATRIX (Tool Blue #DBEAFE with #2563EB border)
+            var diePoly = new Polygon
+            {
+                Points = new PointCollection
+                {
+                    new Point(ToScrX(-dieHalfWidthMm), ToScrY(0)),
+                    new Point(ToScrX(-halfV), ToScrY(0)),
+                    new Point(ToScrX(0), ToScrY(grooveDepthMm)),
+                    new Point(ToScrX(+halfV), ToScrY(0)),
+                    new Point(ToScrX(+dieHalfWidthMm), ToScrY(0)),
+                    new Point(ToScrX(+dieHalfWidthMm), ToScrY(dieBottomMm)),
+                    new Point(ToScrX(-dieHalfWidthMm), ToScrY(dieBottomMm))
+                },
+                Fill = new SolidColorBrush(Color.FromRgb(0xDB, 0xEA, 0xFE)),
+                Stroke = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB)),
+                StrokeThickness = 1.5
+            };
+            BendCanvas.Children.Add(diePoly);
+
+            // Matrix badge
+            var dieBadge = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(0xEE, 0x25, 0x63, 0xEB)),
+                CornerRadius = new CornerRadius(3),
+                Padding = new Thickness(6, 2, 6, 2),
+                Child = new TextBlock
+                {
+                    Text = $"Матриця V = {calc.DieV:0} мм (B_min = {calc.MinFlangeBmin:0} мм)",
+                    FontSize = 10,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = Brushes.White
+                }
+            };
+            Canvas.SetLeft(dieBadge, ToScrX(0) - 75);
+            Canvas.SetTop(dieBadge, ToScrY(grooveDepthMm) + 12);
+            BendCanvas.Children.Add(dieBadge);
+
+            // DRAWING 2: BENT SHEET METAL (Symmetric V with inner and outer arcs)
+            var sheetGeom = new StreamGeometry();
+            using (var ctx = sheetGeom.Open())
+            {
+                // Start at left outer end
+                ctx.BeginFigure(new Point(ToScrX(xEndLOut), ToScrY(yEndLOut)), true, true);
+                // Down left outside line to tangent
+                ctx.LineTo(new Point(ToScrX(xTanLOut), ToScrY(yTanLOut)), true, false);
+                // Outside arc around (0, ycMm) with radius roMm down through bottom apex to right tangent
+                // In WPF coordinates (Y downwards), going from left (135 deg) through apex (90 deg) to right (45 deg)
+                // is decreasing angle -> SweepDirection.Counterclockwise!
+                double roPx = roMm * scale;
+                ctx.ArcTo(new Point(ToScrX(xTanROut), ToScrY(yTanROut)), new Size(roPx, roPx), 0, false, SweepDirection.Counterclockwise, true, false);
+                // Up right outside line to right outer end
+                ctx.LineTo(new Point(ToScrX(xEndROut), ToScrY(yEndROut)), true, false);
+                // Across right flange thickness to inside end
+                ctx.LineTo(new Point(ToScrX(xEndRIn), ToScrY(yEndRIn)), true, false);
+                // Down right inside line to right inside tangent
+                ctx.LineTo(new Point(ToScrX(xTanRIn), ToScrY(yTanRIn)), true, false);
+                // Inside arc around (0, ycMm) with radius riMm through inside apex to left inside tangent
+                // In WPF coordinates, going from right (45 deg) through apex (90 deg) to left (135 deg)
+                // is increasing angle -> SweepDirection.Clockwise!
+                double riPx = riMm * scale;
+                ctx.ArcTo(new Point(ToScrX(xTanLIn), ToScrY(yTanLIn)), new Size(riPx, riPx), 0, false, SweepDirection.Clockwise, true, false);
+                // Up left inside line to left inside end
+                ctx.LineTo(new Point(ToScrX(xEndLIn), ToScrY(yEndLIn)), true, false);
+            }
+
+            var sheetPath = new System.Windows.Shapes.Path
+            {
+                Data = sheetGeom,
+                Fill = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8)), // Metal steel grey
+                Stroke = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B)),
+                StrokeThickness = 1.8
+            };
+            BendCanvas.Children.Add(sheetPath);
+
+            // DRAWING 3: NEUTRAL AXIS (Red dashed line at radius Ri + K*T)
+            double rNeuMm = riMm + kFactor * tMm;
+            double rNeuPx = rNeuMm * scale;
+            double xEndLNeu = xEndLOut + (1.0 - kFactor) * tMm * cosG;
+            double yEndLNeu = yEndLOut - (1.0 - kFactor) * tMm * sinG;
+            double xTanLNeu = -rNeuMm * sinG;
+            double yTanLNeu = ycMm + rNeuMm * cosG;
+
+            double xEndRNeu = xEndROut - (1.0 - kFactor) * tMm * cosG;
+            double yEndRNeu = yEndROut - (1.0 - kFactor) * tMm * sinG;
+            double xTanRNeu = +rNeuMm * sinG;
+            double yTanRNeu = ycMm + rNeuMm * cosG;
+
+            var neuGeom = new StreamGeometry();
+            using (var ctx = neuGeom.Open())
+            {
+                ctx.BeginFigure(new Point(ToScrX(xEndLNeu), ToScrY(yEndLNeu)), false, false);
+                ctx.LineTo(new Point(ToScrX(xTanLNeu), ToScrY(yTanLNeu)), true, false);
+                ctx.ArcTo(new Point(ToScrX(xTanRNeu), ToScrY(yTanRNeu)), new Size(rNeuPx, rNeuPx), 0, false, SweepDirection.Counterclockwise, true, false);
+                ctx.LineTo(new Point(ToScrX(xEndRNeu), ToScrY(yEndRNeu)), true, false);
+            }
+
+            var neuPath = new System.Windows.Shapes.Path
+            {
+                Data = neuGeom,
+                Stroke = new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44)), // Red
+                StrokeThickness = 2.0,
+                StrokeDashArray = new DoubleCollection { 4, 2 }
+            };
+            BendCanvas.Children.Add(neuPath);
+
+            // DRAWING 4: UPPER PUNCH (Tool Yellow #FEF08A with #CA8A04 border)
+            // Symmetrical punch with tip Rp contacting (0, ycMm + riMm)
+            double gammaP = 42.0 * Math.PI / 180.0; // 84 deg punch angle (clears 90 deg bend easily)
+            double sinGP = Math.Sin(gammaP);
+            double cosGP = Math.Cos(gammaP);
+            double xTanLPunch = -rpMm * sinGP;
+            double yTanLPunch = yPunchTipCenter + rpMm * cosGP;
+            double xTanRPunch = +rpMm * sinGP;
+            double yTanRPunch = yPunchTipCenter + rpMm * cosGP;
+
+            var punchGeom = new StreamGeometry();
+            using (var ctx = punchGeom.Open())
+            {
+                ctx.BeginFigure(new Point(ToScrX(-halfPunchW), ToScrY(punchTopYMm)), true, true);
+                ctx.LineTo(new Point(ToScrX(+halfPunchW), ToScrY(punchTopYMm)), true, false);
+                ctx.LineTo(new Point(ToScrX(+halfPunchW), ToScrY(punchShoulderYMm)), true, false);
+                ctx.LineTo(new Point(ToScrX(xTanRPunch), ToScrY(yTanRPunch)), true, false);
+                // Punch tip rounded arc down to (0, ycMm + riMm) and up to left tangent
+                double rpPx = rpMm * scale;
+                ctx.ArcTo(new Point(ToScrX(xTanLPunch), ToScrY(yTanLPunch)), new Size(rpPx, rpPx), 0, false, SweepDirection.Clockwise, true, false);
+                ctx.LineTo(new Point(ToScrX(-halfPunchW), ToScrY(punchShoulderYMm)), true, false);
+            }
+
+            var punchPath = new System.Windows.Shapes.Path
+            {
+                Data = punchGeom,
+                Fill = new SolidColorBrush(Color.FromRgb(0xFE, 0xF0, 0x8A)),
+                Stroke = new SolidColorBrush(Color.FromRgb(0xCA, 0x8A, 0x04)),
+                StrokeThickness = 1.5
+            };
+            BendCanvas.Children.Add(punchPath);
+
+            // Punch badge
+            var punchBadge = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(0xEE, 0xCA, 0x8A, 0x04)),
+                CornerRadius = new CornerRadius(3),
+                Padding = new Thickness(6, 2, 6, 2),
+                Child = new TextBlock
+                {
+                    Text = $"Пуансон R_p = {calc.PunchRadiusRp:0.#} мм",
+                    FontSize = 10,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = Brushes.White
+                }
+            };
+            Canvas.SetLeft(punchBadge, ToScrX(0) - 55);
+            Canvas.SetTop(punchBadge, ToScrY(punchTopYMm) + 8);
+            BendCanvas.Children.Add(punchBadge);
+
+            // DRAWING 5: DIMENSION CALLOUTS
+            // 1. Die opening V dimension line
+            DrawDimLine(ToScrX(-halfV), ToScrY(-8), ToScrX(+halfV), ToScrY(-8), $"V = {calc.DieV:0} мм");
+
+            // 2. Landing shelf B_min dimension line
+            DrawDimLine(ToScrX(-dieHalfWidthMm), ToScrY(-8), ToScrX(-halfV), ToScrY(-8), $"B_min = {calc.MinFlangeBmin:0}");
+
+            // 3. Inside radius Ri callout with leader line pointing to the curved sheet surface
+            double calloutAngle = 30.0 * Math.PI / 180.0;
+            double targetPtX = ToScrX(riMm * Math.Sin(calloutAngle));
+            double targetPtY = ToScrY(ycMm + riMm * Math.Cos(calloutAngle));
+            double leaderEndX = targetPtX + 35;
+            double leaderEndY = targetPtY - 20;
+
+            var leaderLine = new Line
+            {
+                X1 = targetPtX,
+                Y1 = targetPtY,
+                X2 = leaderEndX,
+                Y2 = leaderEndY,
+                Stroke = new SolidColorBrush(Color.FromRgb(0x02, 0x84, 0xC7)),
+                StrokeThickness = 1.2
+            };
+            BendCanvas.Children.Add(leaderLine);
+
+            var dotPt = new Ellipse
+            {
+                Width = 5,
+                Height = 5,
+                Fill = new SolidColorBrush(Color.FromRgb(0x02, 0x84, 0xC7))
+            };
+            Canvas.SetLeft(dotPt, targetPtX - 2.5);
+            Canvas.SetTop(dotPt, targetPtY - 2.5);
+            BendCanvas.Children.Add(dotPt);
+
+            var riLbl = new TextBlock
+            {
+                Text = $"Rі = {calc.InsideRadiusR:0.#} мм",
+                FontSize = 10,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(Color.FromRgb(0x02, 0x84, 0xC7)),
+                Background = new SolidColorBrush(Color.FromArgb(0xEE, 0xFF, 0xFF, 0xFF))
+            };
+            Canvas.SetLeft(riLbl, leaderEndX + 4);
+            Canvas.SetTop(riLbl, leaderEndY - 8);
+            BendCanvas.Children.Add(riLbl);
+
+            // 4. Sheet thickness callout at right flange
+            DrawDimLine(ToScrX(xEndROut), ToScrY(yEndROut), ToScrX(xEndRIn), ToScrY(yEndRIn), $"T = {tMm:0.#} мм");
+
+            // 5. Neutral line badge
+            var neuLabel = new TextBlock
+            {
+                Text = $"Нейтральна лінія (K = {calc.KFactor:0.###})",
+                FontSize = 9,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(Color.FromRgb(0xDC, 0x26, 0x26)),
+                Background = new SolidColorBrush(Color.FromArgb(0xEE, 0xFF, 0xFF, 0xFF))
+            };
+            Canvas.SetLeft(neuLabel, ToScrX(xEndRNeu) + 6);
+            Canvas.SetTop(neuLabel, ToScrY(yEndRNeu) - 10);
+            BendCanvas.Children.Add(neuLabel);
+
+            // 5. Formula banner at top
+            var formulaBox = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(0xEE, 0xF1, 0xF5, 0xF9)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(6, 4, 6, 4)
+            };
+            var formulaText = new TextBlock
+            {
+                Text = $"BA = (π/2)·(R + K·T) = {calc.BendAllowanceMm:0.##} мм   |   BD = 2·(R + T) - BA = {calc.BendDeductionMm:0.##} мм",
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B))
+            };
+            formulaBox.Child = formulaText;
+            Canvas.SetLeft(formulaBox, 15);
+            Canvas.SetTop(formulaBox, 10);
+            BendCanvas.Children.Add(formulaBox);
+        }
+
+        private void DrawDimLine(double x1, double y1, double x2, double y2, string text, bool isVertical = false)
+        {
+            var line = new Line
+            {
+                X1 = x1,
+                Y1 = y1,
+                X2 = x2,
+                Y2 = y2,
+                Stroke = new SolidColorBrush(Color.FromRgb(0x47, 0x55, 0x69)),
+                StrokeThickness = 1.0
+            };
+            BendCanvas.Children.Add(line);
+
+            if (isVertical)
+            {
+                BendCanvas.Children.Add(new Line { X1 = x1 - 3, Y1 = y1, X2 = x1 + 3, Y2 = y1, Stroke = line.Stroke, StrokeThickness = 1 });
+                BendCanvas.Children.Add(new Line { X1 = x2 - 3, Y1 = y2, X2 = x2 + 3, Y2 = y2, Stroke = line.Stroke, StrokeThickness = 1 });
+            }
+            else
+            {
+                BendCanvas.Children.Add(new Line { X1 = x1, Y1 = y1 - 3, X2 = x1, Y2 = y1 + 3, Stroke = line.Stroke, StrokeThickness = 1 });
+                BendCanvas.Children.Add(new Line { X1 = x2, Y1 = y2 - 3, X2 = x2, Y2 = y2 + 3, Stroke = line.Stroke, StrokeThickness = 1 });
+            }
+
+            var lbl = new TextBlock
+            {
+                Text = text,
+                FontSize = 9,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55)),
+                Background = new SolidColorBrush(Color.FromArgb(0xEE, 0xFF, 0xFF, 0xFF))
+            };
+            if (isVertical)
+            {
+                Canvas.SetLeft(lbl, x1 + 4);
+                Canvas.SetTop(lbl, (y1 + y2) / 2.0 - 7);
+            }
+            else
+            {
+                Canvas.SetLeft(lbl, (x1 + x2) / 2.0 - 22);
+                Canvas.SetTop(lbl, y1 - 14);
+            }
+            BendCanvas.Children.Add(lbl);
+        }
+
+        private void CopyResults_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Clipboard.SetText(ResultsTextBox.Text);
+                StatusText.Text = "✅ Параметри згинання скопійовано в буфер обміну!";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Помилка буфера обміну: {ex.Message}", "Помилка", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void CopyChartBtn_Click(object sender, RoutedEventArgs e)
+        {
+            var calc = ReadCalculation();
+            string chart = KFactorCalculation.GenerateBendingChartText(calc.Material, calc.InsideRadiusR, calc.BendAngleDeg);
+            try
+            {
+                Clipboard.SetText(chart);
+                StatusText.Text = "✅ Таблицю згинання SolidWorks скопійовано!";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Помилка буфера обміну: {ex.Message}", "Помилка", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void CopyChart_Click(object sender, RoutedEventArgs e)
+        {
+            CopyChartBtn_Click(sender, e);
+        }
+
+        private void ExportTxt_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new SaveFileDialog
+            {
+                Filter = "Текстові файли (*.txt)|*.txt|Усі файли (*.*)|*.*",
+                FileName = $"Таблиця_згинання_K_Factor_{ThicknessTBox.Text}мм.txt"
+            };
+
+            if (dlg.ShowDialog(this) == true)
+            {
+                try
+                {
+                    File.WriteAllText(dlg.FileName, ResultsTextBox.Text, Encoding.UTF8);
+                    StatusText.Text = $"✅ Збережено у файл: {System.IO.Path.GetFileName(dlg.FileName)}";
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Помилка збереження файлу: {ex.Message}", "Помилка", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        }
+    }
+}

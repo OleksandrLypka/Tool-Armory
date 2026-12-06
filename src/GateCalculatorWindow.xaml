@@ -1,0 +1,390 @@
+<Window x:Class="ToolArmory.GateCalculatorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc win.gate.title}"
+        Height="820" Width="1360" MinWidth="1060" MinHeight="660"
+        WindowStartupLocation="CenterOwner" Background="#F8FAFC">
+    <Grid Margin="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="360" MinWidth="330" MaxWidth="410" />
+            <ColumnDefinition Width="*" MinWidth="420" />
+            <ColumnDefinition Width="380" MinWidth="340" MaxWidth="440" />
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT: Parameters -->
+        <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,10,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="🚪 Калькулятор воріт" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+
+                    <!-- 1. Structure Type -->
+                    <Border Background="#F1F5F9" CornerRadius="6" Padding="10" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="1. Тип конструкції воріт" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
+                            <ComboBox x:Name="StructureCombo" SelectionChanged="Param_Changed">
+                                <ComboBoxItem Content="Двостулкові розпашні (2 стулки)" IsSelected="True" />
+                                <ComboBoxItem Content="Одностулкові розпашні (1 стулка)" />
+                                <ComboBoxItem Content="Відкатні (одні ворота їздять на стіну)" />
+                            </ComboBox>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 2. Opening & Wall Dimensions -->
+                    <Border Background="#F1F5F9" CornerRadius="6" Padding="10" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="2. Проріз, стіни та відступи (мм)" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="Висота стін (стовпчиків):" VerticalAlignment="Center" />
+                                <TextBox x:Name="WallHBox" Grid.Column="1" Text="2000" Padding="4,2" TextChanged="Param_Changed" />
+                            </Grid>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="Вільний простір між стовпами:" VerticalAlignment="Center" />
+                                <TextBox x:Name="GateWBox" Grid.Column="1" Text="3600" Padding="4,2" TextChanged="Param_Changed" />
+                            </Grid>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="Відступ зверху:" VerticalAlignment="Center" />
+                                <TextBox x:Name="TopOffBox" Grid.Column="1" Text="20" Padding="4,2" TextChanged="Param_Changed" />
+                            </Grid>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="Відступ знизу:" VerticalAlignment="Center" />
+                                <TextBox x:Name="BottomOffBox" Grid.Column="1" Text="50" Padding="4,2" TextChanged="Param_Changed" />
+                            </Grid>
+                            <Grid x:Name="HingeGapRow" Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="Зазор на завіси збоку:" VerticalAlignment="Center" />
+                                <TextBox x:Name="HingeGapBox" Grid.Column="1" Text="30" Padding="4,2" TextChanged="Param_Changed" />
+                            </Grid>
+                            <Grid x:Name="CenterGapRow">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="Зазор по центру (між стулками):" VerticalAlignment="Center" />
+                                <TextBox x:Name="CenterGapBox" Grid.Column="1" Text="5" Padding="4,2" TextChanged="Param_Changed" />
+                            </Grid>
+                            <StackPanel x:Name="SlidingPanel" Visibility="Collapsed" Margin="0,4,0,0">
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Напуск на стіну, мм:" VerticalAlignment="Center" />
+                                    <TextBox x:Name="SlidingOverlapBox" Grid.Column="1" Text="150" Padding="4,2" TextChanged="Param_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Противага, % від прорізу:" VerticalAlignment="Center" />
+                                    <TextBox x:Name="CounterweightPctBox" Grid.Column="1" Text="40" Padding="4,2" TextChanged="Param_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="150" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Напрямок відкату:" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="SlidingDirCombo" Grid.Column="1" SelectionChanged="Param_Changed">
+                                        <ComboBoxItem Content="⬅ Вліво (від хвіртки)" IsSelected="True" />
+                                        <ComboBoxItem Content="➡ Вправо" />
+                                    </ComboBox>
+                                </Grid>
+                                <Border x:Name="SlidingWarningBorder" Background="#FEF2F2" BorderBrush="#EF4444" BorderThickness="1" CornerRadius="4" Padding="6" Visibility="Collapsed">
+                                    <TextBlock x:Name="SlidingWarningText" Foreground="#B91C1C" FontSize="11" TextWrapping="Wrap" />
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 3. Wicket -->
+                    <Border Background="#F1F5F9" CornerRadius="6" Padding="10" Margin="0,0,0,8">
+                        <StackPanel>
+                            <CheckBox x:Name="HasWicketCheck" Content="3. Додати хвіртку (незалежні налаштування)" IsChecked="True"
+                                      Checked="Param_Changed" Unchecked="Param_Changed" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
+                            <StackPanel x:Name="WicketPanel" Margin="16,4,0,0">
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Проріз хвіртки, мм:" VerticalAlignment="Center" />
+                                    <TextBox x:Name="WicketWBox" Grid.Column="1" Text="1000" Padding="4,2" TextChanged="Param_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Середній стовп, мм:" VerticalAlignment="Center" />
+                                    <TextBox x:Name="MidWallWBox" Grid.Column="1" Text="550" Padding="4,2" TextChanged="Param_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Відступ зверху / знизу:" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                        <TextBox x:Name="WicketTopOffBox" Width="40" Text="20" Padding="2" TextChanged="Param_Changed" Margin="0,0,5,0" />
+                                        <TextBox x:Name="WicketBottomOffBox" Width="40" Text="50" Padding="2" TextChanged="Param_Changed" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Зазор завіс хвіртки:" VerticalAlignment="Center" />
+                                    <TextBox x:Name="WicketHingeGapBox" Grid.Column="1" Text="30" Padding="4,2" TextChanged="Param_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="140" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Сторона завіс:" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="WicketHingeSideCombo" Grid.Column="1" SelectionChanged="Param_Changed">
+                                        <ComboBoxItem Content="Праворуч (від воріт)" IsSelected="True" />
+                                        <ComboBoxItem Content="Ліворуч (до воріт)" />
+                                    </ComboBox>
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="140" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Відкриття хвіртки:" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="WicketHingeModeCombo" Grid.Column="1" SelectionChanged="Param_Changed">
+                                        <ComboBoxItem Content="Всередину (0°..90°)" />
+                                        <ComboBoxItem Content="Назовні (0°..90°)" IsSelected="True" />
+                                        <ComboBoxItem Content="На 180° до стіни" />
+                                        <ComboBoxItem Content="Маятникові -90°..+90°" />
+                                    </ComboBox>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 4. Hinges -->
+                    <Border x:Name="HingeSection" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="4. Завіси та напрямок відкривання" FontWeight="Bold" Foreground="#1E40AF" Margin="0,0,0,6" />
+                            <ComboBox x:Name="HingeModeCombo" SelectionChanged="Param_Changed" Margin="0,0,0,6">
+                                <ComboBoxItem Content="Всередину (0°..90°)" />
+                                <ComboBoxItem Content="Назовні (0°..90°)" />
+                                <ComboBoxItem Content="На 180° до стіни (подвійний шарнір)" IsSelected="True" />
+                                <ComboBoxItem Content="Маятникові -90°..+90° (всередину і назовні)" />
+                            </ComboBox>
+                            <Grid x:Name="DualHingeRow">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="Міжосьова завіси 180°, мм:" VerticalAlignment="Center" FontSize="11" />
+                                <TextBox x:Name="DualHingeBox" Grid.Column="1" Text="60" Padding="4,2" TextChanged="Param_Changed" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 5. Two Profiles -->
+                    <Border Background="#FFF7ED" BorderBrush="#FED7AA" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="5. Профілі (Рама ≠ Оранжевий розкіс)" FontWeight="Bold" Foreground="#9A3412" Margin="0,0,0,6" />
+                            <TextBlock Text="⬛ Профіль рами воріт (основний):" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                            <ComboBox x:Name="FrameProfileCombo" SelectionChanged="Param_Changed" Margin="0,0,0,6" />
+
+                            <TextBlock Text="🚪 Профіль рами хвіртки:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                            <ComboBox x:Name="WicketProfileCombo" SelectionChanged="Param_Changed" Margin="0,0,0,6" />
+
+                            <TextBlock Text="🏛 Профіль стовпчиків:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                            <ComboBox x:Name="PostProfileCombo" SelectionChanged="PostProfile_Changed" Margin="0,0,0,6" />
+
+                            <TextBlock Text="🟧 Оранжевий профіль (розкоси/перемички):" FontSize="11" Foreground="#C2410C" Margin="0,0,0,3" />
+                            <ComboBox x:Name="BraceProfileCombo" SelectionChanged="Param_Changed" Margin="0,0,0,6" />
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="70" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="Ділити стулку на секції (1..4):" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" />
+                                <TextBox x:Name="GateSectionsBox" Grid.Column="1" Text="1" Padding="4,2" TextChanged="Param_Changed" />
+                            </Grid>
+
+                            <CheckBox x:Name="UseDiag1Check" Content="Діагональ 1 (основна ↙↗)" IsChecked="True" Checked="Param_Changed" Unchecked="Param_Changed" FontSize="11" Margin="0,0,0,3" />
+                            <CheckBox x:Name="UseDiag2Check" Content="Діагональ 2 (зустрічна ↖↘)" IsChecked="False" Checked="Param_Changed" Unchecked="Param_Changed" FontSize="11" Margin="0,0,0,4" />
+
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="55" /></Grid.ColumnDefinitions>
+                                <CheckBox x:Name="UseVertCheck" Content="Вертикальні (шт/секц.):" IsChecked="False" Checked="Param_Changed" Unchecked="Param_Changed" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="VertCountBox" Grid.Column="1" Text="4" Padding="3,2" TextChanged="Param_Changed" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="55" /></Grid.ColumnDefinitions>
+                                <CheckBox x:Name="UseHorizCheck" Content="Горизонтальні (шт/секц.):" IsChecked="False" Checked="Param_Changed" Unchecked="Param_Changed" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="HorizCountBox" Grid.Column="1" Text="3" Padding="3,2" TextChanged="Param_Changed" />
+                            </Grid>
+
+                            <CheckBox x:Name="ApplyToWicketCheck" Content="Застосувати те саме до хвіртки" IsChecked="True" Checked="Param_Changed" Unchecked="Param_Changed" FontSize="11" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- CENTER: Front Elevation + Top Plan Animation & Hinges Tab -->
+        <TabControl Grid.Column="1" Margin="0,0,10,0">
+            <TabItem Header="{local:Loc gate.tab.elev}">
+                <Grid Margin="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="280" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Collision + Zoom toolbar -->
+                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                            <Button Content="🔍+" Click="ZoomIn_Click" Padding="8,3" Margin="0,0,4,0" FontWeight="Bold" />
+                            <Button Content="🔍-" Click="ZoomOut_Click" Padding="8,3" Margin="0,0,4,0" FontWeight="Bold" />
+                            <Button x:Name="ZoomResetBtn" Content="🎯 Центр (100%)" Click="ZoomReset_Click" Padding="8,3" ToolTip="Повернути камеру в центр і скинути масштаб" />
+                        </StackPanel>
+                        <Border x:Name="CollisionBanner" Background="#DCFCE7" BorderBrush="#86EFAC" BorderThickness="1" CornerRadius="6" Padding="8,5">
+                            <TextBlock x:Name="CollisionText" Text="✔ Зіткнень не виявлено" FontWeight="SemiBold" Foreground="#166534" FontSize="12" TextWrapping="Wrap" />
+                        </Border>
+                    </DockPanel>
+
+                    <!-- Front Elevation -->
+                    <Border Grid.Row="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Вид спереду (фасад): затисніть ЛКМ щоб пересувати камеру, колесо миші = Zoom"
+                                       FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
+                            <Canvas x:Name="FrontCanvas" ClipToBounds="True" SizeChanged="Canvas_SizeChanged"
+                                    PreviewMouseWheel="Canvas_PreviewMouseWheel"
+                                    MouseLeftButtonDown="Canvas_MouseDown" MouseMove="Canvas_MouseMove" MouseLeftButtonUp="Canvas_MouseUp"
+                                    Background="Transparent" Cursor="SizeAll" />
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Top Plan + Animation -->
+                    <Border Grid.Row="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <TextBlock Text="План зверху — анімація відкривання:" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <Button x:Name="AnimateBtn" Content="▶ Анімація" Click="Animate_Click" Padding="10,3" Margin="0,0,10,0"
+                                        Background="#0284C7" Foreground="White" BorderBrush="#0369A1" FontWeight="SemiBold" />
+                                <TextBlock x:Name="OpenAngleText" Text="0°" FontWeight="Bold" Foreground="#1E40AF" Width="45" VerticalAlignment="Center" DockPanel.Dock="Right" TextAlignment="Right" />
+                                <Slider x:Name="OpenSlider" Minimum="0" Maximum="100" Value="0" ValueChanged="OpenSlider_ValueChanged" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <Canvas x:Name="TopCanvas" ClipToBounds="True" SizeChanged="Canvas_SizeChanged"
+                                    PreviewMouseWheel="Canvas_PreviewMouseWheel"
+                                    MouseLeftButtonDown="Canvas_MouseDown" MouseMove="Canvas_MouseMove" MouseLeftButtonUp="Canvas_MouseUp"
+                                    Background="Transparent" Cursor="SizeAll" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="{local:Loc gate.tab.hinge}">
+                <Grid Margin="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="215" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Hinge geometry & offsets inputs -->
+                    <Border Grid.Row="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,10,4">
+                                <TextBlock Text="Жовта H (ворота), мм:" FontSize="10.5" Foreground="#475569" />
+                                <TextBox x:Name="HingeUpperHBox" Text="100" Width="62" Padding="3,2" TextChanged="Param_Changed" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,4">
+                                <TextBlock Text="Жовта Ø, мм:" FontSize="10.5" Foreground="#475569" />
+                                <TextBox x:Name="HingeUpperDBox" Text="30" Width="52" Padding="3,2" TextChanged="Param_Changed" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,4">
+                                <TextBlock Text="Бірюзова H (стовп), мм:" FontSize="10.5" Foreground="#475569" />
+                                <TextBox x:Name="HingeLowerHBox" Text="155" Width="62" Padding="3,2" TextChanged="Param_Changed" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,4">
+                                <TextBlock Text="Палець H / Ø, мм:" FontSize="10.5" Foreground="#475569" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBox x:Name="HingePinHBox" Text="57" Width="40" Padding="3,2" TextChanged="Param_Changed" Margin="0,0,3,0" />
+                                    <TextBox x:Name="HingePinDBox" Text="21" Width="40" Padding="3,2" TextChanged="Param_Changed" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,4">
+                                <TextBlock Text="Кулька Ø / виступ, мм:" FontSize="10.5" Foreground="#475569" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBox x:Name="HingeBallDBox" Text="10" Width="38" Padding="3,2" TextChanged="Param_Changed" Margin="0,0,3,0" />
+                                    <TextBox x:Name="HingeBallProtBox" Text="4.5" Width="40" Padding="3,2" TextChanged="Param_Changed" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,4">
+                                <TextBlock Text="Зазор, мм:" FontSize="10.5" Foreground="#1E40AF" FontWeight="SemiBold" />
+                                <TextBox x:Name="HingeGapMmBox" Text="1" Width="45" Padding="3,2" TextChanged="Param_Changed" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,4">
+                                <TextBlock Text="Відступ зверху / знизу (ворота), мм:" FontSize="10.5" Foreground="#475569" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBox x:Name="HingeTopOffBox" Text="150" Width="48" Padding="3,2" TextChanged="Param_Changed" Margin="0,0,3,0" />
+                                    <TextBox x:Name="HingeBotOffBox" Text="150" Width="48" Padding="3,2" TextChanged="Param_Changed" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,4">
+                                <TextBlock Text="Стінка стовпа, мм:" FontSize="10.5" Foreground="#475569" />
+                                <TextBox x:Name="HingePostWallBox" Text="3" Width="48" Padding="3,2" TextChanged="Param_Changed" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,4">
+                                <TextBlock Text="Навісів:" FontSize="10.5" Foreground="#475569" />
+                                <ComboBox x:Name="HingesPerLeafCombo" Width="56" SelectionChanged="Param_Changed">
+                                    <ComboBoxItem Content="2" IsSelected="True" />
+                                    <ComboBoxItem Content="3" />
+                                </ComboBox>
+                            </StackPanel>
+                        </WrapPanel>
+                    </Border>
+
+                    <!-- Warning banner -->
+                    <Border x:Name="HingeWarnBanner" Grid.Row="1" Background="#FEF9C3" BorderBrush="#FDE047" BorderThickness="1"
+                            CornerRadius="6" Padding="8,5" Margin="0,0,0,8" Visibility="Collapsed">
+                        <TextBlock x:Name="HingeWarnText" Foreground="#854D0E" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    </Border>
+
+                    <!-- Visual schematic -->
+                    <Border Grid.Row="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,0,0,8">
+                        <Canvas x:Name="HingeCanvas" ClipToBounds="True" SizeChanged="HingeCanvas_SizeChanged" />
+                    </Border>
+
+                    <!-- Exact numbers & weld leg -->
+                    <Border Grid.Row="3" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="8">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="📋 Копіювати" Click="CopyHingeText_Click"
+                                    VerticalAlignment="Top" Padding="8,4" Margin="8,0,0,0" FontSize="11" />
+                            <TextBox x:Name="HingeResultBox" IsReadOnly="True" AcceptsReturn="True"
+                                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11"
+                                     Background="#F8FAFC" BorderBrush="#E2E8F0" Padding="6" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- RIGHT: Cut List & Summary -->
+        <Border Grid.Column="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="📋 Специфікація та розкрій профілю" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
+
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <Border Background="#F1F5F9" CornerRadius="5" Padding="8,4" Margin="0,0,6,6">
+                        <TextBlock x:Name="KpiFrameM" Text="Рама: — м" FontWeight="Bold" Foreground="#0F172A" FontSize="12" />
+                    </Border>
+                    <Border Background="#FFEDD5" CornerRadius="5" Padding="8,4" Margin="0,0,6,6">
+                        <TextBlock x:Name="KpiBraceM" Text="Оранжевий: — м" FontWeight="Bold" Foreground="#9A3412" FontSize="12" />
+                    </Border>
+                    <Border Background="#DCFCE7" CornerRadius="5" Padding="8,4" Margin="0,0,0,6">
+                        <TextBlock x:Name="KpiWeight" Text="Вага: — кг" FontWeight="Bold" Foreground="#166534" FontSize="12" />
+                    </Border>
+                </WrapPanel>
+
+                <Border DockPanel.Dock="Top" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,6">
+                    <TextBlock x:Name="HingeRecText" Text="🔩 Порада шарніру: —" FontSize="11.5" FontWeight="SemiBold" Foreground="#1E40AF" TextWrapping="Wrap" />
+                </Border>
+                <Border DockPanel.Dock="Top" Background="#FFF7ED" BorderBrush="#FED7AA" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,8">
+                    <TextBlock x:Name="InfillPitchText" Text="📏 Крок заповнення: —" FontSize="11.5" FontWeight="SemiBold" Foreground="#9A3412" TextWrapping="Wrap" />
+                </Border>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <Button Content="📋 Копіювати розміри для SolidWorks" Click="CopySwDims_Click" Padding="8,5" Margin="0,0,0,6"
+                            Background="#0284C7" Foreground="White" BorderBrush="#0369A1" FontWeight="SemiBold" />
+                    <TextBox x:Name="SummaryBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                             FontFamily="Consolas" FontSize="11.5" Background="#F8FAFC" BorderBrush="#CBD5E1" Padding="8" Height="150" />
+                </StackPanel>
+
+                <DataGrid x:Name="CutListGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Деталь" Binding="{Binding Element}" Width="*" />
+                        <DataGridTextColumn Header="Профіль" Binding="{Binding Profile}" Width="68" />
+                        <DataGridTextColumn Header="Шт" Binding="{Binding Qty}" Width="34" />
+                        <DataGridTextColumn Header="Довж, мм" Binding="{Binding LengthMm, StringFormat=0.#}" Width="68" />
+                        <DataGridTextColumn Header="Кути" Binding="{Binding CutAngles}" Width="68" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

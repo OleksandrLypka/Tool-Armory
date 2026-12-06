@@ -1,0 +1,88 @@
+<Window x:Class="ToolArmory.FitCheckWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc fit.title}"
+        Height="620" Width="960" MinWidth="780" MinHeight="500"
+        WindowStartupLocation="CenterOwner" Background="#F8FAFC">
+    <Grid Margin="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="340" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT: Inputs -->
+        <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,10,0">
+            <StackPanel>
+                <TextBlock Text="{local:Loc fit.hdr}" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+
+                <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="{local:Loc fit.sec1}" FontWeight="Bold" Foreground="#1E40AF" Margin="0,0,0,6" />
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{local:Loc fit.obj_w}" VerticalAlignment="Center" />
+                            <TextBox x:Name="ObjWBox" Grid.Column="1" Text="450" Padding="4,2" TextChanged="Param_Changed" />
+                        </Grid>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{local:Loc fit.obj_h}" VerticalAlignment="Center" />
+                            <TextBox x:Name="ObjHBox" Grid.Column="1" Text="620" Padding="4,2" TextChanged="Param_Changed" />
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{local:Loc fit.obj_d}" VerticalAlignment="Center" />
+                            <TextBox x:Name="ObjDBox" Grid.Column="1" Text="110" Padding="4,2" TextChanged="Param_Changed" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="#F1F5F9" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="{local:Loc fit.sec2}" FontWeight="Bold" Foreground="#334155" Margin="0,0,0,6" />
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{local:Loc fit.box_w}" VerticalAlignment="Center" />
+                            <TextBox x:Name="BoxWBox" Grid.Column="1" Text="500" Padding="4,2" TextChanged="Param_Changed" />
+                        </Grid>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{local:Loc fit.box_h}" VerticalAlignment="Center" />
+                            <TextBox x:Name="BoxHBox" Grid.Column="1" Text="700" Padding="4,2" TextChanged="Param_Changed" />
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{local:Loc fit.box_d}" VerticalAlignment="Center" />
+                            <TextBox x:Name="BoxDBox" Grid.Column="1" Text="120" Padding="4,2" TextChanged="Param_Changed" />
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="{local:Loc fit.clearance}" VerticalAlignment="Center" />
+                            <TextBox x:Name="ClearanceBox" Grid.Column="1" Text="5" Padding="4,2" TextChanged="Param_Changed" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <CheckBox x:Name="AllowRotateCheck" Content="{local:Loc fit.rotate}"
+                          IsChecked="True" Checked="Param_Changed" Unchecked="Param_Changed" Margin="0,0,0,10" />
+            </StackPanel>
+        </Border>
+
+        <!-- RIGHT: Verdict + Visual -->
+        <Border Grid.Column="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14">
+            <DockPanel>
+                <Border x:Name="VerdictBorder" DockPanel.Dock="Top" Background="#DCFCE7" BorderBrush="#86EFAC" BorderThickness="1.5" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock x:Name="VerdictTitle" Text="✔ ВПИСУЄТЬСЯ" FontSize="18" FontWeight="Bold" Foreground="#166534" />
+                        <TextBlock x:Name="VerdictDetails" Text="" FontSize="12" Foreground="#14532D" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <TextBox x:Name="DetailsBox" DockPanel.Dock="Bottom" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                         FontFamily="Consolas" FontSize="12" Background="#F8FAFC" BorderBrush="#CBD5E1" Padding="10" Height="115" Margin="0,10,0,0" />
+
+                <Canvas x:Name="FitCanvas" ClipToBounds="True" SizeChanged="FitCanvas_SizeChanged" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
