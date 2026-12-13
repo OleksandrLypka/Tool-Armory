@@ -20,7 +20,7 @@ namespace ToolArmory
         private bool _isDragging = false;
         private Point _lastDragPoint;
 
-        public KFactorCalculatorWindow(double initialThickness = 0.8, double initialKFactor = 0.38, double initialRadius = 1.0, Action<double, double, double> onApply = null)
+        public KFactorCalculatorWindow(double initialThickness = -1, double initialKFactor = -1, double initialRadius = -1, Action<double, double, double> onApply = null)
         {
             InitializeComponent();
             Title = Loc.T("win.kfactor.title");
@@ -31,15 +31,78 @@ namespace ToolArmory
                 ApplyToCabinetBorder.Visibility = Visibility.Visible;
             }
 
-            ThicknessTBox.Text = initialThickness.ToString("0.##", CultureInfo.InvariantCulture);
-            KFactorBox.Text = initialKFactor.ToString("0.###", CultureInfo.InvariantCulture);
-            RadiusRBox.Text = initialRadius.ToString("0.#", CultureInfo.InvariantCulture);
+            var saved = SettingsStore.Load();
+            double tInit = initialThickness > 0 ? initialThickness : saved.KFactorThicknessMm;
+            double kInit = initialKFactor > 0 ? initialKFactor : saved.KFactorValue;
+            double rInit = initialRadius > 0 ? initialRadius : saved.KFactorRadiusMm;
 
-            FactoryTableTextBox.Text = KFactorCalculation.GenerateFactoryChartTableText();
+            ReloadMaterials(saved.KFactorMaterialIndex);
+            ThicknessTBox.Text = tInit.ToString("0.##", CultureInfo.InvariantCulture);
+            KFactorBox.Text = kInit.ToString("0.###", CultureInfo.InvariantCulture);
+            RadiusRBox.Text = rInit.ToString("0.#", CultureInfo.InvariantCulture);
+            BendAngleBox.Text = saved.KFactorAngleDeg.ToString("0.#", CultureInfo.InvariantCulture);
+
+            ReloadDieCombo(saved.KFactorLastDieId);
 
             _isInitialized = true;
             CanvasContainer.SizeChanged += (s, e) => UpdateAll();
+            ToolingStore.LibraryChanged += OnExternalToolingChanged;
+            Closing += (_, _) =>
+            {
+                ToolingStore.LibraryChanged -= OnExternalToolingChanged;
+                SaveRememberedState();
+            };
             UpdateAll();
+        }
+
+        private void OnExternalToolingChanged()
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                string currentId = (FactoryDieCombo.SelectedItem as FactoryDieInfo)?.Id;
+                ReloadDieCombo(currentId);
+                UpdateAll();
+            }));
+        }
+
+        private void SaveRememberedState()
+        {
+            SettingsStore.Update(s =>
+            {
+                s.KFactorMaterialIndex = Math.Max(0, MaterialCombo.SelectedIndex);
+                s.KFactorThicknessMm = Math.Max(0.1, ParseDouble(ThicknessTBox.Text, 0.8));
+                s.KFactorRadiusMm = Math.Max(0.1, ParseDouble(RadiusRBox.Text, 1.7));
+                s.KFactorAngleDeg = Math.Clamp(ParseDouble(BendAngleBox.Text, 90.0), 15.0, 175.0);
+                s.KFactorValue = Math.Clamp(ParseDouble(KFactorBox.Text, 0.38), 0.10, 0.60);
+                s.KFactorLastDieId = (FactoryDieCombo.SelectedItem as FactoryDieInfo)?.Id ?? "";
+            });
+        }
+
+        private void ReloadDieCombo(string selectId = null)
+        {
+            bool prevInit = _isInitialized;
+            _isInitialized = false;
+            try
+            {
+                var dies = ToolingStore.Load().Dies;
+                FactoryDieCombo.ItemsSource = null;
+                FactoryDieCombo.ItemsSource = dies;
+                if (dies.Count > 0)
+                {
+                    var match = !string.IsNullOrWhiteSpace(selectId)
+                        ? dies.Find(d => d.Id == selectId) ?? dies[0]
+                        : dies[0];
+                    FactoryDieCombo.SelectedItem = match;
+                    DieModelNameBox.Text = match.ModelName ?? "";
+                    DieVBox.Text = match.V.ToString("0.##", CultureInfo.InvariantCulture);
+                    MinFlangeBox.Text = match.Bmin.ToString("0.##", CultureInfo.InvariantCulture);
+                }
+                FactoryTableTextBox.Text = KFactorCalculation.GenerateFactoryChartTableText();
+            }
+            finally
+            {
+                _isInitialized = prevInit;
+            }
         }
 
         private void Canvas_MouseWheel(object sender, MouseWheelEventArgs e)
@@ -100,30 +163,114 @@ namespace ToolArmory
         private void FactoryDie_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (!_isInitialized || FactoryDieCombo == null) return;
-            int idx = FactoryDieCombo.SelectedIndex;
-            if (idx >= 0 && idx < KFactorCalculation.FactoryDies.Count)
+            if (FactoryDieCombo.SelectedItem is FactoryDieInfo die)
             {
-                var die = KFactorCalculation.FactoryDies[idx];
-                DieVBox.Text = die.V.ToString("0.##", CultureInfo.InvariantCulture);
-                MinFlangeBox.Text = die.Bmin.ToString("0.##", CultureInfo.InvariantCulture);
-                RadiusRBox.Text = die.Ri.ToString("0.##", CultureInfo.InvariantCulture);
-                PunchRadiusBox.Text = "0.8";
+                bool prev = _isInitialized;
+                _isInitialized = false;
+                try
+                {
+                    DieModelNameBox.Text = die.ModelName ?? "";
+                    DieVBox.Text = die.V.ToString("0.##", CultureInfo.InvariantCulture);
+                    MinFlangeBox.Text = die.Bmin.ToString("0.##", CultureInfo.InvariantCulture);
+                    RadiusRBox.Text = die.Ri.ToString("0.##", CultureInfo.InvariantCulture);
+                }
+                finally
+                {
+                    _isInitialized = prev;
+                }
             }
             UpdateAll();
+        }
+
+        private void AddDieToLibrary_Click(object sender, RoutedEventArgs e)
+        {
+            double v = Math.Max(2.0, ParseDouble(DieVBox.Text, 12.0));
+            double ri = Math.Max(0.1, ParseDouble(RadiusRBox.Text, Math.Round(v * 0.16, 1)));
+            double bmin = Math.Max(1.0, ParseDouble(MinFlangeBox.Text, Math.Round(v * 0.7, 1)));
+            string model = DieModelNameBox?.Text?.Trim() ?? "";
+
+            var lib = ToolingStore.Load();
+            var newDie = new FactoryDieInfo
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                V = v,
+                Ri = ri,
+                Bmin = bmin,
+                ModelName = model,
+                DieAngleDeg = 85,
+                DieHeightMm = Math.Max(55, v + 25),
+                DieWidthMm = Math.Max(55, v + 25)
+            };
+            lib.Dies.Add(newDie);
+            lib.Dies.Sort((a, b) => a.V.CompareTo(b.V));
+            ToolingStore.Save(lib);
+            ReloadDieCombo(newDie.Id);
+            UpdateAll();
+            StatusText.Text = Loc.T("cs.x1451", $"{v:0.#}");
+        }
+
+        private void UpdateSelectedDie_Click(object sender, RoutedEventArgs e)
+        {
+            if (FactoryDieCombo.SelectedItem is not FactoryDieInfo selected)
+            {
+                AddDieToLibrary_Click(sender, e);
+                return;
+            }
+
+            var lib = ToolingStore.Load();
+            var target = lib.Dies.Find(d => d.Id == selected.Id);
+            if (target == null) return;
+
+            target.V = Math.Max(2.0, ParseDouble(DieVBox.Text, target.V));
+            target.Ri = Math.Max(0.1, ParseDouble(RadiusRBox.Text, target.Ri));
+            target.Bmin = Math.Max(1.0, ParseDouble(MinFlangeBox.Text, target.Bmin));
+            target.ModelName = DieModelNameBox?.Text?.Trim() ?? "";
+            lib.Dies.Sort((a, b) => a.V.CompareTo(b.V));
+            ToolingStore.Save(lib);
+            ReloadDieCombo(target.Id);
+            UpdateAll();
+            StatusText.Text = Loc.T("cs.x1487", $"{target.V:0.#}");
+        }
+
+        private void DeleteSelectedDie_Click(object sender, RoutedEventArgs e)
+        {
+            if (FactoryDieCombo.SelectedItem is not FactoryDieInfo selected) return;
+            var res = MessageBox.Show(this, Loc.T("cs.x0391", selected.DisplayName), Title, MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (res != MessageBoxResult.Yes) return;
+
+            var lib = ToolingStore.Load();
+            lib.Dies.RemoveAll(d => d.Id == selected.Id);
+            ToolingStore.Save(lib);
+            ReloadDieCombo();
+            UpdateAll();
+            StatusText.Text = Loc.T("cs.x1496", $"{selected.V:0.#}");
+        }
+
+        private void ResetDiesToDefault_Click(object sender, RoutedEventArgs e)
+        {
+            var res = MessageBox.Show(this, Loc.T("cs.x0423"), Title, MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (res != MessageBoxResult.Yes) return;
+
+            var lib = ToolingStore.Load();
+            lib.Dies = ToolingStore.CreateFactoryDefaults().Dies;
+            ToolingStore.Save(lib);
+            ReloadDieCombo();
+            UpdateAll();
+            StatusText.Text = Loc.T("cs.x1392");
         }
 
         private void ApplyDieFromTable_Click(object sender, RoutedEventArgs e)
         {
             double t = ParseDouble(ThicknessTBox.Text, 0.8);
             var die = KFactorCalculation.GetBestFactoryDie(t);
-            int idx = KFactorCalculation.FactoryDies.FindIndex(d => Math.Abs(d.V - die.V) < 0.1);
-            if (idx >= 0)
+            var match = ToolingStore.Load().Dies.Find(d => d.Id == die.Id || Math.Abs(d.V - die.V) < 0.1);
+            if (match != null)
             {
-                FactoryDieCombo.SelectedIndex = idx;
+                FactoryDieCombo.SelectedItem = match;
             }
             ModeTabControl.SelectedIndex = 0;
             UpdateAll();
-            StatusText.Text = $"✅ Застосовано матрицю V = {die.V:0} мм для листа {t:0.##} мм";
+            StatusText.Text = Loc.T("cs.x1445", $"{die.V:0.#}", $"{t:0.##}");
         }
 
         private void InputChanged(object sender, TextChangedEventArgs e)
@@ -138,9 +285,33 @@ namespace ToolArmory
             UpdateTestCalculations();
         }
 
+        private void ReloadMaterials(int selectIndex = 0)
+        {
+            var mats = EditableCatalogStore.GetItems(EditableCatalogStore.KFactorMaterials);
+            MaterialCombo.ItemsSource = mats;
+            if (mats.Count > 0)
+                MaterialCombo.SelectedIndex = Math.Clamp(selectIndex, 0, mats.Count - 1);
+        }
+
+        private void EditMaterialCatalog_Click(object sender, RoutedEventArgs e)
+        {
+            if (CatalogEditorDialog.Edit(EditableCatalogStore.KFactorMaterials, this))
+            {
+                bool prev = _isInitialized;
+                _isInitialized = false;
+                ReloadMaterials(MaterialCombo.SelectedIndex);
+                _isInitialized = prev;
+                UpdateAll();
+            }
+        }
+
         private void Material_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (!_isInitialized) return;
+            if (MaterialCombo.SelectedItem is CatalogEntry entry && entry.Value1 >= 0.1 && entry.Value1 <= 0.6)
+            {
+                KFactorBox.Text = entry.Value1.ToString("0.###", CultureInfo.InvariantCulture);
+            }
             UpdateAll();
         }
 
@@ -164,6 +335,12 @@ namespace ToolArmory
 
         private void AutoKFactor_Click(object sender, RoutedEventArgs e)
         {
+            if (MaterialCombo.SelectedItem is CatalogEntry entry && entry.Value1 >= 0.1 && entry.Value1 <= 0.6)
+            {
+                KFactorBox.Text = entry.Value1.ToString("0.###", CultureInfo.InvariantCulture);
+                UpdateAll();
+                return;
+            }
             var mat = GetSelectedMaterial();
             double t = ParseDouble(ThicknessTBox.Text, 0.8);
             double r = ParseDouble(RadiusRBox.Text, 1.0);
@@ -211,47 +388,47 @@ namespace ToolArmory
             var calc = ReadCalculation();
 
             // KPIs
-            KpiBdText.Text = $"{calc.BendDeductionMm:0.##} мм";
-            KpiBaText.Text = $"{calc.BendAllowanceMm:0.##} мм";
+            KpiBdText.Text = Loc.T("cs.x0249", $"{calc.BendDeductionMm:0.##}");
+            KpiBaText.Text = Loc.T("cs.x0249", $"{calc.BendAllowanceMm:0.##}");
             KpiKFactorText.Text = $"{calc.KFactor:0.###}";
-            KpiNeutralDistText.Text = $"t = {calc.NeutralAxisDistanceMm:0.###} мм (від вн. радіуса)";
-            KpiOssbText.Text = $"{calc.OutsideSetbackMm:0.##} мм";
+            KpiNeutralDistText.Text = Loc.T("cs.x0224", $"{calc.NeutralAxisDistanceMm:0.###}");
+            KpiOssbText.Text = Loc.T("cs.x0249", $"{calc.OutsideSetbackMm:0.##}");
 
             // Blank calculations
-            Blank1BendText.Text = $"• Деталь (полки {calc.Flange1:0.#} + {calc.Flange2:0.#} мм): L = {calc.BlankLengthMm:0.##} мм (A + B - BD)";
+            Blank1BendText.Text = Loc.T("cs.x1224", $"{calc.Flange1:0.#}", $"{calc.Flange2:0.#}", $"{calc.BlankLengthMm:0.##}");
             double hemHeight = 15.0;
             double doorBlankExt = 2.0 * hemHeight - 2.0 * calc.BendDeductionMm;
-            BlankDoorHemText.Text = $"• Дверцята з 4 відгинами по {hemHeight:0} мм: +{doorBlankExt:0.##} мм до чистового габариту";
+            BlankDoorHemText.Text = Loc.T("cs.x1220", $"{hemHeight:0}", $"{doorBlankExt:0.##}");
 
             // Tooling guidance
-            DieVInfoText.Text = $"• Матриця ЧПУ: V = {calc.RecommendedDieV:0} мм (для листа {calc.SheetThicknessT:0.##} мм)";
-            NaturalRadiusInfoText.Text = $"• Природний радіус згину: R ≈ {calc.NaturalInsideRadiusR:0.#} мм";
-            MinFlangeInfoText.Text = $"• Мінімальна полиця: b_min ≈ {calc.MinimumFlangeMm:0.#} мм";
-            TonnageInfoText.Text = $"• Зусилля преса: ~{calc.BendingTonnagePerMeter:0.#} т/м ({KFactorCalculation.GetMaterialName(calc.Material)})";
+            DieVInfoText.Text = Loc.T("cs.x1275", $"{calc.RecommendedDieV:0}", $"{calc.SheetThicknessT:0.##}");
+            NaturalRadiusInfoText.Text = Loc.T("cs.x1329", $"{calc.NaturalInsideRadiusR:0.#}");
+            MinFlangeInfoText.Text = Loc.T("cs.x1282", $"{calc.MinimumFlangeMm:0.#}");
+            TonnageInfoText.Text = Loc.T("cs.x1258", $"{calc.BendingTonnagePerMeter:0.#}", KFactorCalculation.GetMaterialName(calc.Material));
 
             // Subtitle
-            DiagramSubTitle.Text = $" (кут {calc.BendAngleDeg:0}°, лист {calc.SheetThicknessT:0.##} мм, K = {calc.KFactor:0.###})";
+            DiagramSubTitle.Text = Loc.T("cs.x0025", $"{calc.BendAngleDeg:0}", $"{calc.SheetThicknessT:0.##}", $"{calc.KFactor:0.###}");
 
             // Generate full report & bending chart
             var sb = new StringBuilder();
             sb.AppendLine("════════════════════════════════════════════════════════════════");
-            sb.AppendLine(" ПАРАМЕТРИ ЗГИНАННЯ ДЕТАЛІ (ДЛЯ ЧПУ ТА ТЕХНОЛОГА)");
+            sb.AppendLine(Loc.T("cs.x0034"));
             sb.AppendLine("════════════════════════════════════════════════════════════════");
-            sb.AppendLine($"• Матеріал: {KFactorCalculation.GetMaterialName(calc.Material)}");
-            sb.AppendLine($"• Товщина листа (T): {calc.SheetThicknessT:0.##} мм");
-            sb.AppendLine($"• Внутрішній радіус пуансона (R): {calc.InsideRadiusR:0.#} мм (співвідношення R/T = {calc.RadiusToThicknessRatio:0.##})");
-            sb.AppendLine($"• Кут згину (α): {calc.BendAngleDeg:0}° (деформація θ = {180.0 - calc.BendAngleDeg:0}°)");
-            sb.AppendLine($"• K-фактор нейтральної лінії: {calc.KFactor:0.###}");
-            sb.AppendLine($"• Відстань до нейтрального шару: t = {calc.NeutralAxisDistanceMm:0.###} мм");
-            sb.AppendLine($"• Припуск на згин (BA): {calc.BendAllowanceMm:0.###} мм");
-            sb.AppendLine($"• Зменшення розгортки на 1 згин (BD): {calc.BendDeductionMm:0.###} мм");
-            sb.AppendLine($"• Відступ вершини згину (OSSB): {calc.OutsideSetbackMm:0.###} мм");
-            sb.AppendLine($"• Довжина розгортки деталі: {calc.BlankLengthMm:0.##} мм (при полках {calc.Flange1:0.#} та {calc.Flange2:0.#} мм)");
+            sb.AppendLine(Loc.T("cs.x1274", KFactorCalculation.GetMaterialName(calc.Material)));
+            sb.AppendLine(Loc.T("cs.x1368", $"{calc.SheetThicknessT:0.##}"));
+            sb.AppendLine(Loc.T("cs.x1199", $"{calc.InsideRadiusR:0.#}", $"{calc.RadiusToThicknessRatio:0.##}"));
+            sb.AppendLine(Loc.T("cs.x1263", $"{calc.BendAngleDeg:0}", $"{180.0 - calc.BendAngleDeg:0}"));
+            sb.AppendLine(Loc.T("cs.x1175", $"{calc.KFactor:0.###}"));
+            sb.AppendLine(Loc.T("cs.x1209", $"{calc.NeutralAxisDistanceMm:0.###}"));
+            sb.AppendLine(Loc.T("cs.x1327", $"{calc.BendAllowanceMm:0.###}"));
+            sb.AppendLine(Loc.T("cs.x1256", $"{calc.BendDeductionMm:0.###}"));
+            sb.AppendLine(Loc.T("cs.x1211", $"{calc.OutsideSetbackMm:0.###}"));
+            sb.AppendLine(Loc.T("cs.x1227", $"{calc.BlankLengthMm:0.##}", $"{calc.Flange1:0.#}", $"{calc.Flange2:0.#}"));
             sb.AppendLine();
-            sb.AppendLine("── ІНСТРУМЕНТ ЛИСТОГИБА ЧПУ (AMADA / TRUMPF / BYSTRONIC) ──────");
-            sb.AppendLine($"• Рекомендована V-матриця: V = {calc.RecommendedDieV:0} мм");
-            sb.AppendLine($"• Мінімальна полиця, що не падає в ручай: b_min = {calc.MinimumFlangeMm:0.#} мм");
-            sb.AppendLine($"• Орієнтовний тоннаж згинання: ~{calc.BendingTonnagePerMeter:0.#} т/м лінії згину");
+            sb.AppendLine(Loc.T("cs.x1393"));
+            sb.AppendLine(Loc.T("cs.x1334", $"{calc.RecommendedDieV:0}"));
+            sb.AppendLine(Loc.T("cs.x1281", $"{calc.MinimumFlangeMm:0.#}"));
+            sb.AppendLine(Loc.T("cs.x1298", $"{calc.BendingTonnagePerMeter:0.#}"));
             sb.AppendLine();
             sb.AppendLine(KFactorCalculation.GenerateBendingChartText(calc.Material, calc.InsideRadiusR, calc.BendAngleDeg));
 
@@ -272,9 +449,9 @@ namespace ToolArmory
 
             var (k, bd, ba) = KFactorCalculation.ReverseCalculateFromTest(l0, leg1, leg2, t, r, angle);
 
-            TestResultKText.Text = $"• Фактичний K-фактор: {k:0.####}";
-            TestResultBdText.Text = $"• Фактичне зменшення BD: {bd:0.##} мм";
-            TestResultBaText.Text = $"• Фактичний припуск BA: {ba:0.##} мм";
+            TestResultKText.Text = Loc.T("cs.x1374", $"{k:0.####}");
+            TestResultBdText.Text = Loc.T("cs.x1373", $"{bd:0.##}");
+            TestResultBaText.Text = Loc.T("cs.x1375", $"{ba:0.##}");
         }
 
         private void ApplyTestKFactor_Click(object sender, RoutedEventArgs e)
@@ -291,7 +468,7 @@ namespace ToolArmory
             KFactorBox.Text = k.ToString("0.###", CultureInfo.InvariantCulture);
             ModeTabControl.SelectedIndex = 0; // switch to standard tab
             UpdateAll();
-            StatusText.Text = $"✅ Встановлено фактичний K-фактор: {k:0.###}";
+            StatusText.Text = Loc.T("cs.x1442", $"{k:0.###}");
         }
 
         private void ApplyToCabinet_Click(object sender, RoutedEventArgs e)
@@ -418,7 +595,7 @@ namespace ToolArmory
                 Padding = new Thickness(6, 2, 6, 2),
                 Child = new TextBlock
                 {
-                    Text = $"Матриця V = {calc.DieV:0} мм (B_min = {calc.MinFlangeBmin:0} мм)",
+                    Text = Loc.T("cs.x0667", $"{calc.DieV:0}", $"{calc.MinFlangeBmin:0}"),
                     FontSize = 10,
                     FontWeight = FontWeights.Bold,
                     Foreground = Brushes.White
@@ -536,7 +713,7 @@ namespace ToolArmory
                 Padding = new Thickness(6, 2, 6, 2),
                 Child = new TextBlock
                 {
-                    Text = $"Пуансон R_p = {calc.PunchRadiusRp:0.#} мм",
+                    Text = Loc.T("cs.x0875", $"{calc.PunchRadiusRp:0.#}"),
                     FontSize = 10,
                     FontWeight = FontWeights.Bold,
                     Foreground = Brushes.White
@@ -548,7 +725,7 @@ namespace ToolArmory
 
             // DRAWING 5: DIMENSION CALLOUTS
             // 1. Die opening V dimension line
-            DrawDimLine(ToScrX(-halfV), ToScrY(-8), ToScrX(+halfV), ToScrY(-8), $"V = {calc.DieV:0} мм");
+            DrawDimLine(ToScrX(-halfV), ToScrY(-8), ToScrX(+halfV), ToScrY(-8), Loc.T("cs.x0201", $"{calc.DieV:0}"));
 
             // 2. Landing shelf B_min dimension line
             DrawDimLine(ToScrX(-dieHalfWidthMm), ToScrY(-8), ToScrX(-halfV), ToScrY(-8), $"B_min = {calc.MinFlangeBmin:0}");
@@ -583,7 +760,7 @@ namespace ToolArmory
 
             var riLbl = new TextBlock
             {
-                Text = $"Rі = {calc.InsideRadiusR:0.#} мм",
+                Text = Loc.T("cs.x0190", $"{calc.InsideRadiusR:0.#}"),
                 FontSize = 10,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(Color.FromRgb(0x02, 0x84, 0xC7)),
@@ -594,12 +771,12 @@ namespace ToolArmory
             BendCanvas.Children.Add(riLbl);
 
             // 4. Sheet thickness callout at right flange
-            DrawDimLine(ToScrX(xEndROut), ToScrY(yEndROut), ToScrX(xEndRIn), ToScrY(yEndRIn), $"T = {tMm:0.#} мм");
+            DrawDimLine(ToScrX(xEndROut), ToScrY(yEndROut), ToScrX(xEndRIn), ToScrY(yEndRIn), Loc.T("cs.x0200", $"{tMm:0.#}"));
 
             // 5. Neutral line badge
             var neuLabel = new TextBlock
             {
-                Text = $"Нейтральна лінія (K = {calc.KFactor:0.###})",
+                Text = Loc.T("cs.x0716", $"{calc.KFactor:0.###}"),
                 FontSize = 9,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(Color.FromRgb(0xDC, 0x26, 0x26)),
@@ -620,7 +797,7 @@ namespace ToolArmory
             };
             var formulaText = new TextBlock
             {
-                Text = $"BA = (π/2)·(R + K·T) = {calc.BendAllowanceMm:0.##} мм   |   BD = 2·(R + T) - BA = {calc.BendDeductionMm:0.##} мм",
+                Text = Loc.T("cs.x0126", $"{calc.BendAllowanceMm:0.##}", $"{calc.BendDeductionMm:0.##}"),
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B))
@@ -681,11 +858,11 @@ namespace ToolArmory
             try
             {
                 Clipboard.SetText(ResultsTextBox.Text);
-                StatusText.Text = "✅ Параметри згинання скопійовано в буфер обміну!";
+                StatusText.Text = Loc.T("cs.x1452");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Помилка буфера обміну: {ex.Message}", "Помилка", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Loc.T("cs.x0804", ex.Message), Loc.T("swmacro.status.error"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -696,11 +873,11 @@ namespace ToolArmory
             try
             {
                 Clipboard.SetText(chart);
-                StatusText.Text = "✅ Таблицю згинання SolidWorks скопійовано!";
+                StatusText.Text = Loc.T("cs.x1455");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Помилка буфера обміну: {ex.Message}", "Помилка", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Loc.T("cs.x0804", ex.Message), Loc.T("swmacro.status.error"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -713,8 +890,8 @@ namespace ToolArmory
         {
             var dlg = new SaveFileDialog
             {
-                Filter = "Текстові файли (*.txt)|*.txt|Усі файли (*.*)|*.*",
-                FileName = $"Таблиця_згинання_K_Factor_{ThicknessTBox.Text}мм.txt"
+                Filter = Loc.T("cs.x0986"),
+                FileName = Loc.T("cs.x0982", ThicknessTBox.Text)
             };
 
             if (dlg.ShowDialog(this) == true)
@@ -722,11 +899,11 @@ namespace ToolArmory
                 try
                 {
                     File.WriteAllText(dlg.FileName, ResultsTextBox.Text, Encoding.UTF8);
-                    StatusText.Text = $"✅ Збережено у файл: {System.IO.Path.GetFileName(dlg.FileName)}";
+                    StatusText.Text = Loc.T("cs.x1446", System.IO.Path.GetFileName(dlg.FileName));
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Помилка збереження файлу: {ex.Message}", "Помилка", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show(Loc.T("cs.x0809", ex.Message), Loc.T("swmacro.status.error"), MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
         }

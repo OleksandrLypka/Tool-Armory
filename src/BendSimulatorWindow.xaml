@@ -1,0 +1,237 @@
+<Window x:Class="ToolArmory.BendSimulatorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc win.bendsim.title}"
+        Icon="pack://application:,,,/Resources/ToolArmory.ico"
+        Height="860" Width="1360" MinWidth="1080" MinHeight="680"
+        WindowStartupLocation="CenterScreen" Background="#F8FAFC">
+    <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="360" MinWidth="320" MaxWidth="420" />
+            <ColumnDefinition Width="*" MinWidth="420" />
+            <ColumnDefinition Width="370" MinWidth="320" MaxWidth="440" />
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT: PRESS, PUNCH & DIE CREATOR / TOOLING LIBRARY -->
+        <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,10,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="{local:Loc ui.x704}" FontSize="14.5" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
+
+                    <!-- Press Brake -->
+                    <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="{local:Loc ui.x101}" FontWeight="Bold" Foreground="#1E40AF" Margin="0,0,0,4" />
+                            <ComboBox x:Name="PressCombo" DisplayMemberPath="DisplayName" SelectionChanged="Press_Changed" Margin="0,0,0,5" />
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="150" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ui.x470}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="PressNameBox" Grid.Column="1" Padding="4,2" />
+                            </Grid>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="70" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" /><ColumnDefinition Width="70" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ui.x433}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="PressForceBox" Grid.Column="1" Text="220" Padding="4,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                                <TextBlock Grid.Column="3" Text="{local:Loc ui.x432}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="PressLengthBox" Grid.Column="4" Text="3100" Padding="4,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                            </Grid>
+                            <WrapPanel>
+                                <Button Click="AddPress_Click" Content="{local:Loc ui.x003}" Padding="6,2" Margin="0,0,4,2" FontSize="10.5" Background="#2563EB" Foreground="White" BorderThickness="0" />
+                                <Button Click="SavePress_Click" Content="{local:Loc swmacro.props.preset.save}" Padding="6,2" Margin="0,0,4,2" FontSize="10.5" />
+                                <Button Click="DeletePress_Click" Content="🗑" Padding="6,2" Margin="0,0,0,2" FontSize="10.5" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Punch Tooling + Creator + DXF Import -->
+                    <Border Background="#FEFCE8" BorderBrush="#FDE047" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="{local:Loc ui.x127}" FontWeight="Bold" Foreground="#854D0E" Margin="0,0,0,4" />
+                            <ComboBox x:Name="PunchCombo" DisplayMemberPath="DisplayName" SelectionChanged="Punch_Changed" Margin="0,0,0,5" />
+
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="155" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc swmacro.install.name}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="PunchNameBox" Grid.Column="1" Padding="4,2" />
+                            </Grid>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="155" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ui.x642}" FontSize="11" VerticalAlignment="Center" />
+                                <ComboBox x:Name="PunchKindCombo" Grid.Column="1" SelectionChanged="PunchKind_Changed">
+                                    <ComboBoxItem Content="{local:Loc ui.x576}" />
+                                    <ComboBoxItem Content="{local:Loc ui.x299}" />
+                                    <ComboBoxItem Content="{local:Loc ui.x295}" />
+                                    <ComboBoxItem Content="{local:Loc ui.x272}" />
+                                </ComboBox>
+                            </Grid>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ward.lbl.H}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="PunchHeightBox" Grid.Column="1" Text="105" Padding="3,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                                <TextBlock Grid.Column="3" Text="{local:Loc swmacro.block.angle}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="PunchAngleBox" Grid.Column="4" Text="85" Padding="3,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                            </Grid>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ward.lbl.W}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="PunchWidthBox" Grid.Column="1" Text="26" Padding="3,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                                <TextBlock Grid.Column="3" Text="{local:Loc ui.x183}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="PunchRadiusBox" Grid.Column="4" Text="0.8" Padding="3,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                            </Grid>
+                            <Grid x:Name="GooseneckFieldsGrid" Margin="0,0,0,5">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ui.x234}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="PunchNeckDepthBox" Grid.Column="1" Text="38" Padding="3,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                                <TextBlock Grid.Column="3" Text="{local:Loc ui.x269}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="PunchNeckHeightBox" Grid.Column="4" Text="55" Padding="3,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                            </Grid>
+                            <WrapPanel>
+                                <Button Click="AddPunch_Click" Content="{local:Loc ui.x003}" Padding="6,2" Margin="0,0,4,3" FontSize="10.5" Background="#CA8A04" Foreground="White" BorderThickness="0" />
+                                <Button Click="SavePunch_Click" Content="{local:Loc swmacro.props.preset.save}" Padding="6,2" Margin="0,0,4,3" FontSize="10.5" />
+                                <Button Click="DeletePunch_Click" Content="🗑" Padding="6,2" Margin="0,0,4,3" FontSize="10.5" />
+                                <Button Click="ImportPunchDxf_Click" Content="{local:Loc ui.x758}" Padding="6,2" Margin="0,0,0,3" FontSize="10.5" Background="White" BorderBrush="#CA8A04" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Die Tooling (shared with K-Factor) -->
+                    <Border Background="#F0FDF4" BorderBrush="#86EFAC" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="{local:Loc ui.x134}" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,4" />
+                            <ComboBox x:Name="DieCombo" DisplayMemberPath="DisplayName" SelectionChanged="Die_Changed" Margin="0,0,0,5" />
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ui.x604}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="DieVBox" Grid.Column="1" Text="16" Padding="3,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                                <TextBlock Grid.Column="3" Text="B_min:" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="DieBminBox" Grid.Column="4" Text="11" Padding="3,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                            </Grid>
+                            <Grid Margin="0,0,0,5">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" /><ColumnDefinition Width="62" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ward.lbl.H}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="DieHeightBox" Grid.Column="1" Text="55" Padding="3,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                                <TextBlock Grid.Column="3" Text="{local:Loc ward.lbl.W}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="DieWidthBox" Grid.Column="4" Text="55" Padding="3,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                            </Grid>
+                            <WrapPanel>
+                                <Button Click="AddDie_Click" Content="{local:Loc ui.x003}" Padding="6,2" Margin="0,0,4,3" FontSize="10.5" Background="#16A34A" Foreground="White" BorderThickness="0" />
+                                <Button Click="SaveDie_Click" Content="{local:Loc swmacro.props.preset.save}" Padding="6,2" Margin="0,0,4,3" FontSize="10.5" />
+                                <Button Click="DeleteDie_Click" Content="🗑" Padding="6,2" Margin="0,0,4,3" FontSize="10.5" />
+                                <Button Click="ImportDieDxf_Click" Content="{local:Loc ui.x757}" Padding="6,2" Margin="0,0,0,3" FontSize="10.5" Background="White" BorderBrush="#16A34A" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Sheet parameters -->
+                    <Border Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="8">
+                        <StackPanel>
+                            <TextBlock Text="{local:Loc ui.x144}" FontWeight="Bold" Foreground="#334155" Margin="0,0,0,4" />
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="75" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ui.x651}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="SheetThicknessBox" Grid.Column="1" Text="1.5" Padding="4,2" HorizontalContentAlignment="Center" FontWeight="Bold" TextChanged="Param_Changed" />
+                            </Grid>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="75" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ui.x321}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="BendLengthBox" Grid.Column="1" Text="1000" Padding="4,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                            </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="75" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ui.x457}" FontSize="11" VerticalAlignment="Center" />
+                                <TextBox x:Name="TensileBox" Grid.Column="1" Text="400" Padding="4,2" HorizontalContentAlignment="Center" TextChanged="Param_Changed" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- CENTER: VERDICT BANNER + INTERACTIVE 2D COLLISION VIEWPORT -->
+        <Border Grid.Column="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,10,0">
+            <DockPanel>
+                <!-- Verdict Banner -->
+                <Border x:Name="VerdictBorder" DockPanel.Dock="Top" Background="#DCFCE7" BorderBrush="#22C55E" BorderThickness="1.5" CornerRadius="6" Padding="10,7" Margin="0,0,0,8">
+                    <DockPanel>
+                        <TextBlock x:Name="VerdictTonnageText" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="Bold" Foreground="#166534" FontSize="12" Margin="10,0,0,0" />
+                        <StackPanel>
+                            <TextBlock x:Name="VerdictTitleText" Text="{local:Loc ui.x024}" FontSize="16" FontWeight="Bold" Foreground="#166534" />
+                            <TextBlock x:Name="VerdictSubText" Text="{local:Loc ui.x661}" FontSize="11.5" Foreground="#15803D" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- Step Controls -->
+                <Border DockPanel.Dock="Top" Background="#F1F5F9" CornerRadius="6" Padding="8,5" Margin="0,0,0,8">
+                    <WrapPanel VerticalAlignment="Center">
+                        <Button Click="PrevStep_Click" Content="{local:Loc ui.x018}" Padding="8,4" Margin="0,0,5,0" FontWeight="SemiBold" />
+                        <TextBlock x:Name="StepIndicatorText" Text="{local:Loc ui.x409}" VerticalAlignment="Center" FontWeight="Bold" Foreground="#0F172A" Margin="6,0,6,0" />
+                        <Button Click="NextStep_Click" Content="{local:Loc ui.x487}" Padding="8,4" Margin="0,0,10,0" FontWeight="SemiBold" />
+                        <Button Click="AutoSequence_Click" Content="{local:Loc ui.x032}" Padding="9,4" Margin="0,0,8,0"
+                                Background="#2563EB" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"
+                                ToolTip="{local:Loc ui.x199}" />
+                        <Button Click="FitView_Click" Content="{local:Loc weld.fit_view}" Padding="8,4" Background="#E2E8F0" BorderThickness="0" Cursor="Hand" />
+                    </WrapPanel>
+                </Border>
+
+                <!-- 2D Canvas -->
+                <Grid x:Name="CanvasContainer" Background="#F8FAFC" ClipToBounds="True"
+                      MouseWheel="Canvas_MouseWheel" MouseDown="Canvas_MouseDown" MouseMove="Canvas_MouseMove" MouseUp="Canvas_MouseUp" Cursor="Hand">
+                    <Canvas x:Name="SimCanvas" ClipToBounds="True" />
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <!-- RIGHT: PART PROFILE EDITOR + COLLISION LOG -->
+        <Border Grid.Column="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="210" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Text="{local:Loc ui.x750}" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,6" />
+
+                <StackPanel Grid.Row="1" Margin="0,0,0,6">
+                    <DockPanel Margin="0,0,0,5">
+                        <TextBlock Text="{local:Loc ui.x678}" VerticalAlignment="Center" FontSize="11.5" Margin="0,0,6,0" />
+                        <ComboBox x:Name="PresetProfileCombo" SelectionChanged="PresetProfile_Changed">
+                            <ComboBoxItem Content="{local:Loc ui.x554}" IsSelected="True" />
+                            <ComboBoxItem Content="{local:Loc ui.x292}" />
+                            <ComboBoxItem Content="{local:Loc ui.x198}" />
+                            <ComboBoxItem Content="{local:Loc ui.x302}" />
+                            <ComboBoxItem Content="{local:Loc ui.x572}" />
+                        </ComboBox>
+                    </DockPanel>
+                    <WrapPanel>
+                        <Button Click="AddSegment_Click" Content="{local:Loc ui.x006}" Padding="7,3" Margin="0,0,4,4" FontSize="11" Background="#0F172A" Foreground="White" BorderThickness="0" />
+                        <Button Click="RemoveSegment_Click" Content="{local:Loc swmacro.lib.delete}" Padding="7,3" Margin="0,0,4,4" FontSize="11" />
+                        <Button Click="ImportPartDxf_Click" Content="{local:Loc ui.x760}" Padding="7,3" Margin="0,0,4,4" FontSize="11" Background="#EFF6FF" BorderBrush="#93C5FD" />
+                        <Button Click="ExportPartDxf_Click" Content="{local:Loc ui.x707}" Padding="7,3" Margin="0,0,0,4" FontSize="11" Background="#F0FDF4" BorderBrush="#86EFAC" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <DataGrid x:Name="SegmentsGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="#CBD5E1" BorderThickness="1"
+                          CellEditEnding="SegmentsGrid_CellEditEnding">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="#" Width="30" Binding="{Binding Index}" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{local:Loc ui.x541}" Width="*" Binding="{Binding LengthMm, UpdateSourceTrigger=PropertyChanged}" />
+                        <DataGridTextColumn Header="{local:Loc ui.x418}" Width="68" Binding="{Binding BendAngleDeg, UpdateSourceTrigger=PropertyChanged}" />
+                        <DataGridTextColumn Header="{local:Loc ui.x408}" Width="54" Binding="{Binding BendOrder, UpdateSourceTrigger=PropertyChanged}" />
+                        <DataGridCheckBoxColumn Header="Flip" Width="42" Binding="{Binding FlipPart, UpdateSourceTrigger=PropertyChanged}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Grid.Row="3" Text="{local:Loc ui.x722}" FontWeight="Bold" Foreground="#334155" Margin="0,8,0,4" />
+                <TextBox x:Name="ReportBox" Grid.Row="4" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                         FontFamily="Consolas" FontSize="11" Background="#F8FAFC" BorderBrush="#CBD5E1" Padding="8"
+                         VerticalScrollBarVisibility="Auto" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

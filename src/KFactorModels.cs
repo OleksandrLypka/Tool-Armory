@@ -4,68 +4,75 @@ using System.Text;
 
 namespace ToolArmory
 {
-    /// <summary>Тип матеріалу листового прокату для згинання.</summary>
+    /// <summary>Sheet metal material type for bending.</summary>
     public enum SheetMaterialType
     {
-        MildSteel,      // Холоднокатана сталь 08кп / Ст3 / DC01 (σ_в ~ 400 МПа)
-        Galvanized,     // Оцинкована сталь DX51D (σ_в ~ 350 МПа)
-        StainlessSteel, // Нержавіюча сталь AISI 304 / 430 (σ_в ~ 600 МПа)
-        Aluminum,       // Алюміній АМг2 / АМг3 / Д16 (σ_в ~ 200 МПа)
-        CopperBrass,    // Мідь / Латунь Л63 (σ_в ~ 300 МПа)
-        Custom          // Власний матеріал
+        MildSteel,      // Cold-rolled steel 08kp / St3 / DC01 (sigma_u ~ 400 MPa)
+        Galvanized,     // Galvanized steel DX51D (sigma_u ~ 350 MPa)
+        StainlessSteel, // Stainless steel AISI 304 / 430 (sigma_u ~ 600 MPa)
+        Aluminum,       // Aluminum AMg2 / AMg3 / D16 (sigma_u ~ 200 MPa)
+        CopperBrass,    // Copper / Brass L63 (sigma_u ~ 300 MPa)
+        Custom          // Custom material
     }
 
-    /// <summary>Заводська матриця ЧПУ листогиба (М.686.85, М.690.85, М.598.80).</summary>
+    /// <summary>CNC press brake die (editable, persisted in tooling.json).</summary>
     public class FactoryDieInfo
     {
+        public string Id { get; set; } = Guid.NewGuid().ToString("N");
         public double V { get; set; }
         public double Ri { get; set; }
         public double Bmin { get; set; }
         public string ModelName { get; set; } = "";
+        public double DieAngleDeg { get; set; } = 85.0;
+        public double DieHeightMm { get; set; } = 60.0;
+        public double DieWidthMm { get; set; } = 60.0;
+        public double MaxTonnagePerMeter { get; set; } = 100.0;
+        public List<ToolPoint2D> CustomProfile { get; set; } = new();
         public Dictionary<double, double> TonnageByThickness { get; set; } = new();
 
+        [System.Text.Json.Serialization.JsonIgnore]
         public string DisplayName => string.IsNullOrWhiteSpace(ModelName)
-            ? $"V = {V:0} мм (Rі = {Ri:0.#} мм, B_min = {Bmin:0} мм)"
-            : $"V = {V:0} мм (Rі = {Ri:0.#} мм, B_min = {Bmin:0} мм) — {ModelName}";
+            ? Loc.T("cs.x0202", $"{V:0.#}", $"{Ri:0.#}", $"{Bmin:0.#}")
+            : Loc.T("cs.x0203", $"{V:0.#}", $"{Ri:0.#}", $"{Bmin:0.#}", ModelName);
     }
 
-    /// <summary>Вхідні параметри та результати розрахунку K-фактора та згинання.</summary>
+    /// <summary>Input parameters and results for K-factor and bending calculations.</summary>
     public class KFactorCalculation
     {
         // 1. Sheet & Tooling parameters
         public SheetMaterialType Material { get; set; } = SheetMaterialType.MildSteel;
-        public string CustomMaterialName { get; set; } = "Холоднокатана сталь 08кп";
-        public double TensileStrengthMpa { get; set; } = 400.0; // Границя міцності σ_в (МПа)
-        public double SheetThicknessT { get; set; } = 0.8;      // Товщина листа T (мм)
-        public double InsideRadiusR { get; set; } = 1.7;        // Внутрішній радіус згину R (мм) (для V=10: Ri=1.7)
-        public double PunchRadiusRp { get; set; } = 0.8;        // Радіус пуансона R0.8 (мм)
-        public double BendAngleDeg { get; set; } = 90.0;        // Кут згину деталі α (град)
+        public string CustomMaterialName { get; set; } = Loc.T("cs.x1086");
+        public double TensileStrengthMpa { get; set; } = 400.0; // Ultimate tensile strength sigma_u (MPa)
+        public double SheetThicknessT { get; set; } = 0.8;      // Sheet thickness T (mm)
+        public double InsideRadiusR { get; set; } = 1.7;        // Inner bend radius R (mm) (for V=10: Ri=1.7)
+        public double PunchRadiusRp { get; set; } = 0.8;        // Punch tip radius R0.8 (mm)
+        public double BendAngleDeg { get; set; } = 90.0;        // Part bend angle alpha (deg)
 
         // 2. K-Factor
-        public double KFactor { get; set; } = 0.38;             // K-фактор (нейтральна лінія t / T)
+        public double KFactor { get; set; } = 0.38;             // K-factor (neutral axis ratio t / T)
 
-        // 3. Matrix & Press tooling (заводська матриця або кастом)
-        public double DieV { get; set; } = 10.0;                // Ширина струмка матриці V (мм)
-        public double MinFlangeBmin { get; set; } = 7.0;        // Мінімальна полиця B_min (мм)
-        public bool IsCustomTooling { get; set; } = false;      // Ручний ввід параметрів матриці
+        // 3. Die & Press tooling (factory die or custom)
+        public double DieV { get; set; } = 10.0;                // Die V-opening width V (mm)
+        public double MinFlangeBmin { get; set; } = 7.0;        // Minimum flange B_min (mm)
+        public bool IsCustomTooling { get; set; } = false;      // Manual die parameter input
 
         // 4. Flange dimensions (for blank calculation)
-        public double Flange1 { get; set; } = 50.0;             // Зовнішня полиця 1 (мм)
-        public double Flange2 { get; set; } = 50.0;             // Зовнішня полиця 2 (мм)
+        public double Flange1 { get; set; } = 50.0;             // Outer flange 1 (mm)
+        public double Flange2 { get; set; } = 50.0;             // Outer flange 2 (mm)
 
         // 5. Test bend parameters (for reverse calculation)
-        public double TestFlatLength { get; set; } = 100.0;     // Початкова довжина розгортки зразка (мм)
-        public double MeasuredLeg1 { get; set; } = 50.0;        // Виміряна зовнішня полка 1 (мм)
-        public double MeasuredLeg2 { get; set; } = 51.6;        // Виміряна зовнішня полка 2 (мм)
+        public double TestFlatLength { get; set; } = 100.0;     // Initial blank length of test strip (mm)
+        public double MeasuredLeg1 { get; set; } = 50.0;        // Measured outer flange 1 (mm)
+        public double MeasuredLeg2 { get; set; } = 51.6;        // Measured outer flange 2 (mm)
 
         // 6. Calculated Bending Mechanics
-        public double NeutralAxisDistanceMm => Math.Round(KFactor * SheetThicknessT, 3); // Відстань до нейтрального шару t = K * T
+        public double NeutralAxisDistanceMm => Math.Round(KFactor * SheetThicknessT, 3); // Distance to neutral axis t = K * T
         public double RadiusToThicknessRatio => SheetThicknessT > 0 ? Math.Round(InsideRadiusR / SheetThicknessT, 2) : 0;
 
-        // Кут згину в радіанах (кут деформації) θ = (180 - α) * π / 180
+        // Bend angle in radians (deformation angle) theta = (180 - alpha) * pi / 180
         public double BendingAngleRad => (180.0 - BendAngleDeg) * (Math.PI / 180.0);
 
-        /// <summary>Bend Allowance (BA) — довжина нейтральної лінії в зоні згину (мм).</summary>
+        /// <summary>Bend Allowance (BA) - neutral axis arc length in bend zone (mm).</summary>
         public double BendAllowanceMm
         {
             get
@@ -75,7 +82,7 @@ namespace ToolArmory
             }
         }
 
-        /// <summary>Outside Setback (OSSB) — відступ вершини згину (мм).</summary>
+        /// <summary>Outside Setback (OSSB) - distance from bend apex to tangent point (mm).</summary>
         public double OutsideSetbackMm
         {
             get
@@ -87,7 +94,7 @@ namespace ToolArmory
             }
         }
 
-        /// <summary>Bend Deduction (BD) — величина зменшення розгортки при згинанні (мм).</summary>
+        /// <summary>Bend Deduction (BD) - flat pattern deduction for the bend (mm).</summary>
         public double BendDeductionMm
         {
             get
@@ -96,7 +103,7 @@ namespace ToolArmory
             }
         }
 
-        /// <summary>Розрахункова довжина розгортки L_blank = Flange1 + Flange2 - BD.</summary>
+        /// <summary>Calculated flat blank length L_blank = Flange1 + Flange2 - BD.</summary>
         public double BlankLengthMm => Math.Round(Flange1 + Flange2 - BendDeductionMm, 2);
 
         // Tooling property aliases
@@ -104,106 +111,84 @@ namespace ToolArmory
         public double NaturalInsideRadiusR => InsideRadiusR;
         public double MinimumFlangeMm => MinFlangeBmin;
 
-        /// <summary>Орієнтовне зусилля згинання листогиба P (тонн на 1 погонний метр лінії згину).</summary>
+        /// <summary>Estimated press brake bending force P (metric tons per meter of bend line).</summary>
         public double BendingTonnagePerMeter
         {
             get
             {
-                // Спершу перевіряємо точну заводську таблицю замовника:
+                // Check workshop factory tonnage table first:
                 double factoryTonnage = GetFactoryTonnage(DieV, SheetThicknessT);
                 if (factoryTonnage > 0) return factoryTonnage;
 
-                // Інакше розраховуємо за формулою: F = (1.42 * σ_в * T^2) / V [кН/м] / 9.81
+                // Otherwise calculate via formula: F = (1.42 * sigma_u * T^2) / V [kN/m] / 9.81
                 if (DieV <= 0) return 0;
                 double fKn = (1.42 * TensileStrengthMpa * SheetThicknessT * SheetThicknessT) / DieV;
                 return Math.Round(fKn / 9.81, 1);
             }
         }
 
-        #region Factory Tooling Database (Заводські матриці замовника)
+        #region Factory Tooling Database (Persistent editable die catalog in ToolingStore)
 
-        /// <summary>Офіційна заводська таблиця матриць замовника (М.686.85, М.690.85, М.598.80, пуансон R0.8).</summary>
-        public static readonly List<FactoryDieInfo> FactoryDies = new()
-        {
-            new FactoryDieInfo
-            {
-                V = 10, Ri = 1.7, Bmin = 7, ModelName = "М.686.85",
-                TonnageByThickness = new() { [1.0] = 7, [1.2] = 9, [1.5] = 14, [1.8] = 20 }
-            },
-            new FactoryDieInfo
-            {
-                V = 16, Ri = 2.7, Bmin = 11, ModelName = "",
-                TonnageByThickness = new() { [1.2] = 6, [1.5] = 9, [1.8] = 13, [2.0] = 16, [2.5] = 25 }
-            },
-            new FactoryDieInfo
-            {
-                V = 22, Ri = 3.3, Bmin = 14, ModelName = "",
-                TonnageByThickness = new() { [1.5] = 7, [1.8] = 10, [2.0] = 13, [2.5] = 20, [3.0] = 29, [3.5] = 39 }
-            },
-            new FactoryDieInfo
-            {
-                V = 25, Ri = 4.2, Bmin = 18, ModelName = "М.690.85",
-                TonnageByThickness = new() { [1.8] = 8, [2.0] = 10, [2.5] = 16, [3.0] = 23, [3.5] = 31 }
-            },
-            new FactoryDieInfo
-            {
-                V = 35, Ri = 5.7, Bmin = 25, ModelName = "",
-                TonnageByThickness = new() { [2.5] = 11, [3.0] = 16, [3.5] = 22, [4.0] = 29, [4.5] = 37, [5.0] = 45, [6.0] = 65 }
-            },
-            new FactoryDieInfo
-            {
-                V = 50, Ri = 8.4, Bmin = 36, ModelName = "",
-                TonnageByThickness = new() { [4.0] = 20, [4.5] = 26, [5.0] = 32, [6.0] = 46, [7.0] = 62, [8.0] = 81 }
-            },
-            new FactoryDieInfo
-            {
-                V = 80, Ri = 13.0, Bmin = 57, ModelName = "М.598.80",
-                TonnageByThickness = new() { [6.0] = 29, [7.0] = 39, [8.0] = 50, [9.0] = 64, [10.0] = 79, [12.0] = 113 }
-            }
-        };
+        /// <summary>Active user die library (%AppData%\ToolArmory\tooling.json).</summary>
+        public static List<FactoryDieInfo> FactoryDies => ToolingStore.Load().Dies;
 
-        /// <summary>Пошук точного зусилля за заводською таблицею або екстраполяція.</summary>
+        /// <summary>Lookup exact bending tonnage from factory die table or extrapolate.</summary>
         public static double GetFactoryTonnage(double v, double s)
         {
-            var die = FactoryDies.Find(d => Math.Abs(d.V - v) < 0.5);
+            var dies = FactoryDies;
+            var die = dies.Find(d => Math.Abs(d.V - v) < 0.5);
             if (die == null) return 0;
 
-            // Точне попадання
+            // Exact match
             foreach (var kvp in die.TonnageByThickness)
             {
                 if (Math.Abs(kvp.Key - s) < 0.05)
                     return kvp.Value;
             }
 
-            // Для листа 0.8 мм на матриці V=10 (двері шаф):
+            // For 0.8 mm sheet on V=10 die (cabinet doors):
             if (Math.Abs(v - 10) < 0.5 && s < 1.0 && s >= 0.5)
             {
-                return Math.Round(7.0 * (s * s) / 1.0, 1); // ~4.5 т/м для 0.8 мм
+                return Math.Round(7.0 * (s * s) / 1.0, 1); // ~4.5 t/m for 0.8 mm sheet
             }
 
             return 0;
         }
 
-        /// <summary>Підбір найбільш підходящої заводської матриці для товщини листа S.</summary>
+        /// <summary>Select the most suitable die from the active library for sheet thickness S.</summary>
         public static FactoryDieInfo GetBestFactoryDie(double s)
         {
-            // Шукаємо першу матрицю, де є товщина s, або де V в межах 6-10×s
-            foreach (var die in FactoryDies)
+            var dies = FactoryDies;
+            if (dies == null || dies.Count == 0)
             {
-                if (die.TonnageByThickness.ContainsKey(s)) return die;
+                double vRec = Math.Max(6, Math.Round(s * 8.0));
+                return new FactoryDieInfo { V = vRec, Ri = Math.Round(vRec * 0.16, 1), Bmin = Math.Round(vRec * 0.7, 1) };
             }
-            if (s <= 1.2) return FactoryDies[0]; // V=10
-            if (s <= 1.8) return FactoryDies[1]; // V=16
-            if (s <= 2.2) return FactoryDies[2]; // V=22
-            if (s <= 2.8) return FactoryDies[3]; // V=25
-            if (s <= 4.0) return FactoryDies[4]; // V=35
-            if (s <= 6.0) return FactoryDies[5]; // V=50
-            return FactoryDies[6]; // V=80
+
+            foreach (var die in dies)
+            {
+                if (die.TonnageByThickness != null && die.TonnageByThickness.ContainsKey(s))
+                    return die;
+            }
+
+            double targetV = s * 8.0;
+            FactoryDieInfo best = dies[0];
+            double bestDiff = Math.Abs(best.V - targetV);
+            foreach (var d in dies)
+            {
+                double diff = Math.Abs(d.V - targetV);
+                if (diff < bestDiff)
+                {
+                    bestDiff = diff;
+                    best = d;
+                }
+            }
+            return best;
         }
 
         #endregion
 
-        /// <summary>Рекомендований K-фактор за стандартом DIN 6935 для поточного матеріалу та R/T.</summary>
+        /// <summary>Recommended DIN 6935 K-factor for the current material and R/T ratio.</summary>
         public static double GetRecommendedKFactor(SheetMaterialType mat, double t, double r)
         {
             if (t <= 0) return 0.38;
@@ -245,7 +230,7 @@ namespace ToolArmory
             };
         }
 
-        /// <summary>Зворотний розрахунок K-фактора за виміряним зразком після тестового згину.</summary>
+        /// <summary>Reverse K-factor calculation from a measured test bend strip.</summary>
         public static (double kFactor, double bd, double ba) ReverseCalculateFromTest(
             double flatLength, double leg1, double leg2, double t, double r, double angleDeg = 90.0)
         {
@@ -264,21 +249,21 @@ namespace ToolArmory
             // BA = theta * (R + K * T) => K = (BA / theta - R) / T
             double k = ((ba / theta) - r) / t;
 
-            // Затискаємо в фізичні межі [0.10 ... 0.60]
+            // Clamp to physical bounds [0.10 ... 0.60]
             k = Math.Clamp(Math.Round(k, 4), 0.10, 0.60);
 
             return (k, Math.Round(bd, 3), Math.Round(ba, 3));
         }
 
-        /// <summary>Формує точний вигляд заводської таблиці матриць замовника з перетином V × S.</summary>
+        /// <summary>Formats the workshop factory die matrix table (V x S grid).</summary>
         public static string GenerateFactoryChartTableText()
         {
             var sb = new StringBuilder();
             sb.AppendLine("══════════════════════════════════════════════════════════════════════════════════════════════════");
-            sb.AppendLine(" ЗАВОДСЬКА ТАБЛИЦЯ ЗГИНАННЯ (МАТРИЦІ М.686.85, М.690.85, М.598.80 | ПУАНСОН R0.8)");
+            sb.AppendLine(Loc.T("cs.x0031"));
             sb.AppendLine("══════════════════════════════════════════════════════════════════════════════════════════════════");
-            sb.AppendLine("  V   |  Ri  | B_min|  Зусилля згинання P (т/м) залежно від товщини листа S (мм)         | Примітка  ");
-            sb.AppendLine(" (мм) | (мм) | (мм) | 1.0 | 1.2 | 1.5 | 1.8 | 2.0 | 2.5 | 3.0 | 3.5 | 4.0 | 5.0 | 6.0 |           ");
+            sb.AppendLine(Loc.T("cs.x0014"));
+            sb.AppendLine(Loc.T("cs.x0026"));
             sb.AppendLine("──────+──────+──────+─────+─────+─────+─────+─────+─────+─────+─────+─────+─────+─────+───────────");
 
             foreach (var d in FactoryDies)
@@ -294,16 +279,16 @@ namespace ToolArmory
                 string s40 = d.TonnageByThickness.TryGetValue(4.0, out var t40) ? $"{t40,3:0}" : " - ";
                 string s50 = d.TonnageByThickness.TryGetValue(5.0, out var t50) ? $"{t50,3:0}" : " - ";
                 string s60 = d.TonnageByThickness.TryGetValue(6.0, out var t60) ? $"{t60,3:0}" : " - ";
-                string note = string.IsNullOrWhiteSpace(d.ModelName) ? "" : $"матриця {d.ModelName}";
+                string note = string.IsNullOrWhiteSpace(d.ModelName) ? "" : Loc.T("cs.x1168", d.ModelName);
 
                 sb.AppendLine($" {d.V,4:0} | {d.Ri,4:0.#} | {d.Bmin,4:0} | {s10} | {s12} | {s15} | {s18} | {s20} | {s25} | {s30} | {s35} | {s40} | {s50} | {s60} | {note}");
             }
             sb.AppendLine("══════════════════════════════════════════════════════════════════════════════════════════════════");
-            sb.AppendLine("Позначення на кресленні:");
-            sb.AppendLine("• V — розкриття ручая матриці (мм)");
-            sb.AppendLine("• Ri — внутрішній радіус деталі після згинання (мм)");
-            sb.AppendLine("• B_min — мінімальна ширина полиці, що не падає в матрицю (мм)");
-            sb.AppendLine("• R0.8 — робочий радіус верхнього пуансона (мм)");
+            sb.AppendLine(Loc.T("cs.x0795"));
+            sb.AppendLine(Loc.T("cs.x1179"));
+            sb.AppendLine(Loc.T("cs.x1178"));
+            sb.AppendLine(Loc.T("cs.x1173"));
+            sb.AppendLine(Loc.T("cs.x1177"));
             sb.AppendLine("══════════════════════════════════════════════════════════════════════════════════════════════════");
             return sb.ToString();
         }
@@ -315,12 +300,12 @@ namespace ToolArmory
 
         public static string GetMaterialName(SheetMaterialType mat) => mat switch
         {
-            SheetMaterialType.MildSteel => "Холоднокатана сталь 08кп / Ст3 (DC01)",
-            SheetMaterialType.Galvanized => "Оцинкована листова сталь (DX51D)",
-            SheetMaterialType.StainlessSteel => "Нержавіюча сталь (AISI 304 / 430)",
-            SheetMaterialType.Aluminum => "Алюміній (АМг2 / АМг3 / Д16)",
-            SheetMaterialType.CopperBrass => "Мідь / Латунь (Л63 / М1)",
-            _ => "Власний матеріал"
+            SheetMaterialType.MildSteel => Loc.T("cs.x1087"),
+            SheetMaterialType.Galvanized => Loc.T("cs.x0765"),
+            SheetMaterialType.StainlessSteel => Loc.T("cs.x0721"),
+            SheetMaterialType.Aluminum => Loc.T("cs.x0328"),
+            SheetMaterialType.CopperBrass => Loc.T("cs.x0672"),
+            _ => Loc.T("cs.x0406")
         };
 
         public static double GetTensileStrength(SheetMaterialType mat) => mat switch

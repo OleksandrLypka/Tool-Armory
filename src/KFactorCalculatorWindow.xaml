@@ -1,7 +1,8 @@
 <Window x:Class="ToolArmory.KFactorCalculatorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Калькулятор K-фактора та згинання листового металу (Заводська матриця / Кастом)"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc win.kfactor.title}"
         Height="860" Width="1280" MinWidth="1040" MinHeight="700"
         WindowStartupLocation="CenterOwner" Background="#F8FAFC">
     <Grid Margin="12">
@@ -18,73 +19,82 @@
         <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,10,0">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <TextBlock Text="📏 Розрахунок K-фактора згинання" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+                    <TextBlock Text="{local:Loc ui.x742}" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
 
                     <!-- Quick Apply to Cabinet button (visible when launched from cabinet) -->
                     <Border x:Name="ApplyToCabinetBorder" Background="#EFF6FF" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,10" Visibility="Collapsed">
                         <StackPanel>
-                            <TextBlock Text="🔗 Зв'язок з поточною шафою" FontWeight="Bold" Foreground="#1E40AF" Margin="0,0,0,4" />
-                            <TextBlock Text="Натисніть для передачі розрахованого K-фактора у параметри шафи:" FontSize="11" Foreground="#3B82F6" Margin="0,0,0,6" />
-                            <Button x:Name="ApplyToCabinetBtn" Click="ApplyToCabinet_Click" Content="✅ Застосувати K-фактор до шафи"
+                            <TextBlock Text="{local:Loc ui.x769}" FontWeight="Bold" Foreground="#1E40AF" Margin="0,0,0,4" />
+                            <TextBlock Text="{local:Loc ui.x488}" FontSize="11" Foreground="#3B82F6" Margin="0,0,0,6" />
+                            <Button x:Name="ApplyToCabinetBtn" Click="ApplyToCabinet_Click" Content="{local:Loc ui.x023}"
                                     Background="#2563EB" Foreground="White" FontWeight="Bold" Padding="8,5" Cursor="Hand" />
                         </StackPanel>
                     </Border>
 
-                    <!-- Tooling Preset: Factory Matrix vs Custom -->
+                    <!-- Tooling Preset: Persistent Editable Die Library (ToolingStore) -->
                     <Border Background="#F0FDF4" BorderBrush="#86EFAC" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,10">
                         <StackPanel>
-                            <TextBlock Text="🏭 Заводська матриця або кастом:" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,4" />
-                            <TextBlock Text="Оберіть готову матрицю з цеху або налаштуйте будь-який розмір вручну:" FontSize="11" Foreground="#475569" Margin="0,0,0,6" />
+                            <TextBlock Text="{local:Loc ui.x703}" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,4" />
+                            <TextBlock Text="{local:Loc ui.x460}" FontSize="11" Foreground="#475569" TextWrapping="Wrap" Margin="0,0,0,6" />
 
-                            <ComboBox x:Name="FactoryDieCombo" SelectionChanged="FactoryDie_SelectionChanged" Margin="0,0,0,6">
-                                <ComboBoxItem Content="V = 10 мм (Rі = 1.7, B_min = 7 мм) — М.686.85" IsSelected="True" />
-                                <ComboBoxItem Content="V = 16 мм (Rі = 2.7, B_min = 11 мм)" />
-                                <ComboBoxItem Content="V = 22 мм (Rі = 3.3, B_min = 14 мм)" />
-                                <ComboBoxItem Content="V = 25 мм (Rі = 4.2, B_min = 18 мм) — М.690.85" />
-                                <ComboBoxItem Content="V = 35 мм (Rі = 5.7, B_min = 25 мм)" />
-                                <ComboBoxItem Content="V = 50 мм (Rі = 8.4, B_min = 36 мм)" />
-                                <ComboBoxItem Content="V = 80 мм (Rі = 13.0, B_min = 57 мм) — М.598.80" />
-                                <ComboBoxItem Content="⚙️ Власна матриця / Кастомні параметри…" />
-                            </ComboBox>
+                            <ComboBox x:Name="FactoryDieCombo" DisplayMemberPath="DisplayName" SelectionChanged="FactoryDie_SelectionChanged" Margin="0,0,0,6" />
+
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="120" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ui.x468}" VerticalAlignment="Center" FontSize="11" />
+                                <TextBox x:Name="DieModelNameBox" Grid.Column="1" Text="М.686.85" Padding="4,2" />
+                            </Grid>
 
                             <Grid Margin="0,0,0,4">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="80" /></Grid.ColumnDefinitions>
-                                <TextBlock Text="Ширина ручая (V), мм:" VerticalAlignment="Center" FontSize="11" />
+                                <TextBlock Text="{local:Loc ui.x685}" VerticalAlignment="Center" FontSize="11" />
                                 <TextBox x:Name="DieVBox" Grid.Column="1" Text="10" TextChanged="InputChanged" Padding="4,2" HorizontalContentAlignment="Center" FontWeight="SemiBold" />
                             </Grid>
 
                             <Grid Margin="0,0,0,4">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="80" /></Grid.ColumnDefinitions>
-                                <TextBlock Text="Мін. полка (B_min), мм:" VerticalAlignment="Center" FontSize="11" />
+                                <TextBlock Text="{local:Loc ui.x455}" VerticalAlignment="Center" FontSize="11" />
                                 <TextBox x:Name="MinFlangeBox" Grid.Column="1" Text="7" TextChanged="InputChanged" Padding="4,2" HorizontalContentAlignment="Center" />
                             </Grid>
 
-                            <Grid>
+                            <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="80" /></Grid.ColumnDefinitions>
-                                <TextBlock Text="Радіус пуансона (R_p), мм:" VerticalAlignment="Center" FontSize="11" />
+                                <TextBlock Text="{local:Loc ui.x579}" VerticalAlignment="Center" FontSize="11" />
                                 <TextBox x:Name="PunchRadiusBox" Grid.Column="1" Text="0.8" TextChanged="InputChanged" Padding="4,2" HorizontalContentAlignment="Center" />
                             </Grid>
+
+                            <WrapPanel>
+                                <Button Click="AddDieToLibrary_Click" Content="{local:Loc ui.x003}" Padding="7,3" Margin="0,0,4,4" FontSize="11"
+                                        Background="#16A34A" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"
+                                        ToolTip="{local:Loc ui.x329}" />
+                                <Button Click="UpdateSelectedDie_Click" Content="{local:Loc swmacro.props.preset.save}" Padding="7,3" Margin="0,0,4,4" FontSize="11"
+                                        Background="White" BorderBrush="#86EFAC" Foreground="#166534" FontWeight="SemiBold" Cursor="Hand"
+                                        ToolTip="{local:Loc ui.x504}" />
+                                <Button Click="DeleteSelectedDie_Click" Content="{local:Loc swmacro.lib.delete}" Padding="7,3" Margin="0,0,4,4" FontSize="11"
+                                        Background="#FEF2F2" BorderBrush="#FCA5A5" Foreground="#991B1B" Cursor="Hand"
+                                        ToolTip="{local:Loc ui.x227}" />
+                                <Button Click="ResetDiesToDefault_Click" Content="{local:Loc ui.x020}" Padding="7,3" Margin="0,0,0,4" FontSize="11"
+                                        Background="White" BorderBrush="#CBD5E1" Foreground="#475569" Cursor="Hand"
+                                        ToolTip="{local:Loc ui.x251}" />
+                            </WrapPanel>
                         </StackPanel>
                     </Border>
 
                     <!-- Calculation Mode Tabs -->
                     <TabControl x:Name="ModeTabControl" SelectionChanged="ModeTabControl_SelectionChanged" Margin="0,0,0,10">
                         <!-- TAB 1: Standard / Custom Parameters -->
-                        <TabItem Header="📐 Параметри згинання">
+                        <TabItem Header="{local:Loc ui.x749}">
                             <StackPanel Margin="0,8,0,0">
                                 <!-- Material selection -->
-                                <TextBlock Text="Матеріал листового металу:" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
-                                <ComboBox x:Name="MaterialCombo" SelectionChanged="Material_SelectionChanged" Margin="0,0,0,8">
-                                    <ComboBoxItem Content="Холоднокатана сталь 08кп / Ст3 (DC01)" IsSelected="True" />
-                                    <ComboBoxItem Content="Оцинкована листова сталь (DX51D)" />
-                                    <ComboBoxItem Content="Нержавіюча сталь (AISI 304 / 430)" />
-                                    <ComboBoxItem Content="Алюміній (АМг2 / АМг3 / Д16)" />
-                                    <ComboBoxItem Content="Мідь / Латунь (Л63)" />
-                                    <ComboBoxItem Content="Власний матеріал…" />
-                                </ComboBox>
+                                <TextBlock Text="{local:Loc ui.x442}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Content="✎" Width="28" Margin="4,0,0,0" Padding="0"
+                                            Click="EditMaterialCatalog_Click" ToolTip="{local:Loc cat.btn.edit_tip}" />
+                                    <ComboBox x:Name="MaterialCombo" DisplayMemberPath="Name" SelectionChanged="Material_SelectionChanged" />
+                                </DockPanel>
 
                                 <!-- Sheet thickness T -->
-                                <TextBlock Text="Товщина листа (S або T), мм:" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
+                                <TextBlock Text="{local:Loc ui.x650}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
                                 <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="80" /></Grid.ColumnDefinitions>
                                     <StackPanel Orientation="Horizontal">
@@ -100,39 +110,39 @@
                                 <!-- Inside Bend Radius R -->
                                 <Grid Margin="0,4,0,4">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="80" /></Grid.ColumnDefinitions>
-                                    <TextBlock Text="Внутрішній радіус згину (Rі), мм:" VerticalAlignment="Center" />
+                                    <TextBlock Text="{local:Loc ui.x276}" VerticalAlignment="Center" />
                                     <TextBox x:Name="RadiusRBox" Grid.Column="1" Text="1.7" TextChanged="InputChanged" Padding="4,2" HorizontalContentAlignment="Center" FontWeight="SemiBold" />
                                 </Grid>
 
                                 <!-- Bend Angle Alpha -->
                                 <Grid Margin="0,4,0,4">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="80" /></Grid.ColumnDefinitions>
-                                    <TextBlock Text="Кут згину деталі (α), градуси:" VerticalAlignment="Center" />
+                                    <TextBlock Text="{local:Loc ui.x419}" VerticalAlignment="Center" />
                                     <TextBox x:Name="BendAngleBox" Grid.Column="1" Text="90" TextChanged="InputChanged" Padding="4,2" HorizontalContentAlignment="Center" />
                                 </Grid>
 
                                 <!-- K-Factor input (100% customisable) -->
                                 <Grid Margin="0,4,0,6">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="80" /></Grid.ColumnDefinitions>
-                                    <TextBlock Text="K-фактор (нейтральна лінія t/T):" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#0284C7" />
+                                    <TextBlock Text="{local:Loc ui.x174}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#0284C7" />
                                     <TextBox x:Name="KFactorBox" Grid.Column="1" Text="0.38" TextChanged="InputChanged" Padding="4,2" FontWeight="Bold" Foreground="#0284C7" HorizontalContentAlignment="Center" />
                                 </Grid>
-                                <Button x:Name="AutoKFactorBtn" Click="AutoKFactor_Click" Content="⚡ Рекомендувати K-фактор за DIN 6935"
+                                <Button x:Name="AutoKFactorBtn" Click="AutoKFactor_Click" Content="{local:Loc ui.x034}"
                                         Background="#F1F5F9" Foreground="#334155" BorderBrush="#CBD5E1" BorderThickness="1"
                                         FontSize="11" Padding="4,3" Cursor="Hand" Margin="0,0,0,8" />
 
                                 <!-- Flanges for blank test -->
                                 <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4" Padding="6" Margin="0,4,0,0">
                                     <StackPanel>
-                                        <TextBlock Text="Зовнішні полиці деталі (для розрахунку розгортки):" FontSize="11" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,4" />
+                                        <TextBlock Text="{local:Loc ui.x370}" FontSize="11" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,4" />
                                         <Grid Margin="0,0,0,3">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="70" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Полиця 1 (A), мм:" VerticalAlignment="Center" FontSize="11" />
+                                            <TextBlock Text="{local:Loc ui.x539}" VerticalAlignment="Center" FontSize="11" />
                                             <TextBox x:Name="Flange1Box" Grid.Column="1" Text="50" TextChanged="InputChanged" Padding="2" HorizontalContentAlignment="Center" />
                                         </Grid>
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="70" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Полиця 2 (B), мм:" VerticalAlignment="Center" FontSize="11" />
+                                            <TextBlock Text="{local:Loc ui.x540}" VerticalAlignment="Center" FontSize="11" />
                                             <TextBox x:Name="Flange2Box" Grid.Column="1" Text="50" TextChanged="InputChanged" Padding="2" HorizontalContentAlignment="Center" />
                                         </Grid>
                                     </StackPanel>
@@ -140,13 +150,13 @@
                             </StackPanel>
                         </TabItem>
 
-                        <!-- TAB 2: Factory Table Viewer (М.686 / М.690 / М.598) -->
-                        <TabItem Header="🏭 Заводська таблиця">
+                        <!-- TAB 2: Factory Die Table Viewer (M.686 / M.690 / M.598) -->
+                        <TabItem Header="{local:Loc ui.x705}">
                             <StackPanel Margin="0,8,0,0">
-                                <TextBlock Text="Таблиця цехових матриць (V × S):" FontWeight="Bold" Foreground="#15803D" Margin="0,0,0,4" />
-                                <TextBlock Text="Оберіть рядок або значення товщини для швидкого завантаження в калькулятор:" FontSize="11" Foreground="#475569" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                <TextBlock Text="{local:Loc ui.x635}" FontWeight="Bold" Foreground="#15803D" Margin="0,0,0,4" />
+                                <TextBlock Text="{local:Loc ui.x496}" FontSize="11" Foreground="#475569" TextWrapping="Wrap" Margin="0,0,0,6" />
 
-                                <Button x:Name="ApplyDieFromTableBtn" Click="ApplyDieFromTable_Click" Content="📥 Застосувати обрану заводську матрицю"
+                                <Button x:Name="ApplyDieFromTableBtn" Click="ApplyDieFromTable_Click" Content="{local:Loc ui.x759}"
                                         Background="#E0E7FF" Foreground="#3730A3" BorderBrush="#A5B4FC" BorderThickness="1"
                                         FontWeight="SemiBold" FontSize="11" Padding="6,4" Cursor="Hand" Margin="0,0,0,6" />
 
@@ -159,39 +169,39 @@
                         </TabItem>
 
                         <!-- TAB 3: Reverse Calculation from Test Bend -->
-                        <TabItem Header="🔬 За виміряним зразком">
+                        <TabItem Header="{local:Loc ui.x774}">
                             <StackPanel Margin="0,8,0,0">
-                                <TextBlock Text="Емпіричний розрахунок за зразком:" FontWeight="Bold" Foreground="#15803D" Margin="0,0,0,4" />
-                                <TextBlock Text="Зігніть контрольну смужку на листогибі і виміряйте полиці штангенциркулем:"
+                                <TextBlock Text="{local:Loc ui.x335}" FontWeight="Bold" Foreground="#15803D" Margin="0,0,0,4" />
+                                <TextBlock Text="{local:Loc ui.x364}"
                                            FontSize="11" Foreground="#475569" TextWrapping="Wrap" Margin="0,0,0,6" />
 
                                 <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="80" /></Grid.ColumnDefinitions>
-                                    <TextBlock Text="Довжина плоскої смужки (L0), мм:" VerticalAlignment="Center" />
+                                    <TextBlock Text="{local:Loc ui.x322}" VerticalAlignment="Center" />
                                     <TextBox x:Name="TestFlatLengthBox" Grid.Column="1" Text="100.0" TextChanged="TestInputChanged" Padding="4,2" HorizontalContentAlignment="Center" />
                                 </Grid>
                                 <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="80" /></Grid.ColumnDefinitions>
-                                    <TextBlock Text="Виміряна зовнішня полка 1, мм:" VerticalAlignment="Center" />
+                                    <TextBlock Text="{local:Loc ui.x231}" VerticalAlignment="Center" />
                                     <TextBox x:Name="MeasuredLeg1Box" Grid.Column="1" Text="50.0" TextChanged="TestInputChanged" Padding="4,2" HorizontalContentAlignment="Center" />
                                 </Grid>
                                 <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="80" /></Grid.ColumnDefinitions>
-                                    <TextBlock Text="Виміряна зовнішня полка 2, мм:" VerticalAlignment="Center" />
+                                    <TextBlock Text="{local:Loc ui.x232}" VerticalAlignment="Center" />
                                     <TextBox x:Name="MeasuredLeg2Box" Grid.Column="1" Text="51.6" TextChanged="TestInputChanged" Padding="4,2" HorizontalContentAlignment="Center" />
                                 </Grid>
 
                                 <Border Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,6,0,6">
                                     <StackPanel>
-                                        <TextBlock Text="Фактичний результат верстата:" FontWeight="Bold" Foreground="#065F46" Margin="0,0,0,4" />
-                                        <TextBlock x:Name="TestResultKText" Text="• Фактичний K-фактор: 0.380" FontWeight="Bold" Foreground="#047857" FontSize="13" />
-                                        <TextBlock x:Name="TestResultBdText" Text="• Фактичне зменшення BD: 1.60 мм" FontSize="11" Foreground="#065F46" Margin="0,2,0,0" />
-                                        <TextBlock x:Name="TestResultBaText" Text="• Фактичний припуск BA: 2.00 мм" FontSize="11" Foreground="#065F46" />
+                                        <TextBlock Text="{local:Loc ui.x667}" FontWeight="Bold" Foreground="#065F46" Margin="0,0,0,4" />
+                                        <TextBlock x:Name="TestResultKText" Text="{local:Loc ui.x074}" FontWeight="Bold" Foreground="#047857" FontSize="13" />
+                                        <TextBlock x:Name="TestResultBdText" Text="{local:Loc ui.x073}" FontSize="11" Foreground="#065F46" Margin="0,2,0,0" />
+                                        <TextBlock x:Name="TestResultBaText" Text="{local:Loc ui.x075}" FontSize="11" Foreground="#065F46" />
                                     </StackPanel>
                                 </Border>
 
                                 <Button x:Name="ApplyTestKFactorBtn" Click="ApplyTestKFactor_Click"
-                                        Content="⚡ Встановити цей K-фактор як основний"
+                                        Content="{local:Loc ui.x030}"
                                         Background="#10B981" Foreground="White" FontWeight="SemiBold"
                                         Padding="8,5" Cursor="Hand" />
                             </StackPanel>
@@ -201,11 +211,11 @@
                     <!-- CNC Press Brake Tooling Rules -->
                     <Border Background="#F1F5F9" CornerRadius="6" Padding="10">
                         <StackPanel>
-                            <TextBlock Text="⚙️ Інструмент та зусилля листогиба ЧПУ" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
-                            <TextBlock x:Name="DieVInfoText" Text="• Матриця: V = 10 мм (М.686.85)" FontSize="11" Foreground="#475569" Margin="0,0,0,2" />
-                            <TextBlock x:Name="NaturalRadiusInfoText" Text="• Радіус згину: Rі = 1.7 мм (пуансон R0.8)" FontSize="11" Foreground="#475569" Margin="0,0,0,2" />
-                            <TextBlock x:Name="MinFlangeInfoText" Text="• Мін. полка: B_min = 7 мм" FontSize="11" Foreground="#475569" Margin="0,0,0,2" />
-                            <TextBlock x:Name="TonnageInfoText" Text="• Зусилля преса: 5 т/м (лист 0.8 мм)" FontSize="11" Foreground="#475569" FontWeight="Medium" />
+                            <TextBlock Text="{local:Loc ui.x079}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
+                            <TextBlock x:Name="DieVInfoText" Text="{local:Loc ui.x057}" FontSize="11" Foreground="#475569" Margin="0,0,0,2" />
+                            <TextBlock x:Name="NaturalRadiusInfoText" Text="{local:Loc ui.x066}" FontSize="11" Foreground="#475569" Margin="0,0,0,2" />
+                            <TextBlock x:Name="MinFlangeInfoText" Text="{local:Loc ui.x059}" FontSize="11" Foreground="#475569" Margin="0,0,0,2" />
+                            <TextBlock x:Name="TonnageInfoText" Text="{local:Loc ui.x055}" FontSize="11" Foreground="#475569" FontWeight="Medium" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -218,18 +228,18 @@
                 <Border DockPanel.Dock="Top" Background="#F1F5F9" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
                     <DockPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="📐 Перетин зони згину" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
-                            <TextBlock x:Name="DiagramSubTitle" Text=" (кут 90°, лист 0.8 мм)" FontSize="11" Foreground="#64748B" Margin="6,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{local:Loc ui.x751}" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
+                            <TextBlock x:Name="DiagramSubTitle" Text="{local:Loc ui.x001}" FontSize="11" Foreground="#64748B" Margin="6,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
-                            <Button x:Name="FitBendViewBtn" Click="FitBendView_Click" Content="🔍 Вписати"
+                            <Button x:Name="FitBendViewBtn" Click="FitBendView_Click" Content="{local:Loc weld.fit_view}"
                                     Padding="6,2" Margin="0,0,8,0" FontSize="11" Background="#E2E8F0" BorderThickness="0" Cursor="Hand" />
                             <Border Background="#EF4444" Width="10" Height="2" Margin="0,0,4,0" VerticalAlignment="Center" />
-                            <TextBlock Text="Нейтральна (K)" FontSize="10" Foreground="#334155" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{local:Loc ui.x490}" FontSize="10" Foreground="#334155" Margin="0,0,8,0" VerticalAlignment="Center" />
                             <Border Background="#FACC15" BorderBrush="#CA8A04" BorderThickness="1" Width="10" Height="10" Margin="0,0,4,0" VerticalAlignment="Center" />
-                            <TextBlock Text="Пуансон" FontSize="10" Foreground="#334155" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{local:Loc ui.x577}" FontSize="10" Foreground="#334155" Margin="0,0,8,0" VerticalAlignment="Center" />
                             <Border Background="#3B82F6" BorderBrush="#1D4ED8" BorderThickness="1" Width="10" Height="10" Margin="0,0,4,0" VerticalAlignment="Center" />
-                            <TextBlock Text="Матриця V" FontSize="10" Foreground="#334155" VerticalAlignment="Center" />
+                            <TextBlock Text="{local:Loc ui.x443}" FontSize="10" Foreground="#334155" VerticalAlignment="Center" />
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -245,16 +255,16 @@
         <!-- RIGHT PANEL: Results, Blank Calculation & Bending Chart -->
         <Border Grid.Column="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="📋 Розрахунок та параметри згину" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+                <TextBlock DockPanel.Dock="Top" Text="{local:Loc ui.x732}" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
 
                 <!-- Action buttons -->
                 <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
-                    <Button x:Name="CopyResultsBtn" Click="CopyResults_Click" Content="📋 Копіювати згин"
+                    <Button x:Name="CopyResultsBtn" Click="CopyResults_Click" Content="{local:Loc ui.x724}"
                             Padding="10,5" Background="#0284C7" Foreground="White" FontWeight="SemiBold"
                             BorderThickness="0" Cursor="Hand" Margin="0,0,6,0" />
-                    <Button x:Name="CopyChartBtn" Click="CopyChart_Click" Content="📊 Таблиця SolidWorks"
+                    <Button x:Name="CopyChartBtn" Click="CopyChart_Click" Content="{local:Loc ui.x719}"
                             Padding="8,5" Cursor="Hand" Margin="0,0,6,0" />
-                    <Button x:Name="ExportTxtBtn" Click="ExportTxt_Click" Content="💾 У TXT…"
+                    <Button x:Name="ExportTxtBtn" Click="ExportTxt_Click" Content="{local:Loc common.save_txt_short}"
                             Padding="8,5" Cursor="Hand" />
                 </WrapPanel>
 
@@ -268,17 +278,17 @@
                         <UniformGrid Columns="2" Margin="0,0,0,8">
                             <Border Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,4,0">
                                 <StackPanel>
-                                    <TextBlock Text="Зменшення згину (BD):" FontSize="11" Foreground="#166534" />
-                                    <TextBlock x:Name="KpiBdText" Text="1.55 мм" FontSize="16" FontWeight="Bold" Foreground="#15803D" />
-                                    <TextBlock Text="Віднімається від полиць" FontSize="10" Foreground="#166534" />
+                                    <TextBlock Text="{local:Loc ui.x365}" FontSize="11" Foreground="#166534" />
+                                    <TextBlock x:Name="KpiBdText" Text="{local:Loc ui.x109}" FontSize="16" FontWeight="Bold" Foreground="#15803D" />
+                                    <TextBlock Text="{local:Loc ui.x250}" FontSize="10" Foreground="#166534" />
                                 </StackPanel>
                             </Border>
 
                             <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="8" Margin="4,0,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="Припуск на згин (BA):" FontSize="11" Foreground="#1E40AF" />
-                                    <TextBlock x:Name="KpiBaText" Text="2.05 мм" FontSize="16" FontWeight="Bold" Foreground="#1D4ED8" />
-                                    <TextBlock Text="Довжина по дузі згину" FontSize="10" Foreground="#1E40AF" />
+                                    <TextBlock Text="{local:Loc ui.x564}" FontSize="11" Foreground="#1E40AF" />
+                                    <TextBlock x:Name="KpiBaText" Text="{local:Loc ui.x131}" FontSize="16" FontWeight="Bold" Foreground="#1D4ED8" />
+                                    <TextBlock Text="{local:Loc ui.x323}" FontSize="10" Foreground="#1E40AF" />
                                 </StackPanel>
                             </Border>
                         </UniformGrid>
@@ -286,16 +296,16 @@
                         <UniformGrid Columns="2" Margin="0,0,0,8">
                             <Border Background="#FEF3C7" BorderBrush="#FCD34D" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,4,0">
                                 <StackPanel>
-                                    <TextBlock Text="K-фактор (нейтральна t/T):" FontSize="11" Foreground="#92400E" />
+                                    <TextBlock Text="{local:Loc ui.x173}" FontSize="11" Foreground="#92400E" />
                                     <TextBlock x:Name="KpiKFactorText" Text="0.380" FontSize="16" FontWeight="Bold" Foreground="#B45309" />
-                                    <TextBlock x:Name="KpiNeutralDistText" Text="t = 0.304 мм" FontSize="10" Foreground="#92400E" />
+                                    <TextBlock x:Name="KpiNeutralDistText" Text="{local:Loc ui.x192}" FontSize="10" Foreground="#92400E" />
                                 </StackPanel>
                             </Border>
 
                             <Border Background="#F1F5F9" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8" Margin="4,0,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="Відступ вершини (OSSB):" FontSize="11" Foreground="#475569" />
-                                    <TextBlock x:Name="KpiOssbText" Text="1.80 мм" FontSize="16" FontWeight="Bold" Foreground="#334155" />
+                                    <TextBlock Text="{local:Loc ui.x252}" FontSize="11" Foreground="#475569" />
+                                    <TextBlock x:Name="KpiOssbText" Text="{local:Loc ui.x110}" FontSize="16" FontWeight="Bold" Foreground="#334155" />
                                     <TextBlock Text="OSSB = tan(θ/2)·(R+T)" FontSize="10" Foreground="#475569" />
                                 </StackPanel>
                             </Border>
@@ -304,15 +314,15 @@
                         <!-- Blank calculation for 1 bend and 4-side tray/door -->
                         <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="📐 Розрахунок розгортки заготовок" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,6" />
-                                <TextBlock x:Name="Blank1BendText" Text="• Деталь (полки 50 + 50 мм): L = 98.45 мм (A + B - BD)" FontWeight="Medium" Foreground="#0284C7" Margin="0,0,0,3" />
-                                <TextBlock x:Name="BlankDoorHemText" Text="• Дверцята з 4 відгинами по 15 мм: +26.9 мм до чистового габариту" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
-                                <TextBlock Text="Формула дверей: W_blank = W_чистове + 2×Полка - 2×BD" FontSize="10" Foreground="#64748B" />
+                                <TextBlock Text="{local:Loc ui.x754}" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,6" />
+                                <TextBlock x:Name="Blank1BendText" Text="{local:Loc ui.x049}" FontWeight="Medium" Foreground="#0284C7" Margin="0,0,0,3" />
+                                <TextBlock x:Name="BlankDoorHemText" Text="{local:Loc ui.x048}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x670}" FontSize="10" Foreground="#64748B" />
                             </StackPanel>
                         </Border>
 
                         <!-- Full Text Preview / Bending Table -->
-                        <TextBlock Text="Зведена відомість / Заводські параметри:" FontSize="11" Foreground="#64748B" Margin="0,2,0,4" />
+                        <TextBlock Text="{local:Loc ui.x360}" FontSize="11" Foreground="#64748B" Margin="0,2,0,4" />
                         <TextBox x:Name="ResultsTextBox" IsReadOnly="True" AcceptsReturn="True"
                                  FontFamily="Consolas, monospace" FontSize="11"
                                  Background="#F1F5F9" Foreground="#334155" BorderBrush="#CBD5E1"
