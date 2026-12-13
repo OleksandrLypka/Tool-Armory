@@ -108,8 +108,8 @@ namespace ToolArmory
         {
             var card = new Border
             {
-                Background = isIntro ? new SolidColorBrush(Color.FromRgb(0xF0, 0xF9, 0xFF)) : Brushes.White,
-                BorderBrush = isIntro ? new SolidColorBrush(Color.FromRgb(0xBA, 0xE6, 0xFD)) : new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0)),
+                Background = isIntro ? ThemeManager.AdaptiveBrush("#F0F9FF", "#0C2D48") : ThemeManager.AdaptiveBrush("#FFFFFF", "#1E293B"),
+                BorderBrush = isIntro ? ThemeManager.AdaptiveBrush("#BAE6FD", "#0369A1") : ThemeManager.AdaptiveBrush("#E2E8F0", "#334155"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(14),
@@ -122,7 +122,7 @@ namespace ToolArmory
                 Text = title,
                 FontWeight = FontWeights.Bold,
                 FontSize = isIntro ? 15 : 14,
-                Foreground = isIntro ? new SolidColorBrush(Color.FromRgb(0x03, 0x69, 0xA1)) : new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A)),
+                Foreground = isIntro ? ThemeManager.AdaptiveBrush("#0369A1", "#7DD3FC") : ThemeManager.AdaptiveBrush("#0F172A", "#F1F5F9"),
                 Margin = new Thickness(0, 0, 0, 6)
             });
 
@@ -132,7 +132,7 @@ namespace ToolArmory
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 12.5,
                 LineHeight = 19,
-                Foreground = new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55)),
+                Foreground = ThemeManager.AdaptiveBrush("#334155", "#CBD5E1"),
                 Margin = new Thickness(0, 0, 0, (visuals != null && visuals.Length > 0) ? 10 : 0)
             });
 
@@ -150,10 +150,10 @@ namespace ToolArmory
 
         private FrameworkElement CreateImageCard(string fileName, string caption, double maxHeight = 220)
         {
-            var defaultBorder = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
-            var hoverBorder = new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6));
-            var defaultBg = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
-            var hoverBg = new SolidColorBrush(Color.FromRgb(0xEE, 0xF2, 0xFF));
+            var defaultBorder = ThemeManager.AdaptiveBrush("#CBD5E1", "#334155");
+            var hoverBorder = ThemeManager.AdaptiveBrush("#3B82F6", "#60A5FA");
+            var defaultBg = ThemeManager.AdaptiveBrush("#F8FAFC", "#162032");
+            var hoverBg = ThemeManager.AdaptiveBrush("#EEF2FF", "#1E293B");
 
             var border = new Border
             {
@@ -282,15 +282,15 @@ namespace ToolArmory
 
         private void AddText(string text, Brush color = null) => Body.Children.Add(new TextBlock
         {
-            Text = text, TextWrapping = TextWrapping.Wrap, Foreground = color ?? Brushes.Black,
+            Text = text, TextWrapping = TextWrapping.Wrap, Foreground = color ?? ThemeManager.AdaptiveBrush("#0F172A", "#F1F5F9"),
         });
 
         /// <summary>Formulas in a monospaced block so that the "=" signs line up.</summary>
         private void AddFormula(string text) => Body.Children.Add(new Border
         {
-            Background = new SolidColorBrush(Color.FromRgb(0xF3, 0xF3, 0xF3)),
+            Background = ThemeManager.AdaptiveBrush("#F3F3F3", "#162032"),
             Padding = new Thickness(8),
-            Child = new TextBlock { Text = text, FontFamily = new FontFamily("Consolas"), TextWrapping = TextWrapping.Wrap },
+            Child = new TextBlock { Text = text, FontFamily = new FontFamily("Consolas"), Foreground = ThemeManager.AdaptiveBrush("#0F172A", "#E2E8F0"), TextWrapping = TextWrapping.Wrap },
         });
 
         private void Close_Click(object sender, RoutedEventArgs e) => Close();

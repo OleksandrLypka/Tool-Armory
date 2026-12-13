@@ -48,7 +48,7 @@ namespace ToolArmory
                     return plusIdx > 0 ? info.Substring(0, plusIdx) : info;
                 }
                 var v = typeof(AppInfo).Assembly.GetName().Version;
-                return v == null ? "0.5-beta" : $"{v.Major}.{v.Minor}-beta";
+                return v == null ? "0.6-beta" : $"{v.Major}.{v.Minor}-beta";
             }
         }
     }
@@ -120,6 +120,8 @@ namespace ToolArmory
         public LengthUnit ParamUnit { get; set; } = LengthUnit.Mm;   // unit of the parameter fields
         public LengthUnit DisplayUnit { get; set; } = LengthUnit.Cm; // unit of sizes in the result table / CSV
         public AppLanguage Language { get; set; } = AppLanguage.En; // interface language, English by default (an app preference, not part of a project)
+        public AppTheme Theme { get; set; } = AppTheme.Light;       // UI theme (Light / Dark)
+        public double StandardWorkdayHours { get; set; } = 8.0;     // Default workday duration (hours) for Work Calendar
         public AppLanguage SwPropertyLanguage { get; set; } = AppLanguage.Uk; // SolidWorks custom property names dictionary (UK / EN / PL)
         public bool SeparateTolerance { get; set; } = false;         // false = symmetric on all sides (default); true = separate W and H
         public BoxRounding BoxRounding { get; set; } = BoxRounding.Nearest; // rounding for the drawing box size
@@ -207,6 +209,8 @@ namespace ToolArmory
         public bool SwDxfIncludeHiddenEdges { get; set; } = false;
         public bool SwDxfMergeCoplanarFaces { get; set; } = false;
         public bool SwDxfIncludeBoundingBox { get; set; } = false;
+        public int SwDxfScanFilterMode { get; set; } = 0; // 0: All, 1: Without DXF, 2: Missing or newer than DXF
+        public string SwDxfExcludeMask { get; set; } = "";
         public List<SavedDxfQueueItem> SwDxfQueue { get; set; } = new();
 
         // Tech calculators QoL state
@@ -228,11 +232,120 @@ namespace ToolArmory
         public List<PrintPreset> PrintPresets { get; set; } = new();
         public string PrintLastFolder { get; set; } = "";
         public string PrintPdfOutputFolder { get; set; } = "";
+        public bool PrintIncludePdfInFolder { get; set; } = true;
+        public int PrintFolderFileMode { get; set; } = 0; // 0: All, 1: SLDDRW only, 2: PDF only, 3: Dedup PDF, 4: Dedup SLDDRW
+        public string PrintExcludeMask { get; set; } = "";
+        public bool PrintIncludeSubfolders { get; set; } = false;
         public List<SavedPrintQueueItem> PrintQueue { get; set; } = new();
 
         // Scale calculator QoL state
         public double ScaleWrittenMm { get; set; } = 1000.0;
         public double ScaleMeasuredMm { get; set; } = 50.0;
+
+        // Seal / Gasket length calculator persisted state
+        public int SealModeIndex { get; set; } = 0;
+        public double SealWidthMm { get; set; } = 624.0;
+        public double SealHeightMm { get; set; } = 1728.0;
+        public double SealStripWidthMm { get; set; } = 15.0;
+        public double SealR1Mm { get; set; } = 5.0;
+        public double SealR2Mm { get; set; } = 5.0;
+        public double SealR3Mm { get; set; } = 10.0;
+        public double SealR4Mm { get; set; } = 10.0;
+        public int SealReserveMode { get; set; } = 0; // 0 = Percent (%), 1 = Fixed size (mm)
+        public double SealReservePct { get; set; } = 2.0;
+        public double SealReserveMm { get; set; } = 50.0;
+
+        // K-Factor calculator persisted state
+        public int KFactorMaterialIndex { get; set; } = 0;
+        public double KFactorThicknessMm { get; set; } = 0.8;
+        public double KFactorRadiusMm { get; set; } = 1.7;
+        public double KFactorAngleDeg { get; set; } = 90.0;
+        public double KFactorValue { get; set; } = 0.38;
+        public string KFactorLastDieId { get; set; } = "";
+
+        // Bending simulator persisted state
+        public string BendSimLastPressId { get; set; } = "";
+        public string BendSimLastPunchId { get; set; } = "";
+        public string BendSimLastDieId { get; set; } = "";
+        public double BendSimThicknessMm { get; set; } = 1.5;
+        public double BendSimBendLengthMm { get; set; } = 1000.0;
+        public double BendSimTensileMpa { get; set; } = 400.0;
+
+        // Thread & Engineering Reference persisted state
+        public int ThreadRefLastTabIndex { get; set; } = 0;
+        public string ThreadRefLastSearch { get; set; } = "";
+
+        // AI DXF Studio persisted state
+        public string DxfStudioLastSaveFolder { get; set; } = "";
+
+        // Fast DXF Fixer persisted state
+        public string DxfFixLastFolder { get; set; } = "";
+        public double DxfFixStitchTolMm { get; set; } = 0.25;
+        public double DxfFixMicroTolMm { get; set; } = 0.05;
+        public double DxfFixDupTolMm { get; set; } = 0.02;
+        public double DxfFixTrimOvershootMm { get; set; } = 1.0;
+        public bool DxfFixStitchOpen { get; set; } = true;
+        public bool DxfFixRemoveDuplicates { get; set; } = true;
+        public bool DxfFixRemoveMicro { get; set; } = true;
+        public bool DxfFixTrimOvershoots { get; set; } = true;
+        public bool DxfFixRemoveTexts { get; set; } = false;
+        public bool DxfFixMoveToOrigin { get; set; } = false;
+        public double DxfFixHoleTargetDiaMm { get; set; } = 1.0;
+        public double DxfFixHoleMaxDiaMm { get; set; } = 40.0;
+        public string DxfFixHoleLayer { get; set; } = "GRAV";
+        public bool DxfFixMergeCountersinks { get; set; } = true;
+
+        // SolidWorks Hole Wizard Ø1mm new-configuration macro state
+        public int MacroHoleWzdMode { get; set; } = 0;
+        public string MacroHoleWzdConfigName { get; set; } = "DXF_1mm";
+        public double MacroHoleWzdDiaMm { get; set; } = 1.0;
+        public string MacroHoleWzdFilter { get; set; } = "";
+        public bool MacroHoleWzdMakeCut { get; set; } = true;
+        public bool MacroHoleWzdReturnOrig { get; set; } = false;
+
+        // Stairs & Railing configurator persisted state
+        public double StairsHeightMm { get; set; } = 2800.0;
+        public double StairsRunMm { get; set; } = 3600.0;
+        public double StairsWidthMm { get; set; } = 1000.0;
+        public int StairsStepCount { get; set; } = 16;
+        public double StairsOverhangMm { get; set; } = 30.0;
+        public bool StairsTopFlush { get; set; } = true;
+        public int StairsStringerCount { get; set; } = 2;
+        public bool RailingSloped { get; set; } = false;
+        public double RailingLengthMm { get; set; } = 3600.0;
+        public double RailingAngleDeg { get; set; } = 35.0;
+
+        // Wardrobe / Locker Cabinet configurator persisted state
+        public double WardWidthMm { get; set; } = 800.0;
+        public double WardHeightMm { get; set; } = 1800.0;
+        public double WardDepthMm { get; set; } = 500.0;
+        public double WardPlinthMm { get; set; } = 60.0;
+        public double WardThickMm { get; set; } = 0.8;
+        public double WardDoorThickMm { get; set; } = 0.0;
+        public double WardShelfThickMm { get; set; } = 0.0;
+        public double WardFlangeMm { get; set; } = 20.0;
+        public int WardMaterialIndex { get; set; } = 0;
+        public int WardSections { get; set; } = 2;
+        public string WardCustomSectionWidths { get; set; } = "";
+        public int WardLayoutMode { get; set; } = 0;
+        public bool WardHasTopShelf { get; set; } = true;
+        public double WardTopShelfDropMm { get; set; } = 280.0;
+        public bool WardHasBottomShelf { get; set; } = true;
+        public double WardBottomShelfLiftMm { get; set; } = 220.0;
+        public int WardExtraShelves { get; set; } = 0;
+        public string WardCustomShelfSpacings { get; set; } = "";
+        public List<WardrobeCustomSection> WardCustomSections { get; set; } = new();
+        public bool WardHasRod { get; set; } = true;
+        public double WardRodDropMm { get; set; } = 70.0;
+        public int WardHooksPerSection { get; set; } = 3;
+        public double WardHookDropMm { get; set; } = 120.0;
+        public int WardHookPlacement { get; set; } = 0;
+        public bool WardHasVentilation { get; set; } = true;
+        public double RailingHeightMm { get; set; } = 1000.0;
+        public double RailingPostStepMm { get; set; } = 1100.0;
+        public int RailingInfillMode { get; set; } = 0;
+        public double RailingMaxGapMm { get; set; } = 110.0;
+        public int RailingHorizRows { get; set; } = 3;
     }
 
     public class SavedPrintQueueItem
@@ -261,7 +374,7 @@ namespace ToolArmory
         public string Name { get; set; } = "";
         public string PrinterName { get; set; } = "";
         public string PaperSize { get; set; } = "Auto";     // Auto, A4, A3, A2, A1, A0, Letter
-        public string PaperSource { get; set; } = "Auto";   // Auto, Roll (Рулон), Sheet / Лоток
+        public string PaperSource { get; set; } = "Auto";   // Auto, Roll, Sheet / Tray
         public string Orientation { get; set; } = "Auto";   // Auto, Landscape, Portrait
         public bool ScaleToFit { get; set; } = true;
         public int Copies { get; set; } = 1;
@@ -358,7 +471,7 @@ namespace ToolArmory
         public string BoxDrawing { get; set; } // "708 × 1025 × 80"
         public string WithTrim { get; set; }  // "82.8 × 114.5"
         public string Hatch { get; set; }     // "69.6 × 101.4"
-        public string GroupName { get; set; } // "Група 1"
+        public string GroupName { get; set; } // "Group 1"
         public int GroupNo { get; set; }      // 1
 
         private string _note = "";
@@ -383,9 +496,9 @@ namespace ToolArmory
     /// <summary>Parses text pasted from the customer document.</summary>
     public static class NicheParser
     {
-        // "84 x 89", "87 x105", "- 91х85" (Latin x, Cyrillic х, or the multiplication sign)
+        // "84 x 89", "87 x105", "- 91x85" (Latin x, Cyrillic x, or multiplication sign)
         private static readonly Regex SizeRx = new(@"(\d+(?:[.,]\d+)?)\s*[xXхХ×]\s*(\d+(?:[.,]\d+)?)");
-        // "(2 під’їзд)" / "(2 entrance)" / "(2 klatka)" / "Entrance 2" switches the current entrance
+        // Entrance switch marker (e.g. "(2 entrance)" / "Entrance 2" or localized UK/PL equivalents)
         private static readonly Regex EntranceRx = new(@"(\d+)\s*(?:під|entr|klatk)|(?:під|entr|klatk)\S*\s*(\d+)", RegexOptions.IgnoreCase);
         // Niche number at the start of a line: "1)", "12.", "3 )" (but not "84.5 x 89")
         private static readonly Regex NumberRx = new(@"^\s*(\d+)\s*[\).](?!\d)");

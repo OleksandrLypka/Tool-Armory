@@ -162,7 +162,7 @@ namespace ToolArmory
             var data = ProjectChecklistStore.Load();
 
             var urgent = data.Projects
-                .Where(p => p.Status != ProjectStatus.Done && p.Deadline.HasValue)
+                .Where(p => !p.IsClosedStatus && p.Deadline.HasValue)
                 .Select(p => new { Project = p, DaysLeft = (p.Deadline.Value.Date - DateTime.Today).Days })
                 .Where(x => x.DaysLeft <= daysAhead)
                 .OrderBy(x => x.DaysLeft)
@@ -245,7 +245,7 @@ namespace ToolArmory
                 int daysAhead = Math.Clamp(settings.DeadlineReminderDaysBefore, 0, 30);
                 var data = ProjectChecklistStore.Load();
                 return data.Projects.Count(p =>
-                    p.Status != ProjectStatus.Done &&
+                    !p.IsClosedStatus &&
                     p.Deadline.HasValue &&
                     (p.Deadline.Value.Date - DateTime.Today).Days <= daysAhead);
             }

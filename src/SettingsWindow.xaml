@@ -1,7 +1,8 @@
 <Window x:Class="ToolArmory.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Налаштування" SizeToContent="WidthAndHeight" ResizeMode="NoResize"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc set.title}" SizeToContent="WidthAndHeight" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <!-- Texts and combo items are filled from Localization.cs in the constructor -->
     <StackPanel Margin="12">
@@ -12,6 +13,8 @@
                 <ColumnDefinition Width="Auto" MinWidth="180" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -32,8 +35,12 @@
             <ComboBox x:Name="RoundingBox" Grid.Row="4" Grid.Column="1" Margin="0,0,0,6" />
             <TextBlock x:Name="LanguageLabel" Grid.Row="5" VerticalAlignment="Center" Margin="0,6,12,6" />
             <ComboBox x:Name="LanguageBox" Grid.Row="5" Grid.Column="1" Margin="0,6,0,6" />
-            <TextBlock x:Name="SwPropLangLabel" Grid.Row="6" VerticalAlignment="Center" Margin="0,0,12,0" />
-            <ComboBox x:Name="SwPropLangBox" Grid.Row="6" Grid.Column="1" Margin="0,0,0,0" />
+            <TextBlock x:Name="SwPropLangLabel" Grid.Row="6" VerticalAlignment="Center" Margin="0,0,12,6" />
+            <ComboBox x:Name="SwPropLangBox" Grid.Row="6" Grid.Column="1" Margin="0,0,0,6" />
+            <TextBlock x:Name="ThemeLabel" Grid.Row="7" VerticalAlignment="Center" Margin="0,0,12,6" />
+            <ComboBox x:Name="ThemeBox" Grid.Row="7" Grid.Column="1" Margin="0,0,0,6" />
+            <TextBlock x:Name="WorkdayHoursLabel" Grid.Row="8" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <TextBox x:Name="WorkdayHoursBox" Grid.Row="8" Grid.Column="1" Padding="6,4" />
         </Grid>
 
         <Border BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="0,8,0,0" Margin="0,2,0,8">
@@ -45,6 +52,21 @@
                 <StackPanel Orientation="Horizontal" Margin="18,0,0,0">
                     <TextBlock x:Name="ReminderDaysLabel" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <ComboBox x:Name="ReminderDaysBox" MinWidth="170" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="0,8,0,0" Margin="0,2,0,8">
+            <StackPanel>
+                <TextBlock x:Name="BackupHeader" FontWeight="Bold" Margin="0,0,0,6" />
+                <CheckBox x:Name="IncludeProjectsBackupCheck" IsChecked="True" Margin="0,0,0,6" />
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="ExportAllSettingsButton" Padding="10,5" Margin="0,0,8,0"
+                            Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold"
+                            Click="ExportAllSettings_Click" />
+                    <Button x:Name="ImportAllSettingsButton" Padding="10,5"
+                            Background="#F0FDF4" BorderBrush="#86EFAC" Foreground="#166534" FontWeight="SemiBold"
+                            Click="ImportAllSettings_Click" />
                 </StackPanel>
             </StackPanel>
         </Border>

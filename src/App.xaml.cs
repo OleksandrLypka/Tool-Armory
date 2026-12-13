@@ -16,6 +16,11 @@ namespace ToolArmory
 
         private static readonly ConditionalWeakTable<Window, object> _wrappedWindows = new();
         private static readonly ConditionalWeakTable<Window, object> _trackedWindows = new();
+        private static readonly ConditionalWeakTable<Window, object> _shortcutWiredWindows = new();
+        private static readonly string[] SearchBoxNames =
+        {
+            "QueueSearchBox", "SearchBox", "MacroSearchBox", "ThreadSearchBox", "CutoutSearchBox", "NotesSearchBox"
+        };
 
         private static Mutex _singleInstanceMutex;
         private static EventWaitHandle _wakeEvent;
@@ -72,6 +77,7 @@ namespace ToolArmory
 
             var settings = SettingsStore.Load();
             Loc.Current = settings.Language;
+            ThemeManager.Apply(settings.Theme);
 
             TrayService = new TrayReminderService();
 
@@ -175,33 +181,117 @@ namespace ToolArmory
                 win.Closed += OnTopLevelWindowClosed;
             }
 
-            if (win is MainWindow || win.Owner != null || !win.ShowInTaskbar) return;
-            if (_wrappedWindows.TryGetValue(win, out _)) return;
-            if (win.Content is not UIElement origContent) return;
+            if (!_shortcutWiredWindows.TryGetValue(win, out _))
+            {
+                _shortcutWiredWindows.Add(win, new object());
+                win.PreviewKeyDown += OnAnyWindowPreviewKeyDown;
+            }
+
+            if (win is MainWindow || win.Owner != null || !win.ShowInTaskbar)
+            {
+                ThemeManager.ApplyToWindow(win);
+                return;
+            }
+            if (_wrappedWindows.TryGetValue(win, out _))
+            {
+                ThemeManager.ApplyToWindow(win);
+                return;
+            }
+            if (win.Content is not UIElement origContent)
+            {
+                ThemeManager.ApplyToWindow(win);
+                return;
+            }
 
             _wrappedWindows.Add(win, new object());
 
             var backBtn = new Button
             {
                 Content = "🏠 " + Loc.T("home.back"),
-                Padding = new Thickness(10, 3, 10, 3),
+                Padding = new Thickness(10, 4, 10, 4),
                 FontWeight = FontWeights.SemiBold,
-                Background = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x93, 0xC5, 0xFD)),
-                Foreground = new SolidColorBrush(Color.FromRgb(0x1E, 0x3A, 0x8A)),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            backBtn.SetResourceReference(Control.BackgroundProperty, "TaSurface");
+            backBtn.SetResourceReference(Control.BorderBrushProperty, "TaAccentBorder");
+            backBtn.SetResourceReference(Control.ForegroundProperty, "TaAccentText");
             backBtn.Click += (_, _) => ToolArmory.MainWindow.OpenOrFocusLauncher();
+
+            var topPanel = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            topPanel.Children.Add(backBtn);
+
+            if (UndoRedoManager.TryGet(win, out var undoCtrl))
+            {
+                var undoBtn = new Button
+                {
+                    Content = "↶",
+                    ToolTip = Loc.T("common.undo_tip"),
+                    Padding = new Thickness(9, 4, 9, 4),
+                    Margin = new Thickness(8, 0, 0, 0),
+                    FontWeight = FontWeights.Bold,
+                    Cursor = System.Windows.Input.Cursors.Hand,
+                    IsEnabled = undoCtrl.CanUndo
+                };
+                undoBtn.SetResourceReference(Control.BackgroundProperty, "TaSurface");
+                undoBtn.SetResourceReference(Control.BorderBrushProperty, "TaBorder");
+                undoBtn.SetResourceReference(Control.ForegroundProperty, "TaText");
+                undoBtn.Click += (_, _) => undoCtrl.Undo();
+
+                var redoBtn = new Button
+                {
+                    Content = "↷",
+                    ToolTip = Loc.T("common.redo_tip"),
+                    Padding = new Thickness(9, 4, 9, 4),
+                    Margin = new Thickness(4, 0, 0, 0),
+                    FontWeight = FontWeights.Bold,
+                    Cursor = System.Windows.Input.Cursors.Hand,
+                    IsEnabled = undoCtrl.CanRedo
+                };
+                redoBtn.SetResourceReference(Control.BackgroundProperty, "TaSurface");
+                redoBtn.SetResourceReference(Control.BorderBrushProperty, "TaBorder");
+                redoBtn.SetResourceReference(Control.ForegroundProperty, "TaText");
+                redoBtn.Click += (_, _) => undoCtrl.Redo();
+
+                Action syncBtns = () =>
+                {
+                    undoBtn.IsEnabled = undoCtrl.CanUndo;
+                    redoBtn.IsEnabled = undoCtrl.CanRedo;
+                };
+                undoCtrl.StateChanged += syncBtns;
+                win.Closed += (_, _) => undoCtrl.StateChanged -= syncBtns;
+
+                topPanel.Children.Add(undoBtn);
+                topPanel.Children.Add(redoBtn);
+            }
+
+            var hkBtn = new Button
+            {
+                Content = "⌨",
+                ToolTip = Loc.T("hk.btn_tip"),
+                Padding = new Thickness(8, 4, 8, 4),
+                Margin = new Thickness(8, 0, 0, 0),
+                FontSize = 12,
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            hkBtn.SetResourceReference(Control.BackgroundProperty, "TaSurface");
+            hkBtn.SetResourceReference(Control.BorderBrushProperty, "TaBorder");
+            hkBtn.SetResourceReference(Control.ForegroundProperty, "TaText");
+            hkBtn.Click += (_, _) => ShortcutsWindow.OpenOrFocus(win);
+            topPanel.Children.Add(hkBtn);
 
             var topBar = new Border
             {
-                Background = new SolidColorBrush(Color.FromRgb(0xEF, 0xF6, 0xFF)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0xBF, 0xDB, 0xFE)),
                 BorderThickness = new Thickness(0, 0, 0, 1),
-                Padding = new Thickness(10, 5, 10, 5),
-                Child = backBtn
+                Padding = new Thickness(10, 6, 10, 6),
+                Child = topPanel
             };
+            topBar.SetResourceReference(Border.BackgroundProperty, "TaAccentSoft");
+            topBar.SetResourceReference(Border.BorderBrushProperty, "TaBorderSubtle");
             DockPanel.SetDock(topBar, Dock.Top);
 
             win.Content = null;
@@ -209,6 +299,50 @@ namespace ToolArmory
             dock.Children.Add(topBar);
             dock.Children.Add(origContent);
             win.Content = dock;
+
+            ThemeManager.ApplyToWindow(win);
+            win.Dispatcher.BeginInvoke(new Action(() => ThemeManager.ApplyToWindow(win)), DispatcherPriority.Loaded);
+        }
+
+        private static void OnAnyWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (sender is not Window win) return;
+            var mods = System.Windows.Input.Keyboard.Modifiers;
+            var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+
+            // F1: Open Shortcuts cheat-sheet
+            if (key == System.Windows.Input.Key.F1 && mods == System.Windows.Input.ModifierKeys.None)
+            {
+                if (win is not ShortcutsWindow)
+                {
+                    ShortcutsWindow.OpenOrFocus(win);
+                    e.Handled = true;
+                }
+                return;
+            }
+
+            // Alt+Home: Return to All Tools launcher
+            if (key == System.Windows.Input.Key.Home && mods == System.Windows.Input.ModifierKeys.Alt)
+            {
+                ToolArmory.MainWindow.OpenOrFocusLauncher();
+                e.Handled = true;
+                return;
+            }
+
+            // Ctrl+F: Focus the first visible search TextBox in the active window
+            if (key == System.Windows.Input.Key.F && mods == System.Windows.Input.ModifierKeys.Control)
+            {
+                foreach (string name in SearchBoxNames)
+                {
+                    if (win.FindName(name) is TextBox tb && tb.IsVisible && tb.IsEnabled)
+                    {
+                        tb.Focus();
+                        tb.SelectAll();
+                        e.Handled = true;
+                        return;
+                    }
+                }
+            }
         }
 
         private static void OnTopLevelWindowClosed(object sender, EventArgs e)
