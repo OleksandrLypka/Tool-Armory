@@ -58,27 +58,27 @@
                         <TextBlock Text="{local:Loc swsync.props_sub}" FontSize="11.5" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,4" />
                         <WrapPanel>
                             <StackPanel Margin="0,0,8,4">
-                                <TextBlock Text="Код / Позначення:" FontSize="10.5" Foreground="#64748B" />
+                                <TextBlock Text="{local:Loc ui.x398}" FontSize="10.5" Foreground="#64748B" />
                                 <TextBox x:Name="PropCodeNameBox" Text="Позначення" Width="115" Padding="4,3" />
                             </StackPanel>
                             <StackPanel Margin="0,0,8,4">
-                                <TextBlock Text="Найменування:" FontSize="10.5" Foreground="#64748B" />
+                                <TextBlock Text="{local:Loc ui.x477}" FontSize="10.5" Foreground="#64748B" />
                                 <TextBox x:Name="PropTitleNameBox" Text="Найменування" Width="115" Padding="4,3" />
                             </StackPanel>
                             <StackPanel Margin="0,0,8,4">
-                                <TextBlock Text="Ширина (W):" FontSize="10.5" Foreground="#64748B" />
+                                <TextBlock Text="{local:Loc ui.x680}" FontSize="10.5" Foreground="#64748B" />
                                 <TextBox x:Name="PropWNameBox" Text="BoxW" Width="80" Padding="4,3" />
                             </StackPanel>
                             <StackPanel Margin="0,0,8,4">
-                                <TextBlock Text="Висота (H):" FontSize="10.5" Foreground="#64748B" />
+                                <TextBlock Text="{local:Loc ui.x237}" FontSize="10.5" Foreground="#64748B" />
                                 <TextBox x:Name="PropHNameBox" Text="BoxH" Width="80" Padding="4,3" />
                             </StackPanel>
                             <StackPanel Margin="0,0,8,4">
-                                <TextBlock Text="Глибина (D):" FontSize="10.5" Foreground="#64748B" />
+                                <TextBlock Text="{local:Loc ui.x287}" FontSize="10.5" Foreground="#64748B" />
                                 <TextBox x:Name="PropDNameBox" Text="Depth" Width="80" Padding="4,3" />
                             </StackPanel>
                             <StackPanel Margin="0,0,0,4">
-                                <TextBlock Text="Кількість:" FontSize="10.5" Foreground="#64748B" />
+                                <TextBlock Text="{local:Loc ui.x390}" FontSize="10.5" Foreground="#64748B" />
                                 <TextBox x:Name="PropQtyNameBox" Text="Кількість" Width="90" Padding="4,3" />
                             </StackPanel>
                         </WrapPanel>
@@ -89,16 +89,16 @@
                         <TextBlock Text="{local:Loc swsync.dims_sub}" FontSize="11.5" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,4" />
                         <WrapPanel>
                             <StackPanel Margin="0,0,8,4">
-                                <TextBlock Text="Ширина W (змінна / D1@…):" FontSize="10.5" Foreground="#64748B" />
-                                <ComboBox x:Name="DimWBox" IsEditable="True" ItemsSource="{Binding GlobalVariables}" Text="Ширина" Width="165" Padding="4,3" />
+                                <TextBlock Text="{local:Loc ui.x682}" FontSize="10.5" Foreground="#64748B" />
+                                <ComboBox x:Name="DimWBox" IsEditable="True" ItemsSource="{Binding GlobalVariables}" Text="{local:Loc ui.x679}" Width="165" Padding="4,3" />
                             </StackPanel>
                             <StackPanel Margin="0,0,8,4">
-                                <TextBlock Text="Висота H (змінна / D2@…):" FontSize="10.5" Foreground="#64748B" />
-                                <ComboBox x:Name="DimHBox" IsEditable="True" ItemsSource="{Binding GlobalVariables}" Text="Висота" Width="165" Padding="4,3" />
+                                <TextBlock Text="{local:Loc ui.x240}" FontSize="10.5" Foreground="#64748B" />
+                                <ComboBox x:Name="DimHBox" IsEditable="True" ItemsSource="{Binding GlobalVariables}" Text="{local:Loc ui.x236}" Width="165" Padding="4,3" />
                             </StackPanel>
                             <StackPanel Margin="0,0,0,4">
-                                <TextBlock Text="Глибина D (змінна / D1@…):" FontSize="10.5" Foreground="#64748B" />
-                                <ComboBox x:Name="DimDBox" IsEditable="True" ItemsSource="{Binding GlobalVariables}" Text="Глибина" Width="165" Padding="4,3" />
+                                <TextBlock Text="{local:Loc ui.x289}" FontSize="10.5" Foreground="#64748B" />
+                                <ComboBox x:Name="DimDBox" IsEditable="True" ItemsSource="{Binding GlobalVariables}" Text="{local:Loc ui.x286}" Width="165" Padding="4,3" />
                             </StackPanel>
                         </WrapPanel>
                     </StackPanel>

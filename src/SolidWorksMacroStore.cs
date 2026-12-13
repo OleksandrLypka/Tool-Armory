@@ -260,6 +260,18 @@ namespace ToolArmory
                     SupportsPrt = true,
                     SupportsAsm = true,
                     SupportsDrw = false
+                },
+                new MacroDefinition
+                {
+                    Id = "builtin-hole-wizard-engrave",
+                    Name = Loc.T("swmacro.builtin.holewzd.name"),
+                    Category = Loc.T("swmacro.cat.export"),
+                    Description = Loc.T("swmacro.builtin.holewzd.desc"),
+                    Kind = MacroKind.BuiltInHoleWizardEngrave,
+                    IsBuiltIn = true,
+                    SupportsPrt = true,
+                    SupportsAsm = false,
+                    SupportsDrw = false
                 }
             };
         }
@@ -388,13 +400,22 @@ namespace ToolArmory
                     IsBuiltIn = true,
                     Rules = new List<PropertyRuleItem>
                     {
-                        new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Code, PropertyValue = "{FileName}" },
-                        new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Title, PropertyValue = "" },
+                        new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Code, PropertyValue = "$PRP:\"SW-File Name\"" },
+                        new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Title, PropertyValue = "$PRP:\"SW-File Name\"" },
                         new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Material, PropertyValue = "\"SW-Material\"" },
                         new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Weight, PropertyValue = "\"SW-Mass\"" },
                         new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Author, PropertyValue = "" },
                         new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Checker, PropertyValue = "" },
                         new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Date, PropertyValue = "{Date}" }
+                    }
+                },
+                new PropertyRulePreset
+                {
+                    Name = Loc.T("swmacro.props.preset.dynname"),
+                    IsBuiltIn = true,
+                    Rules = new List<PropertyRuleItem>
+                    {
+                        new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Title, PropertyValue = "$PRP:\"SW-File Name\"" }
                     }
                 },
                 new PropertyRulePreset
@@ -413,8 +434,8 @@ namespace ToolArmory
                     IsBuiltIn = true,
                     Rules = new List<PropertyRuleItem>
                     {
-                        new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Code, PropertyValue = "{FileName}" },
-                        new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Title, PropertyValue = "" },
+                        new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Code, PropertyValue = "$PRP:\"SW-File Name\"" },
+                        new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Title, PropertyValue = "$PRP:\"SW-File Name\"" },
                         new() { Action = PropertyActionType.SetOrAdd, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Date, PropertyValue = "{Date}" }
                     }
                 }
@@ -426,7 +447,7 @@ namespace ToolArmory
             try
             {
                 if (!File.Exists(PropertyPresetsPath))
-                    return new List<PropertyRulePreset>();
+                    return GetBuiltInPropertyPresets();
                 string json = File.ReadAllText(PropertyPresetsPath, Encoding.UTF8);
                 var list = JsonSerializer.Deserialize<List<PropertyRulePreset>>(json);
                 var clean = list?.Where(p => p != null && !string.IsNullOrWhiteSpace(p.Name)).ToList() ?? new List<PropertyRulePreset>();
@@ -439,25 +460,31 @@ namespace ToolArmory
             }
             catch
             {
-                return new List<PropertyRulePreset>();
+                return GetBuiltInPropertyPresets();
             }
         }
 
         public static void SaveUserPropertyPresets(IEnumerable<PropertyRulePreset> presets)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(PropertyPresetsPath));
-            var userOnly = (presets ?? Enumerable.Empty<PropertyRulePreset>())
-                .Where(p => p != null && !p.IsBuiltIn && !string.IsNullOrWhiteSpace(p.Name))
+            var all = (presets ?? Enumerable.Empty<PropertyRulePreset>())
+                .Where(p => p != null && !string.IsNullOrWhiteSpace(p.Name))
                 .ToList();
+            foreach (var p in all) p.IsBuiltIn = false;
             var opts = new JsonSerializerOptions { WriteIndented = true };
-            File.WriteAllText(PropertyPresetsPath, JsonSerializer.Serialize(userOnly, opts), Encoding.UTF8);
+            File.WriteAllText(PropertyPresetsPath, JsonSerializer.Serialize(all, opts), Encoding.UTF8);
+        }
+
+        public static List<PropertyRulePreset> ResetPropertyPresetsToDefaults()
+        {
+            var defs = GetBuiltInPropertyPresets();
+            SaveUserPropertyPresets(defs);
+            return defs;
         }
 
         public static List<PropertyRulePreset> GetAllPropertyPresets()
         {
-            var all = GetBuiltInPropertyPresets();
-            all.AddRange(LoadUserPropertyPresets());
-            return all;
+            return LoadUserPropertyPresets();
         }
 
         public static void ExportPropertyPresetToFile(string path, PropertyRulePreset preset)

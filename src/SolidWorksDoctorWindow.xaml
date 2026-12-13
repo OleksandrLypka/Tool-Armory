@@ -1,0 +1,143 @@
+<Window x:Class="ToolArmory.SolidWorksDoctorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc win.swdoc.title}"
+        Icon="pack://application:,,,/Resources/ToolArmory.ico"
+        Height="780" Width="1140" MinWidth="920" MinHeight="620"
+        WindowStartupLocation="CenterScreen" Background="#F8FAFC">
+    <Grid Margin="10">
+        <TabControl x:Name="MainTabs">
+            <!-- ==================== TAB 1: STARTUP & TEMPLATES DOCTOR ==================== -->
+            <TabItem Header="{local:Loc swdoc.tab.startup}">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="170" />
+                        <RowDefinition Height="10" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Action Toolbar -->
+                    <Border Grid.Row="0" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+                        <WrapPanel VerticalAlignment="Center">
+                            <Button Click="RefreshStartup_Click" Content="{local:Loc swdoc.btn.scan}" Padding="10,5" Margin="0,0,6,4"
+                                    Background="White" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Cursor="Hand" />
+                            <Button Click="KillProcesses_Click" Content="{local:Loc swdoc.btn.kill}" Padding="10,5" Margin="0,0,6,4"
+                                    Background="#DC2626" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" />
+                            <Button Click="RepairTemplates_Click" Content="{local:Loc swdoc.btn.fix_tpl}" Padding="10,5" Margin="0,0,6,4"
+                                    Background="#16A34A" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" />
+                            <Button Click="CleanTemp_Click" Content="{local:Loc swdoc.btn.clean}" Padding="10,5" Margin="0,0,6,4"
+                                    Background="#FEF3C7" BorderBrush="#F59E0B" Foreground="#92400E" FontWeight="SemiBold" Cursor="Hand" />
+                            <Button Click="LaunchSafeMode_Click" Content="{local:Loc swdoc.btn.safemode}" Padding="10,5" Margin="0,0,6,4"
+                                    Background="#2563EB" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                            <Button Click="BackupRegistry_Click" Content="{local:Loc swdoc.btn.backup}" Padding="10,5" Margin="0,0,0,4"
+                                    Background="White" BorderBrush="#CBD5E1" Cursor="Hand" />
+                        </WrapPanel>
+                    </Border>
+
+                    <!-- Section 1: Running / Hung SW Processes -->
+                    <Border Grid.Row="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                <TextBlock x:Name="SwExePathText" DockPanel.Dock="Right" FontSize="11" Foreground="#64748B" VerticalAlignment="Center" />
+                                <TextBlock x:Name="ProcHeaderText" Text="{local:Loc swdoc.sec.proc}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" />
+                            </DockPanel>
+                            <DataGrid x:Name="ProcessesGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="#E2E8F0">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="PID" Width="75" Binding="{Binding Pid}" />
+                                    <DataGridTextColumn Header="{local:Loc swdoc.col.proc}" Width="1.5*" Binding="{Binding Name}" />
+                                    <DataGridTextColumn Header="RAM (MB)" Width="95" Binding="{Binding MemoryMb, StringFormat=0.0}" />
+                                    <DataGridTextColumn Header="{local:Loc proj.lbl.status}" Width="150" Binding="{Binding StatusText}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+
+                    <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" Background="Transparent" />
+
+                    <!-- Section 2: Registry Templates Audit ("Cannot create new document") -->
+                    <Border Grid.Row="3" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Margin="0,0,0,6">
+                                <TextBlock Text="{local:Loc swdoc.sec.tpl}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" />
+                                <TextBlock Text="{local:Loc swdoc.sec.tpl_hint}" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <DataGrid x:Name="TemplatesGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="#E2E8F0">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{local:Loc swdoc.col.ver}" Width="135" Binding="{Binding SwVersion}" />
+                                    <DataGridTextColumn Header="{local:Loc swdoc.col.kind}" Width="115" Binding="{Binding Kind}" />
+                                    <DataGridTextColumn Header="{local:Loc proj.lbl.status}" Width="90" Binding="{Binding StatusIcon}" />
+                                    <DataGridTextColumn Header="{local:Loc swdoc.col.cur}" Width="1.6*" Binding="{Binding CurrentPath}" />
+                                    <DataGridTextColumn Header="{local:Loc swdoc.col.fix}" Width="1.6*" Binding="{Binding SuggestedPath}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Status Log Strip -->
+                    <Border Grid.Row="4" Background="#0F172A" CornerRadius="6" Padding="10,7" Margin="0,8,0,0">
+                        <TextBlock x:Name="StartupLogText" FontFamily="Consolas" FontSize="11.5" Foreground="#E2E8F0" TextWrapping="Wrap" />
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ==================== TAB 2: SHEET METAL FLAT-PATTERN FIXER ==================== -->
+            <TabItem Header="{local:Loc swdoc.tab.flat}">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Top Actions -->
+                    <Border Grid.Row="0" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+                        <WrapPanel VerticalAlignment="Center">
+                            <Button Click="DiagFlat_Click" Content="{local:Loc swdoc.fp.btn_diag}" Padding="11,6" Margin="0,0,8,4"
+                                    Background="White" BorderBrush="#86EFAC" Foreground="#166534" FontWeight="SemiBold" Cursor="Hand" />
+                            <Button Click="FixFlat_Click" Content="{local:Loc swdoc.fp.btn_fix}" Padding="12,6" Margin="0,0,8,4"
+                                    Background="#16A34A" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" />
+                            <Button Click="ExportFlatDxf_Click" Content="{local:Loc swdoc.fp.btn_dxf}" Padding="11,6" Margin="0,0,12,4"
+                                    Background="#2563EB" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                            <CheckBox x:Name="LeaveFlatCheck" Content="{local:Loc swdoc.fp.leave_flat}" IsChecked="False"
+                                      VerticalAlignment="Center" Margin="0,0,12,4" />
+                            <CheckBox x:Name="ExportBendLinesCheck" Content="{local:Loc swdoc.fp.bend_lines}" IsChecked="False"
+                                      VerticalAlignment="Center" Margin="0,0,0,4" />
+                        </WrapPanel>
+                    </Border>
+
+                    <!-- Active Part Summary Card -->
+                    <Border x:Name="FlatSummaryBorder" Grid.Row="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock x:Name="FlatPartTitleText" FontSize="14.5" FontWeight="Bold" Foreground="#0F172A" Text="{local:Loc swdoc.fp.ready}" />
+                            <TextBlock x:Name="FlatMetricsText" FontSize="12" Foreground="#475569" Margin="0,4,0,6" TextWrapping="Wrap" />
+                            <TextBlock x:Name="FlatFindingsText" FontSize="12.5" FontWeight="SemiBold" Foreground="#1E3A8A" TextWrapping="Wrap" LineHeight="20" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Detailed Diagnostic & Fix Log -->
+                    <Border Grid.Row="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{local:Loc swdoc.fp.log_hdr}" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,6" />
+                            <TextBox x:Name="FlatLogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                     Background="#0F172A" Foreground="#E2E8F0" Padding="10" BorderThickness="0" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>

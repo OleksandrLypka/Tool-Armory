@@ -55,7 +55,7 @@ namespace ToolArmory
         public static List<string> GetOpenDocumentPaths()
         {
             var result = new List<string>();
-            object swApp = SolidWorksDxfExporter.TryGetActiveSolidWorks();
+            object swApp = SolidWorksComHelper.TryGetActiveSolidWorks();
             if (swApp == null) return result;
 
             try
@@ -83,7 +83,7 @@ namespace ToolArmory
         public static List<string> GetActiveAssemblyFilePaths(bool includeAssemblyItself = true)
         {
             var result = new List<string>();
-            object swApp = SolidWorksDxfExporter.TryGetActiveSolidWorks();
+            object swApp = SolidWorksComHelper.TryGetActiveSolidWorks();
             if (swApp == null) return result;
 
             try
@@ -132,7 +132,7 @@ namespace ToolArmory
             int docType = GetDocTypeFromPath(filePath);
             if (docType == 0) return list;
 
-            object swApp = SolidWorksDxfExporter.GetOrLaunchSolidWorks(launchIfNeeded);
+            object swApp = SolidWorksComHelper.GetOrLaunchSolidWorks(launchIfNeeded);
             bool wasAlreadyOpen = IsDocumentOpen(swApp, filePath, out object doc, out string title);
 
             if (doc == null)
@@ -205,7 +205,7 @@ namespace ToolArmory
             if (macro == null || items.Count == 0)
                 return result;
 
-            object swApp = SolidWorksDxfExporter.GetOrLaunchSolidWorks(options.LaunchSwIfNotRunning);
+            object swApp = SolidWorksComHelper.GetOrLaunchSolidWorks(options.LaunchSwIfNotRunning);
             onLog?.Invoke(Loc.T("swmacro.log.connected"));
 
             for (int i = 0; i < items.Count; i++)
@@ -319,6 +319,13 @@ namespace ToolArmory
 
                         case MacroKind.BuiltInComponentCount:
                             RunComponentCount(doc, item.FilePath, options.ComponentCountOptions, onLog);
+                            break;
+
+                        case MacroKind.BuiltInHoleWizardEngrave:
+                            RunHoleWizardEngrave(doc, options.HoleWizardOptions, onLog);
+                            SolidWorksComHelper.CallBool(doc, "EditRebuild3");
+                            if (options.SaveModifiedDocs)
+                                SaveDocSilent(doc);
                             break;
 
                         case MacroKind.ExternalSwMacro:
@@ -457,6 +464,7 @@ namespace ToolArmory
             string folderName = Path.GetFileName(Path.GetDirectoryName(filePath) ?? "");
 
             return template
+                .Replace("{SwFileName}", "$PRP:\"SW-File Name\"", StringComparison.OrdinalIgnoreCase)
                 .Replace("{FileName}", fileName, StringComparison.OrdinalIgnoreCase)
                 .Replace("{FileNameExt}", fileName + ext, StringComparison.OrdinalIgnoreCase)
                 .Replace("{Folder}", folderName, StringComparison.OrdinalIgnoreCase)
@@ -938,7 +946,7 @@ namespace ToolArmory
                         if (!string.IsNullOrWhiteSpace(opts.DimHPropName))
                             SolidWorksComHelper.CallInt(propMgr, "Add3", opts.DimHPropName.Trim(), 30, dims[2].ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), 1);
                     }
-                    onLog?.Invoke($"    BBox: {bboxStr} мм");
+                    onLog?.Invoke(Loc.T("cs.x0002", bboxStr));
                 }
             }
         }
@@ -1132,6 +1140,289 @@ namespace ToolArmory
 
             onProgress?.Invoke(dirs.Count, dirs.Count);
             return result;
+        }
+
+        private static void RunHoleWizardEngrave(object doc, HoleWizardEngraveOptions opts, Action<string> onLog)
+        {
+            opts ??= new HoleWizardEngraveOptions();
+            string filter = (opts.NameFilter ?? "").Trim();
+            string targetCfg = string.IsNullOrWhiteSpace(opts.TargetConfigName) ? "DXF_1mm" : opts.TargetConfigName.Trim();
+            double radiusM = Math.Max(0.05, opts.TargetDiameterMm * 0.5) / 1000.0; // SolidWorks API uses meters
+
+            // Remember active configuration before making any changes
+            string originalCfg = "";
+            try
+            {
+                object activeCfgObj = SolidWorksComHelper.Call(doc, "GetActiveConfiguration");
+                if (activeCfgObj != null)
+                    originalCfg = SolidWorksComHelper.CallString(activeCfgObj, "Name") ?? "";
+            }
+            catch { }
+
+            // Collect existing configurations (so newly created Ø1mm sketches are suppressed in all OTHER configs)
+            var existingConfigs = GetConfigurationNames(doc);
+
+            // Mode 2: Restore Hole Wizard in active config and suppress TA_Engrave_* sketches
+            if (opts.Mode == 2)
+            {
+                var restoreHoles = new List<(object feat, string name)>();
+                var restoreSketches = new List<(object feat, string name)>();
+                object f0 = SolidWorksComHelper.Call(doc, "FirstFeature");
+                int g0 = 0;
+                while (f0 != null && ++g0 < 20000)
+                {
+                    string t = SolidWorksComHelper.CallString(f0, "GetTypeName2") ?? "";
+                    string n = SolidWorksComHelper.CallString(f0, "Name") ?? "";
+                    if ((t.Equals("HoleWzd", StringComparison.OrdinalIgnoreCase) || t.Equals("HoleSeries", StringComparison.OrdinalIgnoreCase)) &&
+                        (string.IsNullOrEmpty(filter) || n.Contains(filter, StringComparison.OrdinalIgnoreCase)))
+                        restoreHoles.Add((f0, n));
+                    else if (t.Equals("ProfileFeature", StringComparison.OrdinalIgnoreCase) &&
+                             n.StartsWith("TA_Engrave_", StringComparison.OrdinalIgnoreCase))
+                        restoreSketches.Add((f0, n));
+                    f0 = SolidWorksComHelper.Call(f0, "GetNextFeature");
+                }
+
+                int restored = 0;
+                foreach (var (hf, hName) in restoreHoles)
+                {
+                    try { SolidWorksComHelper.CallBool(hf, "SetSuppression2", 1, 1, null); restored++; }
+                    catch (Exception ex) { onLog?.Invoke($"    [WARN] {hName}: {ex.Message}"); }
+                }
+                int hiddenSk = 0;
+                foreach (var (sf, _) in restoreSketches)
+                {
+                    try { SolidWorksComHelper.CallBool(sf, "SetSuppression2", 0, 1, null); hiddenSk++; }
+                    catch { }
+                }
+                onLog?.Invoke($"    -> config '{originalCfg}': restored {restored} Hole Wizard(s), suppressed {hiddenSk} engraving sketch(es).");
+                return;
+            }
+
+            // Mode 0 / Mode 1: Create or activate dedicated target configuration so original config (drawings) stays untouched!
+            bool cfgExists = existingConfigs.Any(c => c.Equals(targetCfg, StringComparison.OrdinalIgnoreCase));
+            if (!cfgExists)
+            {
+                bool created = false;
+                try
+                {
+                    object cfgMgr = SolidWorksComHelper.Call(doc, "ConfigurationManager");
+                    if (cfgMgr != null)
+                    {
+                        object newCfg = SolidWorksComHelper.Call(cfgMgr, "AddConfiguration2",
+                            targetCfg, "ToolArmory Ø1mm laser engraving config", "", 0, "", "", false);
+                        created = newCfg != null;
+                    }
+                }
+                catch { }
+
+                if (!created)
+                {
+                    try
+                    {
+                        object newCfg = SolidWorksComHelper.Call(doc, "AddConfiguration3",
+                            targetCfg, "ToolArmory Ø1mm laser engraving config", "", 0);
+                        created = newCfg != null;
+                    }
+                    catch { }
+                }
+
+                if (!created)
+                    throw new InvalidOperationException(Loc.T("cs.x0710", targetCfg));
+
+                onLog?.Invoke($"    -> created new configuration '{targetCfg}' (original '{originalCfg}' untouched).");
+            }
+            else
+            {
+                SolidWorksComHelper.CallBool(doc, "ShowConfiguration2", targetCfg);
+                onLog?.Invoke($"    -> switched to existing configuration '{targetCfg}'.");
+            }
+
+            // All configurations OTHER than targetCfg (for isolating TA_Engrave sketches strictly inside targetCfg)
+            var otherConfigs = GetConfigurationNames(doc)
+                .Where(c => !c.Equals(targetCfg, StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+
+            // Collect Hole Wizard features in the active (targetCfg) configuration
+            var holeFeatures = new List<(object feat, string name)>();
+            var engraveSketches = new List<(object feat, string name)>();
+
+            object feat = SolidWorksComHelper.Call(doc, "FirstFeature");
+            int guard = 0;
+            while (feat != null && ++guard < 20000)
+            {
+                string typeName = SolidWorksComHelper.CallString(feat, "GetTypeName2") ?? "";
+                string featName = SolidWorksComHelper.CallString(feat, "Name") ?? "";
+
+                if (typeName.Equals("HoleWzd", StringComparison.OrdinalIgnoreCase) ||
+                    typeName.Equals("HoleSeries", StringComparison.OrdinalIgnoreCase) ||
+                    typeName.Equals("SimpleHole", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (string.IsNullOrEmpty(filter) || featName.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                        holeFeatures.Add((feat, featName));
+                }
+                else if (featName.StartsWith("TA_Engrave_", StringComparison.OrdinalIgnoreCase))
+                {
+                    engraveSketches.Add((feat, featName));
+                }
+
+                feat = SolidWorksComHelper.Call(feat, "GetNextFeature");
+            }
+
+            if (holeFeatures.Count == 0)
+            {
+                onLog?.Invoke("    -> Hole Wizard features not found.");
+                if (opts.ReturnToOriginalConfig && !string.IsNullOrEmpty(originalCfg))
+                    try { SolidWorksComHelper.CallBool(doc, "ShowConfiguration2", originalCfg); } catch { }
+                return;
+            }
+
+            int suppressedCount = 0;
+            int circlesCreated = 0;
+            int sketchIndex = engraveSketches.Count + 1;
+
+            foreach (var (hf, hName) in holeFeatures)
+            {
+                var centers = new List<(double x, double y)>();
+                object refEntity = null;
+
+                if (opts.Mode == 0)
+                {
+                    try
+                    {
+                        object sub = SolidWorksComHelper.Call(hf, "GetFirstSubFeature");
+                        while (sub != null)
+                        {
+                            string subType = SolidWorksComHelper.CallString(sub, "GetTypeName2") ?? "";
+                            if (subType.Equals("ProfileFeature", StringComparison.OrdinalIgnoreCase))
+                            {
+                                object skObj = SolidWorksComHelper.Call(sub, "GetSpecificFeature2");
+                                if (skObj != null)
+                                {
+                                    object ptsObj = SolidWorksComHelper.Call(skObj, "GetSketchPoints2");
+                                    if (ptsObj is Array ptsArr && ptsArr.Length > 0)
+                                    {
+                                        foreach (object pt in ptsArr)
+                                        {
+                                            if (pt == null) continue;
+                                            try
+                                            {
+                                                double px = Convert.ToDouble(SolidWorksComHelper.Call(pt, "X"));
+                                                double py = Convert.ToDouble(SolidWorksComHelper.Call(pt, "Y"));
+                                                centers.Add((px, py));
+                                            }
+                                            catch { }
+                                        }
+                                        try
+                                        {
+                                            object[] refArgs = { 0 };
+                                            var pmod = new ParameterModifier(1);
+                                            pmod[0] = true;
+                                            refEntity = skObj.GetType().InvokeMember(
+                                                "GetReferenceEntity",
+                                                BindingFlags.InvokeMethod,
+                                                null,
+                                                skObj,
+                                                refArgs,
+                                                new[] { pmod },
+                                                null,
+                                                null);
+                                        }
+                                        catch { }
+                                        break;
+                                    }
+                                }
+                            }
+                            sub = SolidWorksComHelper.Call(sub, "GetNextSubFeature");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        onLog?.Invoke($"    [WARN] Read centers for {hName}: {ex.Message}");
+                    }
+                }
+
+                // Suppress Hole Wizard STRICTLY in THIS configuration (1 = swThisConfiguration)
+                try
+                {
+                    SolidWorksComHelper.CallBool(hf, "SetSuppression2", 0, 1, null);
+                    suppressedCount++;
+                }
+                catch (Exception ex)
+                {
+                    onLog?.Invoke($"    [WARN] Suppress {hName}: {ex.Message}");
+                    continue;
+                }
+
+                // Create Ø1 mm engraving sketch ONLY active in targetCfg (suppressed in all other configs)
+                if (opts.Mode == 0 && centers.Count > 0 && refEntity != null)
+                {
+                    try
+                    {
+                        SolidWorksComHelper.Call(doc, "ClearSelection2", true);
+                        bool selOk = SolidWorksComHelper.CallBool(refEntity, "Select4", false, null);
+                        if (selOk)
+                        {
+                            object skMgr = SolidWorksComHelper.Call(doc, "SketchManager");
+                            SolidWorksComHelper.Call(skMgr, "InsertSketch", true);
+                            foreach (var (cx, cy) in centers)
+                            {
+                                SolidWorksComHelper.Call(skMgr, "CreateCircleByRadius", cx, cy, 0.0, radiusM);
+                                circlesCreated++;
+                            }
+
+                            object createdFeat = null;
+                            if (opts.MakeThroughCut)
+                            {
+                                try
+                                {
+                                    // Cut-Extrude Through All Both (1 = swEndCondThroughAll) so it unfolds cleanly in Sheet Metal DXF
+                                    object featMgr = SolidWorksComHelper.Call(doc, "FeatureManager");
+                                    createdFeat = SolidWorksComHelper.Call(featMgr, "FeatureCut4",
+                                        true, false, false, 1, 1, 0.01, 0.01,
+                                        false, false, false, false, 0.0, 0.0,
+                                        false, false, false, false, false,
+                                        true, true, true, true, false, 0, 0.0, false, false);
+                                }
+                                catch { createdFeat = null; }
+                            }
+
+                            if (createdFeat == null)
+                            {
+                                SolidWorksComHelper.Call(skMgr, "InsertSketch", true);
+                                try { createdFeat = SolidWorksComHelper.Call(doc, "FeatureByPositionReverse", 0); } catch { }
+                            }
+
+                            try
+                            {
+                                if (createdFeat != null)
+                                {
+                                    string prefix = opts.MakeThroughCut ? "TA_EngraveCut" : "TA_Engrave";
+                                    SolidWorksComHelper.SetProp(createdFeat, "Name", $"{prefix}_{opts.TargetDiameterMm:0.#}mm_{sketchIndex++}");
+                                    // Suppress this feature in all OTHER configurations (3 = swSpecifyConfiguration)
+                                    if (otherConfigs.Length > 0)
+                                        SolidWorksComHelper.CallBool(createdFeat, "SetSuppression2", 0, 3, otherConfigs);
+                                }
+                            }
+                            catch { }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        onLog?.Invoke($"    [WARN] Engraving sketch for {hName}: {ex.Message}");
+                    }
+                }
+            }
+
+            if (opts.ReturnToOriginalConfig && !string.IsNullOrEmpty(originalCfg) &&
+                !originalCfg.Equals(targetCfg, StringComparison.OrdinalIgnoreCase))
+            {
+                try { SolidWorksComHelper.CallBool(doc, "ShowConfiguration2", originalCfg); } catch { }
+            }
+
+            if (opts.Mode == 0)
+                onLog?.Invoke($"    -> [{targetCfg}] suppressed {suppressedCount} Hole Wizard(s), created {circlesCreated} Ø{opts.TargetDiameterMm:0.##} mm circle(s) ONLY in '{targetCfg}'.");
+            else
+                onLog?.Invoke($"    -> [{targetCfg}] suppressed {suppressedCount} Hole Wizard(s) ONLY in '{targetCfg}'.");
         }
 
         private static void RunExternalMacro(object swApp, MacroDefinition macro, Action<string> onLog)

@@ -34,19 +34,20 @@
 
                 <ListBox x:Name="MacroListBox" Grid.Row="2" BorderBrush="#E2E8F0"
                          SelectionChanged="MacroListBox_SelectionChanged"
+                         MouseDoubleClick="MacroListBox_MouseDoubleClick"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Border Padding="6,6" Margin="0,2" BorderBrush="#F1F5F9" BorderThickness="0,0,0,1">
+                            <Border Padding="6,6" Margin="0,2" BorderBrush="{DynamicResource TaBorderSubtle}" BorderThickness="0,0,0,1">
                                 <StackPanel>
                                     <DockPanel>
-                                        <Border DockPanel.Dock="Right" Background="#EFF6FF" BorderBrush="#BFDBFE"
+                                        <Border DockPanel.Dock="Right" Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}"
                                                 BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="6,0,0,0">
-                                            <TextBlock Text="{Binding ExtensionsBadge}" FontSize="10" FontWeight="SemiBold" Foreground="#1D4ED8" />
+                                            <TextBlock Text="{Binding ExtensionsBadge}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TaAccentText}" />
                                         </Border>
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TaText}" TextTrimming="CharacterEllipsis" />
                                     </DockPanel>
-                                    <TextBlock Text="{Binding Category}" FontSize="11" Foreground="#64748B" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding Category}" FontSize="11" Foreground="{DynamicResource TaTextMuted}" Margin="0,2,0,0" />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
@@ -99,10 +100,10 @@
                             <TextBlock Text="{local:Loc swmacro.props.presets}" VerticalAlignment="Center" Foreground="#64748B" Margin="0,0,6,4" />
                             <Button x:Name="QuickMatBtn" Content="Material" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Material|&quot;SW-Material&quot;" />
                             <Button x:Name="QuickMassBtn" Content="Mass" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Weight|&quot;SW-Mass&quot;" />
-                            <Button x:Name="QuickCodeBtn" Content="Позначення" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Позначення|{FileName}" />
-                            <Button x:Name="QuickTitleBtn" Content="Найменування" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Найменування|" />
-                            <Button x:Name="QuickAuthorBtn" Content="Розробник" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Розробник|" />
-                            <Button x:Name="QuickDateBtn" Content="Дата" Padding="7,4" Margin="0,0,0,4" Click="QuickProp_Click" Tag="Дата|{Date}" />
+                            <Button x:Name="QuickCodeBtn" Content="{local:Loc ui.x535}" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Позначення|$PRP:&quot;SW-File Name&quot;" />
+                            <Button x:Name="QuickTitleBtn" Content="{local:Loc ui.x475}" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Найменування|$PRP:&quot;SW-File Name&quot;" />
+                            <Button x:Name="QuickAuthorBtn" Content="{local:Loc ui.x602}" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Розробник|" />
+                            <Button x:Name="QuickDateBtn" Content="{local:Loc ui.x300}" Padding="7,4" Margin="0,0,0,4" Click="QuickProp_Click" Tag="Дата|{Date}" />
                         </WrapPanel>
 
                         <WrapPanel Margin="0,0,0,6">
@@ -113,8 +114,10 @@
                                     Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Click="ApplyPropPreset_Click" />
                             <Button Content="{local:Loc swmacro.props.preset.save}" Padding="8,4" Margin="0,0,5,4"
                                     Background="White" BorderBrush="#CBD5E1" Click="SavePropPreset_Click" />
-                            <Button Content="🗑" Padding="7,4" Margin="0,0,10,4" ToolTip="{local:Loc swmacro.props.preset.del}"
+                            <Button Content="🗑" Padding="7,4" Margin="0,0,5,4" ToolTip="{local:Loc swmacro.props.preset.del}"
                                     Background="White" BorderBrush="#CBD5E1" Click="DeletePropPreset_Click" />
+                            <Button Content="↺" Padding="7,4" Margin="0,0,10,4" ToolTip="{local:Loc cat.btn.reset}"
+                                    Background="White" BorderBrush="#CBD5E1" Click="ResetPropPresets_Click" />
                             <Button Content="{local:Loc swmacro.props.json.export}" Padding="8,4" Margin="0,0,5,4"
                                     Background="White" BorderBrush="#CBD5E1" Click="ExportPropRulesJson_Click" />
                             <Button Content="{local:Loc swmacro.props.json.import}" Padding="8,4" Margin="0,0,0,4"
@@ -168,7 +171,7 @@
                         <WrapPanel>
                             <StackPanel Margin="0,0,14,4">
                                 <TextBlock Text="{local:Loc swmacro.sheetmetal.filter}" FontSize="11" Foreground="#64748B" />
-                                <TextBox x:Name="SmFilterOldThickBox" Width="130" Padding="6,4" ToolTip="Порожнє = для всіх товщин" />
+                                <TextBox x:Name="SmFilterOldThickBox" Width="130" Padding="6,4" ToolTip="{local:Loc ui.x545}" />
                             </StackPanel>
                             <StackPanel Margin="0,0,14,4">
                                 <TextBlock Text="{local:Loc swmacro.sheetmetal.newthick}" FontSize="11" Foreground="#64748B" />
@@ -300,7 +303,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="{local:Loc swmacro.compcount.csv}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBox x:Name="CompCountCsvBox" Grid.Column="1" Padding="6,4" Margin="0,0,6,0" ToolTip="Порожнє = поруч зі збіркою (*_BOM.csv)" />
+                            <TextBox x:Name="CompCountCsvBox" Grid.Column="1" Padding="6,4" Margin="0,0,6,0" ToolTip="{local:Loc ui.x546}" />
                             <Button Grid.Column="2" Content="{local:Loc common.browse}" Padding="10,4" Click="BrowseBomCsv_Click" />
                         </Grid>
                         <CheckBox x:Name="CompCountSubAsmCheck" Content="{local:Loc swmacro.compcount.subasm}" IsChecked="False" />
@@ -432,6 +435,46 @@
                             </DataGrid.Columns>
                         </DataGrid>
                         <TextBlock Text="{local:Loc swmacro.ext.params.hint}" FontSize="10.5" Foreground="#64748B" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <!-- Config Panel: Hole Wizard Suppress / Ø1 mm Engraving in New Config -->
+                    <StackPanel x:Name="HoleWizardConfigPanel" Visibility="Collapsed">
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.5*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="85" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{local:Loc swmacro.holewzd.mode}" FontSize="11" Foreground="#64748B" />
+                                <ComboBox x:Name="HoleWzdModeCombo" Padding="6,4" SelectedIndex="0">
+                                    <ComboBoxItem Content="{local:Loc swmacro.holewzd.mode.engrave}" />
+                                    <ComboBoxItem Content="{local:Loc swmacro.holewzd.mode.suppress}" />
+                                    <ComboBoxItem Content="{local:Loc swmacro.holewzd.mode.restore}" />
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="{local:Loc swmacro.holewzd.cfgname}" FontSize="11" Foreground="#64748B" />
+                                <TextBox x:Name="HoleWzdConfigNameBox" Text="DXF_1mm" Padding="6,4" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="{local:Loc swmacro.holewzd.dia}" FontSize="11" Foreground="#64748B" />
+                                <TextBox x:Name="HoleWzdDiaBox" Text="1.0" Padding="6,4" HorizontalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="{local:Loc swmacro.holewzd.filter}" FontSize="11" Foreground="#64748B" />
+                                <TextBox x:Name="HoleWzdFilterBox" Padding="6,4" ToolTip="{local:Loc swmacro.holewzd.filter.tip}" />
+                            </StackPanel>
+                        </Grid>
+                        <WrapPanel Margin="0,0,0,4">
+                            <CheckBox x:Name="HoleWzdCutCheck" Content="{local:Loc swmacro.holewzd.cut}" IsChecked="True" Margin="0,0,14,2" />
+                            <CheckBox x:Name="HoleWzdReturnOrigCheck" Content="{local:Loc swmacro.holewzd.return_orig}" IsChecked="False" Margin="0,0,0,2" />
+                        </WrapPanel>
+                        <TextBlock Text="{local:Loc swmacro.holewzd.hint}" FontSize="10.5" Foreground="#64748B" TextWrapping="Wrap" />
                     </StackPanel>
 
                     <!-- Config Panel: Dedicated Tool Launcher (Print / DXF) -->

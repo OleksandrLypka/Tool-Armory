@@ -23,29 +23,29 @@
                             <TextBlock Text="{local:Loc swc.sec1}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
                             <ListBox x:Name="AssembliesList" Height="95" Margin="0,0,0,6" FontSize="11" />
                             <WrapPanel>
-                                <Button Content="➕ Додати .SLDASM…" Click="AddAssembly_Click" Padding="8,4" Margin="0,0,6,4" FontSize="11" />
-                                <Button Content="📐 З активної в SW" Click="AddActiveAssembly_Click" Padding="8,4" Margin="0,0,6,4" FontSize="11" />
-                                <Button Content="🗑 Прибрати" Click="RemoveAssembly_Click" Padding="8,4" Margin="0,0,0,4" FontSize="11" />
+                                <Button Content="{local:Loc ui.x004}" Click="AddAssembly_Click" Padding="8,4" Margin="0,0,6,4" FontSize="11" />
+                                <Button Content="{local:Loc ui.x745}" Click="AddActiveAssembly_Click" Padding="8,4" Margin="0,0,6,4" FontSize="11" />
+                                <Button Content="{local:Loc ui.x776}" Click="RemoveAssembly_Click" Padding="8,4" Margin="0,0,0,4" FontSize="11" />
                             </WrapPanel>
                         </StackPanel>
                     </Border>
 
                     <Border Background="#F1F5F9" CornerRadius="6" Padding="10" Margin="0,0,0,10">
                         <StackPanel>
-                            <TextBlock Text="2. Папка проєкту для перевірки" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
+                            <TextBlock Text="{local:Loc swc.sec2}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
                             <TextBox x:Name="FolderBox" Padding="4,3" Margin="0,0,0,6" />
-                            <Button Content="📁 Обрати папку…" Click="BrowseFolder_Click" Padding="8,4" Margin="0,0,0,6" FontSize="11" HorizontalAlignment="Left" />
-                            <CheckBox x:Name="SubfoldersCheck" Content="Включати підпапки" IsChecked="True" FontSize="11" Margin="0,0,0,4" />
-                            <CheckBox x:Name="KeepDrawingsCheck" Content="Зберігати .SLDDRW використаних деталей" IsChecked="True" FontSize="11" Margin="0,0,0,4" />
-                            <CheckBox x:Name="LaunchSwCheck" Content="Запускати SolidWorks, якщо не відкритий" IsChecked="True" FontSize="11" />
+                            <Button Content="{local:Loc ui.x712}" Click="BrowseFolder_Click" Padding="8,4" Margin="0,0,0,6" FontSize="11" HorizontalAlignment="Left" />
+                            <CheckBox x:Name="SubfoldersCheck" Content="{local:Loc swp.chk.subfolders}" IsChecked="True" FontSize="11" Margin="0,0,0,4" />
+                            <CheckBox x:Name="KeepDrawingsCheck" Content="{local:Loc ui.x359}" IsChecked="True" FontSize="11" Margin="0,0,0,4" />
+                            <CheckBox x:Name="LaunchSwCheck" Content="{local:Loc swp.chk.launch_sw}" IsChecked="True" FontSize="11" />
                         </StackPanel>
                     </Border>
 
                     <Border Background="#FFF7ED" BorderBrush="#FED7AA" BorderThickness="1" CornerRadius="6" Padding="10">
                         <StackPanel>
-                            <TextBlock Text="3. Дія з зайвими файлами" FontWeight="SemiBold" Foreground="#9A3412" Margin="0,0,0,6" />
-                            <RadioButton x:Name="BackupRadio" Content="📦 Перемістити в _Unused_Backup (безпечно)" IsChecked="True" FontSize="11.5" Margin="0,0,0,5" />
-                            <RadioButton x:Name="DeleteRadio" Content="🗑 Видалити назавжди з диска" FontSize="11.5" Foreground="#991B1B" />
+                            <TextBlock Text="{local:Loc swc.sec3}" FontWeight="SemiBold" Foreground="#9A3412" Margin="0,0,0,6" />
+                            <RadioButton x:Name="BackupRadio" Content="{local:Loc ui.x761}" IsChecked="True" FontSize="11.5" Margin="0,0,0,5" />
+                            <RadioButton x:Name="DeleteRadio" Content="{local:Loc ui.x775}" FontSize="11.5" Foreground="#991B1B" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -66,13 +66,13 @@
                 </WrapPanel>
 
                 <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,8,0,0" Foreground="#475569" FontSize="12" TextWrapping="Wrap"
-                           Text="Додайте збірку (.SLDASM) і папку проєкту, потім натисніть «Знайти невикористовувані»." />
+                           Text="{local:Loc ui.x327}" />
 
                 <DataGrid x:Name="UnusedGrid" AutoGenerateColumns="False" CanUserAddRows="False"
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E2E8F0">
                     <DataGrid.Columns>
                         <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="34" />
-                        <DataGridTemplateColumn Header="Файл" Width="210" IsReadOnly="True">
+                        <DataGridTemplateColumn Header="{local:Loc swmacro.ext.type.file}" Width="210" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -82,9 +82,9 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Розмір" Binding="{Binding SizeText}" Width="80" IsReadOnly="True" />
-                        <DataGridTextColumn Header="Змінено" Binding="{Binding ModifiedText}" Width="120" IsReadOnly="True" />
-                        <DataGridTextColumn Header="Повний шлях" Binding="{Binding FilePath}" Width="*" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{local:Loc ui.x591}" Binding="{Binding SizeText}" Width="80" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{local:Loc ui.x366}" Binding="{Binding ModifiedText}" Width="120" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{local:Loc ui.x532}" Binding="{Binding FilePath}" Width="*" IsReadOnly="True" />
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>

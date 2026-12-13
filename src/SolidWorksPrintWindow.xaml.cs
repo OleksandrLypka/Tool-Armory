@@ -19,6 +19,7 @@ namespace ToolArmory
     {
         private readonly ObservableCollection<PrintJobItem> _queue = new();
         private readonly List<PrintPreset> _presets = new();
+        private UndoRedoController _undo;
         private CancellationTokenSource _cts;
         private bool _isBusy;
 
@@ -55,8 +56,58 @@ namespace ToolArmory
             LoadPresets();
             LoadSavedQueue();
             ApplyFolderGrouping();
+            ApplyQueueFilter();
+            _queue.CollectionChanged += (_, _) => UpdateFilterCount();
+            _undo = UndoRedoManager.Attach(this, CaptureQueueSnapshot, RestoreQueueSnapshot);
 
             Closing += (_, _) => SaveQueue();
+        }
+
+        private string CaptureQueueSnapshot()
+        {
+            var data = _queue.Select(q => new SavedPrintQueueItem
+            {
+                FilePath = q.FilePath,
+                IsEnabled = q.IsEnabled,
+                PresetName = q.PresetName,
+                PrinterName = q.PrinterName,
+                PaperSize = q.PaperSize,
+                PaperSource = q.PaperSource,
+                Orientation = q.Orientation,
+                ScaleToFit = q.ScaleToFit,
+                Copies = q.Copies
+            }).ToList();
+            return JsonSerializer.Serialize(data);
+        }
+
+        private void RestoreQueueSnapshot(string json)
+        {
+            var data = JsonSerializer.Deserialize<List<SavedPrintQueueItem>>(json);
+            if (data == null) return;
+            _queue.Clear();
+            int idx = 1;
+            foreach (var saved in data)
+            {
+                if (string.IsNullOrWhiteSpace(saved.FilePath)) continue;
+                bool exists = File.Exists(saved.FilePath);
+                _queue.Add(new PrintJobItem
+                {
+                    Index = idx++,
+                    IsEnabled = saved.IsEnabled,
+                    FileName = Path.GetFileName(saved.FilePath),
+                    FilePath = saved.FilePath,
+                    PresetName = string.IsNullOrWhiteSpace(saved.PresetName) ? "Власний" : saved.PresetName,
+                    PrinterName = saved.PrinterName ?? "",
+                    PaperSize = string.IsNullOrWhiteSpace(saved.PaperSize) ? "Auto" : saved.PaperSize,
+                    PaperSource = string.IsNullOrWhiteSpace(saved.PaperSource) ? "Auto" : saved.PaperSource,
+                    Orientation = string.IsNullOrWhiteSpace(saved.Orientation) ? "Auto" : saved.Orientation,
+                    ScaleToFit = saved.ScaleToFit,
+                    Copies = Math.Max(1, saved.Copies),
+                    StatusText = exists ? Loc.T("cs.x0770") : Loc.T("cs.x1478")
+                });
+            }
+            ApplyQueueFilter();
+            SaveQueue();
         }
 
         private void LoadPresets()
@@ -73,9 +124,9 @@ namespace ToolArmory
             else
             {
                 string defPrinter = SolidWorksPrintPipeline.GetDefaultPrinter();
-                _presets.Add(new PrintPreset { Name = "А4 Альбомна (Fit)", PrinterName = defPrinter, PaperSize = "A4", Orientation = "Альбомна", ScaleToFit = true, Copies = 1 });
-                _presets.Add(new PrintPreset { Name = "А3 Альбомна (Fit)", PrinterName = defPrinter, PaperSize = "A3", Orientation = "Альбомна", ScaleToFit = true, Copies = 1 });
-                _presets.Add(new PrintPreset { Name = "PDF А4 Альбомна", PrinterName = SolidWorksPrintPipeline.PdfExportPrinterName, PaperSize = "A4", Orientation = "Альбомна", ScaleToFit = true, Copies = 1 });
+                _presets.Add(new PrintPreset { Name = Loc.T("cs.x0319"), PrinterName = defPrinter, PaperSize = "A4", Orientation = "Альбомна", ScaleToFit = true, Copies = 1 });
+                _presets.Add(new PrintPreset { Name = Loc.T("cs.x0318"), PrinterName = defPrinter, PaperSize = "A3", Orientation = "Альбомна", ScaleToFit = true, Copies = 1 });
+                _presets.Add(new PrintPreset { Name = Loc.T("cs.x0171"), PrinterName = SolidWorksPrintPipeline.PdfExportPrinterName, PaperSize = "A4", Orientation = "Альбомна", ScaleToFit = true, Copies = 1 });
                 PersistPresets();
             }
             RefreshPresetCombo(0);
@@ -104,6 +155,11 @@ namespace ToolArmory
         {
             var s = SettingsStore.Load();
             PdfOutputFolderBox.Text = s.PrintPdfOutputFolder ?? "";
+            int mode = s.PrintFolderFileMode;
+            if (mode == 0 && !s.PrintIncludePdfInFolder) mode = 1;
+            FolderFileModeCombo.SelectedIndex = Math.Clamp(mode, 0, 4);
+            ExcludeMaskBox.Text = s.PrintExcludeMask ?? "";
+            IncludeSubfoldersCheck.IsChecked = s.PrintIncludeSubfolders;
             _queue.Clear();
             if (s.PrintQueue != null && s.PrintQueue.Count > 0)
             {
@@ -125,7 +181,7 @@ namespace ToolArmory
                         Orientation = string.IsNullOrWhiteSpace(saved.Orientation) ? "Auto" : saved.Orientation,
                         ScaleToFit = saved.ScaleToFit,
                         Copies = Math.Max(1, saved.Copies),
-                        StatusText = exists ? "Очікує (збережено)" : "✖ Файл не знайдено"
+                        StatusText = exists ? Loc.T("cs.x0770") : Loc.T("cs.x1478")
                     });
                 }
             }
@@ -147,11 +203,20 @@ namespace ToolArmory
                 Copies = q.Copies
             }).ToList();
 
+            int folderMode = Math.Clamp(FolderFileModeCombo?.SelectedIndex ?? 0, 0, 4);
+            bool incPdf = folderMode != 1;
+            string excludeMask = ExcludeMaskBox?.Text?.Trim() ?? "";
+            bool incSub = IncludeSubfoldersCheck?.IsChecked == true;
             SettingsStore.Update(s =>
             {
                 s.PrintPdfOutputFolder = pdfDir;
+                s.PrintIncludePdfInFolder = incPdf;
+                s.PrintFolderFileMode = folderMode;
+                s.PrintExcludeMask = excludeMask;
+                s.PrintIncludeSubfolders = incSub;
                 s.PrintQueue = saved;
             });
+            _undo?.Record();
         }
 
         private void PresetCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -187,7 +252,7 @@ namespace ToolArmory
                 PresetPrinterCombo.SelectedIndex = 0;
 
             QueueGrid.Items.Refresh();
-            StatusText.Text = "Статуси принтерів оновлено.";
+            StatusText.Text = Loc.T("cs.x0953");
         }
 
         private void RefreshPresetPaperSources(string printerName, string preferredSource)
@@ -203,7 +268,7 @@ namespace ToolArmory
         private PrintPreset ReadPresetFromForm()
         {
             string name = PresetNameBox.Text?.Trim();
-            if (string.IsNullOrWhiteSpace(name)) name = "Пресет " + (_presets.Count + 1);
+            if (string.IsNullOrWhiteSpace(name)) name = Loc.T("cs.x0848") + (_presets.Count + 1);
             int copies = int.TryParse(PresetCopiesBox.Text?.Trim(), out int c) ? Math.Max(1, c) : 1;
 
             return new PrintPreset
@@ -233,7 +298,7 @@ namespace ToolArmory
                 RefreshPresetCombo(_presets.Count - 1);
             }
             PersistPresets();
-            StatusText.Text = $"Пресет «{preset.Name}» збережено.";
+            StatusText.Text = Loc.T("cs.x0852", preset.Name);
         }
 
         private void DeletePreset_Click(object sender, RoutedEventArgs e)
@@ -241,13 +306,96 @@ namespace ToolArmory
             int idx = PresetCombo.SelectedIndex;
             if (idx < 0 || idx >= _presets.Count) return;
             string name = _presets[idx].Name;
-            if (!QueueHelper.ConfirmDelete(this, $"Видалити пресет «{name}»?")) return;
+            if (!QueueHelper.ConfirmDelete(this, Loc.T("cs.x0394", name))) return;
             _presets.RemoveAt(idx);
             RefreshPresetCombo(Math.Max(0, idx - 1));
             if (_presets.Count == 0)
                 PresetNameBox.Text = "";
             PersistPresets();
-            StatusText.Text = $"Пресет «{name}» видалено.";
+            StatusText.Text = Loc.T("cs.x0849", name);
+        }
+
+        private void ResetPresets_Click(object sender, RoutedEventArgs e)
+        {
+            if (MessageBox.Show(this, Loc.T("cat.reset.confirm"), Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+            string defPrinter = SolidWorksPrintPipeline.GetDefaultPrinter();
+            _presets.Clear();
+            _presets.Add(new PrintPreset { Name = Loc.T("cs.x0319"), PrinterName = defPrinter, PaperSize = "A4", Orientation = "Альбомна", ScaleToFit = true, Copies = 1 });
+            _presets.Add(new PrintPreset { Name = Loc.T("cs.x0318"), PrinterName = defPrinter, PaperSize = "A3", Orientation = "Альбомна", ScaleToFit = true, Copies = 1 });
+            _presets.Add(new PrintPreset { Name = Loc.T("cs.x0171"), PrinterName = SolidWorksPrintPipeline.PdfExportPrinterName, PaperSize = "A4", Orientation = "Альбомна", ScaleToFit = true, Copies = 1 });
+            PersistPresets();
+            RefreshPresetCombo(0);
+            StatusText.Text = Loc.T("cat.reset.done");
+        }
+
+        private void FolderOptionsCheck_Changed(object sender, RoutedEventArgs e)
+        {
+            if (IsLoaded) SaveQueue();
+        }
+
+        private void ExcludeMask_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (IsLoaded) SaveQueue();
+        }
+
+        private void QueueFilter_Changed(object sender, EventArgs e)
+        {
+            if (IsLoaded) ApplyQueueFilter();
+        }
+
+        private void ClearFilter_Click(object sender, RoutedEventArgs e)
+        {
+            if (QueueSearchBox != null) QueueSearchBox.Text = "";
+            if (QueueTypeFilterCombo != null) QueueTypeFilterCombo.SelectedIndex = 0;
+            ApplyQueueFilter();
+        }
+
+        private void ApplyQueueFilter()
+        {
+            var view = CollectionViewSource.GetDefaultView(_queue);
+            if (view == null) return;
+
+            string query = QueueSearchBox?.Text?.Trim() ?? "";
+            int typeFilter = QueueTypeFilterCombo?.SelectedIndex ?? 0;
+
+            if (string.IsNullOrEmpty(query) && typeFilter == 0)
+            {
+                view.Filter = null;
+            }
+            else
+            {
+                view.Filter = obj =>
+                {
+                    if (obj is not PrintJobItem item) return false;
+                    if (!QueueHelper.MatchesSearch(query, item.FileName, item.FolderPath, item.PresetName, item.StatusText))
+                        return false;
+
+                    return typeFilter switch
+                    {
+                        1 => item.FilePath.EndsWith(".slddrw", StringComparison.OrdinalIgnoreCase),
+                        2 => item.FilePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase),
+                        3 => item.IsEnabled,
+                        4 => !File.Exists(item.FilePath) || (item.StatusText?.StartsWith("✖") ?? false) || (item.StatusText?.StartsWith("⚠") ?? false),
+                        _ => true
+                    };
+                };
+            }
+            UpdateFilterCount();
+        }
+
+        private void UpdateFilterCount()
+        {
+            if (FilterCountText == null) return;
+            var view = CollectionViewSource.GetDefaultView(_queue);
+            int shown = view?.Cast<object>().Count() ?? _queue.Count;
+            FilterCountText.Text = Loc.T("q.shown", shown, _queue.Count);
+        }
+
+        private List<PrintJobItem> GetVisibleQueueItems()
+        {
+            var view = CollectionViewSource.GetDefaultView(_queue);
+            return view != null ? view.OfType<PrintJobItem>().ToList() : _queue.ToList();
         }
 
         private void UpdateMatchingPreset_Click(object sender, RoutedEventArgs e)
@@ -263,8 +411,9 @@ namespace ToolArmory
                 }
             }
             StatusText.Text = updated > 0
-                ? $"Оновлено {updated} рядків із пресетом «{preset.Name}»."
-                : $"У черзі немає рядків із пресетом «{preset.Name}». Натисніть «Застосувати до виділених» або «Застосувати до всіх».";
+                ? Loc.T("cs.x0745", updated, preset.Name)
+                : Loc.T("cs.x1056", preset.Name);
+            if (updated > 0) SaveQueue();
         }
 
         private void ApplyToSelected_Click(object sender, RoutedEventArgs e)
@@ -273,28 +422,31 @@ namespace ToolArmory
             var selected = QueueGrid.SelectedItems.OfType<PrintJobItem>().ToList();
             if (selected.Count == 0)
             {
-                MessageBox.Show(this, "Виділіть один або кілька рядків у таблиці черги.", "Виділення", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Loc.T("cs.x0396"), Loc.T("cs.x0395"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             foreach (var item in selected)
                 item.ApplyPreset(preset);
-            StatusText.Text = $"Пресет «{preset.Name}» застосовано до {selected.Count} файлів.";
+            SaveQueue();
+            StatusText.Text = Loc.T("cs.x0850", preset.Name, selected.Count);
         }
 
         private void ApplyToAll_Click(object sender, RoutedEventArgs e)
         {
             var preset = ReadPresetFromForm();
-            foreach (var item in _queue)
+            var targets = GetVisibleQueueItems();
+            foreach (var item in targets)
                 item.ApplyPreset(preset);
-            StatusText.Text = $"Пресет «{preset.Name}» застосовано до всіх файлів ({_queue.Count}).";
+            SaveQueue();
+            StatusText.Text = Loc.T("cs.x0851", preset.Name, targets.Count);
         }
 
         private void AddFiles_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new OpenFileDialog
             {
-                Title = "Оберіть креслення SolidWorks (.SLDDRW) або готові PDF",
-                Filter = "Креслення та PDF (*.slddrw;*.pdf)|*.slddrw;*.pdf|SolidWorks Drawing (*.slddrw)|*.slddrw|PDF документи (*.pdf)|*.pdf|Усі файли (*.*)|*.*",
+                Title = Loc.T("cs.x0732"),
+                Filter = Loc.T("cs.x0599"),
                 Multiselect = true
             };
             if (dlg.ShowDialog(this) == true)
@@ -306,7 +458,7 @@ namespace ToolArmory
             var s = SettingsStore.Load();
             var dlg = new OpenFolderDialog
             {
-                Title = "Оберіть папку(и) з кресленнями (.SLDDRW / .PDF)",
+                Title = Loc.T("cs.x0738"),
                 InitialDirectory = Directory.Exists(s.PrintLastFolder) ? s.PrintLastFolder : "",
                 Multiselect = true
             };
@@ -320,18 +472,9 @@ namespace ToolArmory
                 SettingsStore.Update(st => st.PrintLastFolder = folders[0]);
 
             var opt = IncludeSubfoldersCheck.IsChecked == true ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-            bool includePdf = IncludePdfInFolderCheck.IsChecked == true;
-            var files = new List<string>();
-            foreach (string folder in folders)
-            {
-                if (!Directory.Exists(folder)) continue;
-                files.AddRange(Directory.EnumerateFiles(folder, "*.slddrw", opt)
-                    .Where(f => !Path.GetFileName(f).StartsWith("~$", StringComparison.OrdinalIgnoreCase)));
-                if (includePdf)
-                {
-                    files.AddRange(Directory.EnumerateFiles(folder, "*.pdf", opt));
-                }
-            }
+            int folderMode = Math.Clamp(FolderFileModeCombo?.SelectedIndex ?? 0, 0, 4);
+            string excludeMask = ExcludeMaskBox?.Text ?? "";
+            var files = QueueHelper.CollectPrintFiles(folders, opt, folderMode, excludeMask);
             AddPathsToQueue(files);
         }
 
@@ -344,8 +487,8 @@ namespace ToolArmory
             if (!string.IsNullOrWhiteSpace(activeAsm))
             {
                 var res = MessageBox.Show(this,
-                    $"Знайдено відкриту збірку:\n{activeAsm}\n\nШукати креслення для її деталей? (Ні — обрати інший файл .SLDASM)",
-                    "Креслення зі збірки",
+                    Loc.T("cs.x0543", activeAsm),
+                    Loc.T("cs.x0598"),
                     MessageBoxButton.YesNoCancel,
                     MessageBoxImage.Question);
                 if (res == MessageBoxResult.Cancel) return;
@@ -357,8 +500,8 @@ namespace ToolArmory
                 var s = SettingsStore.Load();
                 var dlg = new OpenFileDialog
                 {
-                    Title = "Оберіть збірку SolidWorks (.SLDASM)",
-                    Filter = "SolidWorks Assembly (*.sldasm)|*.sldasm|Усі файли (*.*)|*.*",
+                    Title = Loc.T("cs.x0731"),
+                    Filter = Loc.T("cs.x0196"),
                     InitialDirectory = Directory.Exists(s.PrintLastFolder) ? s.PrintLastFolder : ""
                 };
                 if (dlg.ShowDialog(this) != true) return;
@@ -371,17 +514,17 @@ namespace ToolArmory
             if (!string.IsNullOrWhiteSpace(settings.PrintLastFolder))
                 extraFolders.Add(settings.PrintLastFolder);
 
-            SetBusy(true, "Пошук креслень (.SLDDRW) для деталей збірки…");
+            SetBusy(true, Loc.T("cs.x0845"));
             try
             {
                 var found = await Task.Run(() =>
                     SolidWorksPrintPipeline.CollectDrawingsFromAssembly(asmPath, launchSw, extraFolders));
                 AddPathsToQueue(found);
-                StatusText.Text = $"Зі збірки знайдено креслень: {found.Count}. Усього в черзі: {_queue.Count}.";
+                StatusText.Text = Loc.T("cs.x0558", found.Count, _queue.Count);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, "Пошук зі збірки", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, Loc.T("cs.x0844"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             finally
             {
@@ -400,7 +543,7 @@ namespace ToolArmory
                 var open = SolidWorksPrintPipeline.CollectOpenDrawings(defPrinter);
                 if (open.Count == 0)
                 {
-                    MessageBox.Show(this, "У SolidWorks немає відкритих креслень (.SLDDRW).", "SolidWorks", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show(this, Loc.T("cs.x1052"), "SolidWorks", MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
                 int added = 0;
@@ -416,7 +559,7 @@ namespace ToolArmory
                 if (ShowThumbnailsCheck.IsChecked == true)
                     _ = LoadThumbnailsAsync(_queue.ToList());
                 SaveQueue();
-                StatusText.Text = $"Додано відкритих креслень: {added}. Усього в черзі: {_queue.Count}.";
+                StatusText.Text = Loc.T("cs.x0478", added, _queue.Count);
             }
             catch (Exception ex)
             {
@@ -446,30 +589,30 @@ namespace ToolArmory
             if (ShowThumbnailsCheck.IsChecked == true)
                 _ = LoadThumbnailsAsync(_queue.ToList());
             SaveQueue();
-            StatusText.Text = $"Додано файлів: {added}. Усього в черзі: {_queue.Count}.";
+            StatusText.Text = Loc.T("cs.x0482", added, _queue.Count);
         }
 
         private void ClearQueue_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy || _queue.Count == 0) return;
-            if (!QueueHelper.ConfirmDelete(this, $"Очистити всю чергу друку ({_queue.Count} файлів)?")) return;
+            if (!QueueHelper.ConfirmDelete(this, Loc.T("cs.x0768", _queue.Count))) return;
             _queue.Clear();
             SaveQueue();
-            StatusText.Text = "Чергу очищено.";
+            StatusText.Text = Loc.T("cs.x1097");
         }
 
         private void SaveQueueFile_Click(object sender, RoutedEventArgs e)
         {
             if (_queue.Count == 0)
             {
-                MessageBox.Show(this, "Черга порожня — нічого зберігати.", "Збереження черги", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Loc.T("cs.x1095"), Loc.T("cs.x0533"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             var dlg = new SaveFileDialog
             {
-                Title = "Зберегти чергу друку у файл",
-                Filter = "Черга друку ToolArmory (*.taprint)|*.taprint|JSON файл (*.json)|*.json",
+                Title = Loc.T("cs.x0531"),
+                Filter = Loc.T("cs.x1093"),
                 FileName = "PrintQueue.taprint"
             };
             if (dlg.ShowDialog(this) != true) return;
@@ -488,7 +631,7 @@ namespace ToolArmory
             }).ToList();
 
             QueueHelper.SaveQueueToFile(data, dlg.FileName);
-            StatusText.Text = $"Чергу ({data.Count} файлів) збережено: {dlg.FileName}";
+            StatusText.Text = Loc.T("cs.x1096", data.Count, dlg.FileName);
         }
 
         private void LoadQueueFile_Click(object sender, RoutedEventArgs e)
@@ -497,8 +640,8 @@ namespace ToolArmory
 
             var dlg = new OpenFileDialog
             {
-                Title = "Відкрити збережену чергу друку",
-                Filter = "Черга друку ToolArmory (*.taprint;*.json)|*.taprint;*.json|Усі файли (*.*)|*.*"
+                Title = Loc.T("cs.x0422"),
+                Filter = Loc.T("cs.x1094")
             };
             if (dlg.ShowDialog(this) != true) return;
 
@@ -507,15 +650,15 @@ namespace ToolArmory
                 var data = QueueHelper.LoadQueueFromFile<SavedPrintQueueItem>(dlg.FileName);
                 if (data == null || data.Count == 0)
                 {
-                    MessageBox.Show(this, "Файл черги порожній або має невірний формат.", "Завантаження черги", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(this, Loc.T("cs.x1074"), Loc.T("cs.x0503"), MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
                 if (_queue.Count > 0)
                 {
                     var res = MessageBox.Show(this,
-                        "Замінити поточну чергу? (Так — замінити, Ні — додати до поточної)",
-                        "Завантаження черги",
+                        Loc.T("cs.x0520"),
+                        Loc.T("cs.x0503"),
                         MessageBoxButton.YesNoCancel,
                         MessageBoxImage.Question);
                     if (res == MessageBoxResult.Cancel) return;
@@ -542,7 +685,7 @@ namespace ToolArmory
                         Orientation = string.IsNullOrWhiteSpace(saved.Orientation) ? "Auto" : saved.Orientation,
                         ScaleToFit = saved.ScaleToFit,
                         Copies = Math.Max(1, saved.Copies),
-                        StatusText = exists ? "Очікує" : "✖ Файл не знайдено"
+                        StatusText = exists ? Loc.T("swmacro.status.pending") : Loc.T("cs.x1478")
                     });
                     added++;
                 }
@@ -550,11 +693,11 @@ namespace ToolArmory
                 if (ShowThumbnailsCheck.IsChecked == true)
                     _ = LoadThumbnailsAsync(_queue.ToList());
                 SaveQueue();
-                StatusText.Text = $"Завантажено з файлу: {added} креслень. Усього в черзі: {_queue.Count}.";
+                StatusText.Text = Loc.T("cs.x0505", added, _queue.Count);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Не вдалося прочитати файл черги:\n" + ex.Message, "Помилка", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(this, Loc.T("cs.x0709") + ex.Message, Loc.T("swmacro.status.error"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -564,7 +707,7 @@ namespace ToolArmory
             var hiRes = SolidWorksThumbnailHelper.GetThumbnail(item.FilePath, 1024) ?? item.Thumbnail;
             if (hiRes == null)
             {
-                MessageBox.Show(this, "Не вдалося отримати зображення для перегляду.", "Перегляд", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Loc.T("cs.x0707"), Loc.T("cs.x0774"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             e.Handled = true;
@@ -575,7 +718,7 @@ namespace ToolArmory
         {
             var dlg = new OpenFolderDialog
             {
-                Title = "Оберіть папку для збереження PDF"
+                Title = Loc.T("cs.x0735")
             };
             if (Directory.Exists(PdfOutputFolderBox.Text))
                 dlg.InitialDirectory = PdfOutputFolderBox.Text;
@@ -590,6 +733,12 @@ namespace ToolArmory
         {
             ApplyFolderGrouping();
         }
+
+        private void CollapseAllFolders_Click(object sender, RoutedEventArgs e) =>
+            QueueHelper.SetAllFolderGroupsExpanded(QueueGrid, false);
+
+        private void ExpandAllFolders_Click(object sender, RoutedEventArgs e) =>
+            QueueHelper.SetAllFolderGroupsExpanded(QueueGrid, true);
 
         private void FolderMoveUp_Click(object sender, RoutedEventArgs e) => MoveFolder(sender, -1);
         private void FolderMoveDown_Click(object sender, RoutedEventArgs e) => MoveFolder(sender, +1);
@@ -623,13 +772,13 @@ namespace ToolArmory
             if (_isBusy || sender is not Button btn || btn.Tag is not string folder) return;
             int count = _queue.Count(q => string.Equals(q.FolderPath, folder, StringComparison.OrdinalIgnoreCase));
             if (count == 0) return;
-            if (!QueueHelper.ConfirmDelete(this, $"Видалити папку «{folder}» ({count} файлів) з черги?")) return;
+            if (!QueueHelper.ConfirmDelete(this, Loc.T("cs.x0393", folder, count))) return;
             int removed = QueueHelper.RemoveFolder(_queue, q => q.FolderPath, (q, i) => q.Index = i, folder);
             if (removed == 0) return;
 
             QueueGrid.Items.Refresh();
             SaveQueue();
-            StatusText.Text = $"Видалено папку «{folder}» ({removed} файлів). Залишилось: {_queue.Count}.";
+            StatusText.Text = Loc.T("cs.x0384", folder, removed, _queue.Count);
         }
 
         private void ApplyFolderGrouping()
@@ -657,23 +806,27 @@ namespace ToolArmory
 
         private void EnableAll_Click(object sender, RoutedEventArgs e)
         {
-            foreach (var item in _queue) item.IsEnabled = true;
+            foreach (var item in GetVisibleQueueItems()) item.IsEnabled = true;
+            UpdateFilterCount();
+            SaveQueue();
         }
 
         private void DisableAll_Click(object sender, RoutedEventArgs e)
         {
-            foreach (var item in _queue) item.IsEnabled = false;
+            foreach (var item in GetVisibleQueueItems()) item.IsEnabled = false;
+            UpdateFilterCount();
+            SaveQueue();
         }
 
         private void RemoveRow_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy || sender is not Button btn || btn.DataContext is not PrintJobItem item) return;
-            if (!QueueHelper.ConfirmDelete(this, $"Видалити «{item.FileName}» з черги друку?")) return;
+            if (!QueueHelper.ConfirmDelete(this, Loc.T("cs.x0386", item.FileName))) return;
             _queue.Remove(item);
             for (int i = 0; i < _queue.Count; i++) _queue[i].Index = i + 1;
             QueueGrid.Items.Refresh();
             SaveQueue();
-            StatusText.Text = $"Видалено «{item.FileName}». Залишилось: {_queue.Count}.";
+            StatusText.Text = Loc.T("cs.x0381", item.FileName, _queue.Count);
         }
 
         private void RemoveSelected_Click(object sender, RoutedEventArgs e)
@@ -682,40 +835,32 @@ namespace ToolArmory
             var selected = QueueGrid.SelectedItems.OfType<PrintJobItem>().ToList();
             if (selected.Count == 0)
             {
-                MessageBox.Show(this, "Виділіть рядки у таблиці для видалення.", "Видалення", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Loc.T("cs.x0397"), Loc.T("cs.x0380"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            if (!QueueHelper.ConfirmDelete(this, $"Видалити вибрані файли ({selected.Count} шт.) з черги друку?")) return;
+            if (!QueueHelper.ConfirmDelete(this, Loc.T("cs.x0390", selected.Count))) return;
             foreach (var item in selected) _queue.Remove(item);
             for (int i = 0; i < _queue.Count; i++) _queue[i].Index = i + 1;
             QueueGrid.Items.Refresh();
             SaveQueue();
-            StatusText.Text = $"Видалено вибраних: {selected.Count}. Залишилось: {_queue.Count}.";
+            StatusText.Text = Loc.T("cs.x0382", selected.Count, _queue.Count);
         }
 
         private void FindMissing_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy) return;
             var opt = IncludeSubfoldersCheck.IsChecked == true ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-            bool includePdf = IncludePdfInFolderCheck.IsChecked == true;
+            int folderMode = Math.Clamp(FolderFileModeCombo?.SelectedIndex ?? 0, 0, 4);
+            string excludeMask = ExcludeMaskBox?.Text ?? "";
 
             var folders = _queue.Select(q => q.FolderPath)
                 .Where(d => !string.IsNullOrWhiteSpace(d) && Directory.Exists(d))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            var newFiles = new List<string>();
-            foreach (string folder in folders)
-            {
-                newFiles.AddRange(Directory.EnumerateFiles(folder, "*.slddrw", opt)
-                    .Where(f => !Path.GetFileName(f).StartsWith("~$", StringComparison.OrdinalIgnoreCase) &&
-                                !_queue.Any(q => q.FilePath.Equals(f, StringComparison.OrdinalIgnoreCase))));
-                if (includePdf)
-                {
-                    newFiles.AddRange(Directory.EnumerateFiles(folder, "*.pdf", opt)
-                        .Where(f => !_queue.Any(q => q.FilePath.Equals(f, StringComparison.OrdinalIgnoreCase))));
-                }
-            }
+            var newFiles = QueueHelper.CollectPrintFiles(folders, opt, folderMode, excludeMask)
+                .Where(f => !_queue.Any(q => q.FilePath.Equals(f, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
 
             if (newFiles.Count > 0)
                 AddPathsToQueue(newFiles);
@@ -733,8 +878,8 @@ namespace ToolArmory
                 }
             }
 
-            StatusText.Text = $"Знайдено нових у папках: {newFiles.Count} | Ненадрукованих/пропущених увімкнено: {notPrinted}" +
-                              (missingOnDisk > 0 ? $" | Відсутні на диску: {missingOnDisk}" : "");
+            StatusText.Text = Loc.T("cs.x0545", newFiles.Count, notPrinted) +
+                              (missingOnDisk > 0 ? Loc.T("cs.x0028", missingOnDisk) : "");
         }
 
         private async void Print_Click(object sender, RoutedEventArgs e)
@@ -779,7 +924,7 @@ namespace ToolArmory
             }
 
             _cts = new CancellationTokenSource();
-            SetBusy(true, forcePdf ? "Запуск експорту в PDF…" : "Запуск конвеєра друку…");
+            SetBusy(true, forcePdf ? Loc.T("cs.x0525") : Loc.T("cs.x0526"));
             PrintProgress.Maximum = list.Count;
             PrintProgress.Value = 0;
 
@@ -804,13 +949,13 @@ namespace ToolArmory
                 }
 
                 StatusText.Text = summary.Cancelled
-                    ? $"Зупинено. Виконано: {summary.Printed}."
-                    : $"Завершено! Виконано: {summary.Printed}, пропущено: {summary.Skipped}, помилки: {summary.Errors}.";
+                    ? Loc.T("cs.x0555", summary.Printed)
+                    : Loc.T("cs.x0506", summary.Printed, summary.Skipped, summary.Errors);
             }
             catch (Exception ex)
             {
-                StatusText.Text = "Помилка друку: " + ex.Message;
-                MessageBox.Show(this, ex.Message, "Помилка конвеєрного друку", MessageBoxButton.OK, MessageBoxImage.Error);
+                StatusText.Text = Loc.T("cs.x0806") + ex.Message;
+                MessageBox.Show(this, ex.Message, Loc.T("cs.x0811"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -824,7 +969,7 @@ namespace ToolArmory
         {
             _cts?.Cancel();
             CancelBtn.IsEnabled = false;
-            StatusText.Text = "Зупинка після завершення поточного креслення…";
+            StatusText.Text = Loc.T("cs.x0556");
         }
 
         private void SetBusy(bool busy, string msg)

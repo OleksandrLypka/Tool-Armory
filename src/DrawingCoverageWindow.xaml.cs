@@ -168,7 +168,7 @@ namespace ToolArmory
 
             try
             {
-                object swApp = SolidWorksDxfExporter.GetOrLaunchSolidWorks(true);
+                object swApp = SolidWorksComHelper.GetOrLaunchSolidWorks(true);
                 int docType = SolidWorksMacroRunner.GetDocTypeFromPath(row.ModelPath);
                 object doc = SolidWorksComHelper.OpenDoc6(swApp, row.ModelPath, docType, out _);
                 if (doc != null)

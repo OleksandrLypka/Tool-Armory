@@ -84,7 +84,7 @@ namespace ToolArmory
         {
             try
             {
-                object swApp = SolidWorksDxfExporter.TryGetActiveSolidWorks();
+                object swApp = SolidWorksComHelper.TryGetActiveSolidWorks();
                 if (swApp == null) return;
                 object doc = SolidWorksComHelper.Call(swApp, "ActiveDoc");
                 if (doc == null) return;
@@ -129,7 +129,7 @@ namespace ToolArmory
 
             try
             {
-                object swApp = SolidWorksDxfExporter.GetOrLaunchSolidWorks(true);
+                object swApp = SolidWorksComHelper.GetOrLaunchSolidWorks(true);
                 int docType = SolidWorksMacroRunner.GetDocTypeFromPath(path);
                 if (docType != 1 && docType != 2) return;
 
@@ -250,7 +250,7 @@ namespace ToolArmory
             {
                 int okCount = await Task.Run(() =>
                 {
-                    object swApp = SolidWorksDxfExporter.GetOrLaunchSolidWorks(true);
+                    object swApp = SolidWorksComHelper.GetOrLaunchSolidWorks(true);
                     int docType = SolidWorksMacroRunner.GetDocTypeFromPath(path);
                     object doc = SolidWorksComHelper.OpenDoc6(swApp, path, docType, out _);
                     if (doc == null) throw new InvalidOperationException("Cannot open SolidWorks document.");
@@ -310,7 +310,7 @@ namespace ToolArmory
                                 if (!string.IsNullOrEmpty(pCode))
                                     SolidWorksComHelper.CallInt(propMgr, "Add3", pCode, 30, string.IsNullOrWhiteSpace(it.Note) ? targetName : it.Note, 1);
                                 if (!string.IsNullOrEmpty(pTitle))
-                                    SolidWorksComHelper.CallInt(propMgr, "Add3", pTitle, 30, $"Люк ревізійний {it.BoxDrawing}", 1);
+                                    SolidWorksComHelper.CallInt(propMgr, "Add3", pTitle, 30, Loc.T("cs.x0656", it.BoxDrawing), 1);
                                 if (!string.IsNullOrEmpty(pW))
                                     SolidWorksComHelper.CallInt(propMgr, "Add3", pW, 30, it.BoxWMm.ToString("0.#", CultureInfo.InvariantCulture), 1);
                                 if (!string.IsNullOrEmpty(pH))

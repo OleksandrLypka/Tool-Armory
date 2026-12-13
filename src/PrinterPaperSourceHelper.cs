@@ -15,11 +15,10 @@ namespace ToolArmory
         private const int PRINTER_ATTRIBUTE_WORK_OFFLINE = 0x00000400;
         private const int PRINTER_STATUS_OFFLINE = 0x00000080;
 
-        public static readonly string[] DefaultPaperSources =
-        {
+        public static string[] DefaultPaperSources => new string[] {
             "Auto",
-            "Roll (Рулон)",
-            "Sheet / Лоток"
+            Loc.T("cs.x0188"),
+            Loc.T("cs.x0195")
         };
 
         private static readonly object BinsCacheLock = new();
@@ -176,7 +175,7 @@ namespace ToolArmory
         }
 
         /// <summary>
-        /// Resolves a UI paper source choice ("Auto", "Roll (Рулон)", "Sheet / Лоток", or exact bin name)
+        /// Resolves a UI paper source choice ("Auto", "Roll", "Sheet / Tray", or exact bin name)
         /// to the Windows DEVMODE dmDefaultSource integer for the given printer. Returns 0 if Auto/default.
         /// </summary>
         public static int ResolveBinId(string printerName, string paperSource)
@@ -197,31 +196,31 @@ namespace ToolArmory
                         return id;
                 }
 
-                // Roll / Рулон match
+                // Roll feed match
                 if (paperSource.Contains("Roll", StringComparison.OrdinalIgnoreCase) ||
-                    paperSource.Contains("Рулон", StringComparison.OrdinalIgnoreCase))
+                    paperSource.Contains(Loc.T("cs.x0919"), StringComparison.OrdinalIgnoreCase))
                 {
                     foreach (var (id, name) in bins)
                     {
                         if (name.Contains("Roll", StringComparison.OrdinalIgnoreCase) ||
-                            name.Contains("Рулон", StringComparison.OrdinalIgnoreCase))
+                            name.Contains(Loc.T("cs.x0919"), StringComparison.OrdinalIgnoreCase))
                             return id;
                     }
                     // Common HP/Canon/Epson roll bin fallback (DMBIN_FORMSOURCE = 15)
                     return 15;
                 }
 
-                // Sheet / Tray / Лоток match
+                // Sheet / Tray match
                 if (paperSource.Contains("Sheet", StringComparison.OrdinalIgnoreCase) ||
-                    paperSource.Contains("Лоток", StringComparison.OrdinalIgnoreCase))
+                    paperSource.Contains(Loc.T("cs.x0655"), StringComparison.OrdinalIgnoreCase))
                 {
                     foreach (var (id, name) in bins)
                     {
                         if (name.Contains("Sheet", StringComparison.OrdinalIgnoreCase) ||
                             name.Contains("Tray", StringComparison.OrdinalIgnoreCase) ||
                             name.Contains("Cassette", StringComparison.OrdinalIgnoreCase) ||
-                            name.Contains("Лоток", StringComparison.OrdinalIgnoreCase) ||
-                            name.Contains("Аркуш", StringComparison.OrdinalIgnoreCase))
+                            name.Contains(Loc.T("cs.x0655"), StringComparison.OrdinalIgnoreCase) ||
+                            name.Contains(Loc.T("cs.x0331"), StringComparison.OrdinalIgnoreCase))
                             return id;
                     }
                     return 1; // DMBIN_UPPER / Tray 1

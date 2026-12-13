@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Microsoft.Win32;
 
 namespace ToolArmory
@@ -70,9 +71,9 @@ namespace ToolArmory
             QuickMassBtn.Content = swDict.Weight;
             QuickMassBtn.Tag = $"{swDict.Weight}|\"SW-Mass\"";
             QuickCodeBtn.Content = swDict.Code;
-            QuickCodeBtn.Tag = $"{swDict.Code}|{{FileName}}";
+            QuickCodeBtn.Tag = $"{swDict.Code}|$PRP:\"SW-File Name\"";
             QuickTitleBtn.Content = swDict.Title;
-            QuickTitleBtn.Tag = $"{swDict.Title}|";
+            QuickTitleBtn.Tag = $"{swDict.Title}|$PRP:\"SW-File Name\"";
             QuickAuthorBtn.Content = swDict.Author;
             QuickAuthorBtn.Tag = $"{swDict.Author}|";
             QuickDateBtn.Content = swDict.Date;
@@ -123,6 +124,13 @@ namespace ToolArmory
             EmptyFoldersPathBox.Text = s.EmptyFoldersLastRoot ?? "";
             EmptyFoldersTempCheck.IsChecked = s.EmptyFoldersIgnoreTemp;
             EmptyFoldersPreviewCheck.IsChecked = s.EmptyFoldersPreviewOnly;
+
+            HoleWzdModeCombo.SelectedIndex = Math.Clamp(s.MacroHoleWzdMode, 0, 2);
+            HoleWzdConfigNameBox.Text = string.IsNullOrWhiteSpace(s.MacroHoleWzdConfigName) ? "DXF_1mm" : s.MacroHoleWzdConfigName;
+            HoleWzdDiaBox.Text = s.MacroHoleWzdDiaMm.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            HoleWzdFilterBox.Text = s.MacroHoleWzdFilter ?? "";
+            HoleWzdCutCheck.IsChecked = s.MacroHoleWzdMakeCut;
+            HoleWzdReturnOrigCheck.IsChecked = s.MacroHoleWzdReturnOrig;
         }
 
         private void SaveRememberedMacroFields()
@@ -150,6 +158,13 @@ namespace ToolArmory
                 s.EmptyFoldersLastRoot = EmptyFoldersPathBox.Text?.Trim() ?? "";
                 s.EmptyFoldersIgnoreTemp = EmptyFoldersTempCheck.IsChecked == true;
                 s.EmptyFoldersPreviewOnly = EmptyFoldersPreviewCheck.IsChecked == true;
+
+                s.MacroHoleWzdMode = Math.Max(0, HoleWzdModeCombo.SelectedIndex);
+                s.MacroHoleWzdConfigName = string.IsNullOrWhiteSpace(HoleWzdConfigNameBox.Text) ? "DXF_1mm" : HoleWzdConfigNameBox.Text.Trim();
+                s.MacroHoleWzdDiaMm = double.TryParse((HoleWzdDiaBox.Text ?? "").Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double hwd) && hwd > 0 ? hwd : 1.0;
+                s.MacroHoleWzdFilter = HoleWzdFilterBox.Text?.Trim() ?? "";
+                s.MacroHoleWzdMakeCut = HoleWzdCutCheck.IsChecked == true;
+                s.MacroHoleWzdReturnOrig = HoleWzdReturnOrigCheck.IsChecked == true;
             });
         }
 
@@ -249,6 +264,7 @@ namespace ToolArmory
             CompCountConfigPanel.Visibility = macro.Kind == MacroKind.BuiltInComponentCount ? Visibility.Visible : Visibility.Collapsed;
             EmptyFoldersConfigPanel.Visibility = macro.Kind == MacroKind.BuiltInDeleteEmptyFolders ? Visibility.Visible : Visibility.Collapsed;
             InsertBlockConfigPanel.Visibility = macro.Kind == MacroKind.BuiltInInsertBlockCenter ? Visibility.Visible : Visibility.Collapsed;
+            HoleWizardConfigPanel.Visibility = macro.Kind == MacroKind.BuiltInHoleWizardEngrave ? Visibility.Visible : Visibility.Collapsed;
             ExternalMacroPanel.Visibility = macro.Kind == MacroKind.ExternalSwMacro ? Visibility.Visible : Visibility.Collapsed;
 
             bool isDedicatedLauncher = macro.Kind == MacroKind.BuiltInLaunchPrint
@@ -331,11 +347,25 @@ namespace ToolArmory
             });
         }
 
+        private void MacroListBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            var macro = MacroListBox.SelectedItem as MacroDefinition;
+            if (macro == null) return;
+            bool isDedicated = macro.Kind == MacroKind.BuiltInLaunchPrint
+                || macro.Kind == MacroKind.BuiltInLaunchDxf
+                || macro.Kind == MacroKind.BuiltInLaunchPropMerge
+                || macro.Kind == MacroKind.BuiltInLaunchRenumber
+                || macro.Kind == MacroKind.BuiltInLaunchDrwCheck;
+            if (isDedicated)
+                LaunchDedicatedTool_Click(sender, e);
+        }
+
         private void LaunchDedicatedTool_Click(object sender, RoutedEventArgs e)
         {
             var macro = MacroListBox.SelectedItem as MacroDefinition;
             if (macro == null) return;
 
+            string queueFolder = _queue.FirstOrDefault()?.FolderPath;
             if (macro.Kind == MacroKind.BuiltInLaunchPrint)
                 new SolidWorksPrintWindow { Owner = this }.Show();
             else if (macro.Kind == MacroKind.BuiltInLaunchDxf)
@@ -343,9 +373,9 @@ namespace ToolArmory
             else if (macro.Kind == MacroKind.BuiltInLaunchPropMerge)
                 OpenPropMerge_Click(sender, e);
             else if (macro.Kind == MacroKind.BuiltInLaunchRenumber)
-                new BatchRenumberWindow { Owner = this }.Show();
+                new BatchRenumberWindow(queueFolder) { Owner = this }.Show();
             else if (macro.Kind == MacroKind.BuiltInLaunchDrwCheck)
-                new DrawingCoverageWindow { Owner = this }.Show();
+                new DrawingCoverageWindow(queueFolder) { Owner = this }.Show();
         }
 
         private void OpenPropMerge_Click(object sender, RoutedEventArgs e)
@@ -453,11 +483,8 @@ namespace ToolArmory
                 return;
             }
 
-            if (_propPresets.Any(p => p.IsBuiltIn && p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-                name += " (custom)";
-
-            var userPresets = SolidWorksMacroStore.LoadUserPropertyPresets();
-            var existing = userPresets.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            var allPresets = SolidWorksMacroStore.LoadUserPropertyPresets();
+            var existing = allPresets.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             var snapshot = CloneCurrentPropertyRules();
             if (existing != null)
             {
@@ -465,10 +492,10 @@ namespace ToolArmory
             }
             else
             {
-                userPresets.Add(new PropertyRulePreset { Name = name, IsBuiltIn = false, Rules = snapshot });
+                allPresets.Add(new PropertyRulePreset { Name = name, IsBuiltIn = false, Rules = snapshot });
             }
 
-            SolidWorksMacroStore.SaveUserPropertyPresets(userPresets);
+            SolidWorksMacroStore.SaveUserPropertyPresets(allPresets);
             ReloadPropPresets(name);
             AppendLog($"[INFO] Saved property preset: {name} ({snapshot.Count} rules)");
             MessageBox.Show(this, string.Format(Loc.T("swmacro.props.preset.saved"), name, snapshot.Count), Title, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -478,17 +505,22 @@ namespace ToolArmory
         {
             var preset = PropPresetCombo.SelectedItem as PropertyRulePreset
                 ?? _propPresets.FirstOrDefault(p => p.Name.Equals(PropPresetCombo.Text?.Trim(), StringComparison.OrdinalIgnoreCase));
-            if (preset == null || preset.IsBuiltIn)
-            {
-                MessageBox.Show(this, Loc.T("swmacro.props.preset.cantdel"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
+            if (preset == null) return;
 
-            var userPresets = SolidWorksMacroStore.LoadUserPropertyPresets();
-            userPresets.RemoveAll(p => p.Name.Equals(preset.Name, StringComparison.OrdinalIgnoreCase));
-            SolidWorksMacroStore.SaveUserPropertyPresets(userPresets);
+            var allPresets = SolidWorksMacroStore.LoadUserPropertyPresets();
+            allPresets.RemoveAll(p => p.Name.Equals(preset.Name, StringComparison.OrdinalIgnoreCase));
+            SolidWorksMacroStore.SaveUserPropertyPresets(allPresets);
             ReloadPropPresets();
             AppendLog($"[INFO] Deleted property preset: {preset.Name}");
+        }
+
+        private void ResetPropPresets_Click(object sender, RoutedEventArgs e)
+        {
+            if (MessageBox.Show(this, Loc.T("cat.reset.confirm"), Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+            SolidWorksMacroStore.ResetPropertyPresetsToDefaults();
+            ReloadPropPresets();
+            AppendLog("[INFO] Reset property presets to factory defaults.");
         }
 
         private void ExportPropRulesJson_Click(object sender, RoutedEventArgs e)
@@ -1404,6 +1436,15 @@ namespace ToolArmory
                     RootFolder = EmptyFoldersPathBox.Text?.Trim() ?? "",
                     IgnoreSwTempFiles = EmptyFoldersTempCheck.IsChecked == true,
                     PreviewOnly = EmptyFoldersPreviewCheck.IsChecked == true
+                },
+                HoleWizardOptions = new HoleWizardEngraveOptions
+                {
+                    Mode = Math.Max(0, HoleWzdModeCombo.SelectedIndex),
+                    TargetConfigName = string.IsNullOrWhiteSpace(HoleWzdConfigNameBox.Text) ? "DXF_1mm" : HoleWzdConfigNameBox.Text.Trim(),
+                    TargetDiameterMm = double.TryParse((HoleWzdDiaBox.Text ?? "").Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double hwDia) && hwDia > 0 ? hwDia : 1.0,
+                    NameFilter = HoleWzdFilterBox.Text?.Trim() ?? "",
+                    MakeThroughCut = HoleWzdCutCheck.IsChecked == true,
+                    ReturnToOriginalConfig = HoleWzdReturnOrigCheck.IsChecked == true
                 }
             };
 

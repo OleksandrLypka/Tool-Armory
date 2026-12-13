@@ -80,14 +80,14 @@ namespace ToolArmory
             string paperSource = "Auto")
         {
             if (!File.Exists(pdfPath))
-                throw new FileNotFoundException("PDF файл не знайдено.", pdfPath);
+                throw new FileNotFoundException(Loc.T("cs.x0172"), pdfPath);
             if (string.IsNullOrWhiteSpace(printerName))
-                throw new InvalidOperationException("Не вказано принтер для друку PDF.");
+                throw new InvalidOperationException(Loc.T("cs.x0712"));
 
             // Render all pages first (WinRT async -> frozen BitmapSources)
             var pageImages = RenderAllPagesForPrint(pdfPath, dpi: 250);
             if (pageImages.Count == 0)
-                throw new InvalidOperationException("PDF файл не містить сторінок або не вдалося його відкрити.");
+                throw new InvalidOperationException(Loc.T("cs.x0173"));
 
             Exception threadEx = null;
             var sta = new Thread(() =>
@@ -106,7 +106,7 @@ namespace ToolArmory
             sta.Join();
 
             if (threadEx != null)
-                throw new InvalidOperationException("Помилка друку PDF: " + threadEx.Message, threadEx);
+                throw new InvalidOperationException(Loc.T("cs.x0805") + threadEx.Message, threadEx);
         }
 
         private static List<BitmapSource> RenderAllPagesForPrint(string pdfPath, double dpi)
@@ -168,7 +168,7 @@ namespace ToolArmory
                 }
             }
             if (pq == null)
-                throw new InvalidOperationException($"Принтер «{printerName}» не знайдено.");
+                throw new InvalidOperationException(Loc.T("cs.x0858", printerName));
 
             using (pq)
             {
@@ -178,10 +178,10 @@ namespace ToolArmory
                 if (!string.IsNullOrWhiteSpace(paperSource))
                 {
                     if (paperSource.Contains("Roll", StringComparison.OrdinalIgnoreCase) ||
-                        paperSource.Contains("Рулон", StringComparison.OrdinalIgnoreCase))
+                        paperSource.Contains(Loc.T("cs.x0919"), StringComparison.OrdinalIgnoreCase))
                         ticket.InputBin = InputBin.Tractor; // or AutoSelect; Roll plotters also respond to Tractor/AutoSheetFeeder
                     else if (paperSource.Contains("Sheet", StringComparison.OrdinalIgnoreCase) ||
-                             paperSource.Contains("Лоток", StringComparison.OrdinalIgnoreCase))
+                             paperSource.Contains(Loc.T("cs.x0655"), StringComparison.OrdinalIgnoreCase))
                         ticket.InputBin = InputBin.AutoSheetFeeder;
                 }
 
@@ -191,10 +191,10 @@ namespace ToolArmory
 
                 if (!string.IsNullOrWhiteSpace(orientation))
                 {
-                    if (orientation.StartsWith("Книжк", StringComparison.OrdinalIgnoreCase) ||
+                    if (orientation.StartsWith(Loc.T("cs.x0581"), StringComparison.OrdinalIgnoreCase) ||
                         orientation.Equals("Portrait", StringComparison.OrdinalIgnoreCase))
                         ticket.PageOrientation = PageOrientation.Portrait;
-                    else if (orientation.StartsWith("Альбом", StringComparison.OrdinalIgnoreCase) ||
+                    else if (orientation.StartsWith(Loc.T("cs.x0325"), StringComparison.OrdinalIgnoreCase) ||
                              orientation.Equals("Landscape", StringComparison.OrdinalIgnoreCase))
                         ticket.PageOrientation = PageOrientation.Landscape;
                 }

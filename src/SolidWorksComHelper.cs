@@ -1,15 +1,71 @@
 using System;
+using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.InteropServices;
 
 namespace ToolArmory
 {
     /// <summary>
-    /// Shared IDispatch COM late-binding helpers for SolidWorks automation
+    /// Shared SolidWorks COM connection & IDispatch late-binding helpers
     /// (avoids .NET 8 DLR TYPE_E_ELEMENTNOTFOUND issues on SolidWorks COM objects).
     /// </summary>
     internal static class SolidWorksComHelper
     {
         private const int SwOpenDocOptionsSilent = 1;
+
+        [DllImport("ole32.dll")]
+        private static extern int CLSIDFromProgID([MarshalAs(UnmanagedType.LPWStr)] string lpszProgID, out Guid pclsid);
+
+        [DllImport("oleaut32.dll", PreserveSig = false)]
+        private static extern void GetActiveObject(ref Guid rclsid, IntPtr pvReserved, [MarshalAs(UnmanagedType.IUnknown)] out object ppunk);
+
+        public static object TryGetActiveSolidWorks()
+        {
+            try
+            {
+                int hr = CLSIDFromProgID("SldWorks.Application", out Guid clsid);
+                if (hr != 0) return null;
+                GetActiveObject(ref clsid, IntPtr.Zero, out object app);
+                return app;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public static object GetOrLaunchSolidWorks(bool launchIfNotRunning)
+        {
+            object swApp = TryGetActiveSolidWorks();
+            if (swApp != null) return swApp;
+
+            // Never spawn a second parallel SLDWORKS.exe if SolidWorks is already running/starting (or elevated)
+            try
+            {
+                if (Process.GetProcessesByName("SLDWORKS").Length > 0)
+                    throw new InvalidOperationException(Loc.T("cs.x0871"));
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch { }
+
+            if (!launchIfNotRunning)
+                throw new InvalidOperationException(Loc.T("cs.x0199"));
+
+            Type swType = Type.GetTypeFromProgID("SldWorks.Application");
+            if (swType == null)
+                throw new InvalidOperationException(Loc.T("cs.x0198"));
+
+            swApp = Activator.CreateInstance(swType);
+            if (swApp == null)
+                throw new InvalidOperationException(Loc.T("cs.x0702"));
+
+            try { SetProp(swApp, "Visible", true); } catch { }
+            try { SetProp(swApp, "UserControl", true); } catch { }
+            return swApp;
+        }
 
         public static object Call(object target, string name, params object[] args)
         {

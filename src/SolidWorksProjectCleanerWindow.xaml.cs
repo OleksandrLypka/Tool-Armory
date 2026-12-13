@@ -41,8 +41,8 @@ namespace ToolArmory
         {
             var dlg = new OpenFileDialog
             {
-                Title = "Оберіть збірку SolidWorks (.SLDASM)",
-                Filter = "SolidWorks Assembly (*.sldasm)|*.sldasm|Усі файли (*.*)|*.*",
+                Title = Loc.T("cs.x0731"),
+                Filter = Loc.T("cs.x0196"),
                 Multiselect = true
             };
             if (dlg.ShowDialog(this) != true) return;
@@ -60,7 +60,7 @@ namespace ToolArmory
             string active = SolidWorksDxfExporter.TryGetActiveAssemblyPath();
             if (string.IsNullOrWhiteSpace(active))
             {
-                MessageBox.Show(this, "Активну збірку в SolidWorks не знайдено.", "SolidWorks", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Loc.T("cs.x0324"), "SolidWorks", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             if (!_assemblies.Contains(active, StringComparer.OrdinalIgnoreCase))
@@ -77,7 +77,7 @@ namespace ToolArmory
 
         private void BrowseFolder_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new OpenFolderDialog { Title = "Оберіть папку проєкту" };
+            var dlg = new OpenFolderDialog { Title = Loc.T("cs.x0736") };
             if (Directory.Exists(FolderBox.Text)) dlg.InitialDirectory = FolderBox.Text;
             if (dlg.ShowDialog(this) == true)
                 FolderBox.Text = dlg.FolderName;
@@ -99,7 +99,7 @@ namespace ToolArmory
             string folder = FolderBox.Text?.Trim() ?? "";
             if (_assemblies.Count == 0 || !Directory.Exists(folder))
             {
-                MessageBox.Show(this, "Додайте хоча б одну збірку (.SLDASM) та вкажіть існуючу папку проєкту.", "Очищення проєкту", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Loc.T("cs.x0477"), Loc.T("cs.x0769"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -110,7 +110,7 @@ namespace ToolArmory
 
             _isBusy = true;
             ScanBtn.IsEnabled = CleanBtn.IsEnabled = false;
-            StatusText.Text = "Сканування збірок і папки проєкту…";
+            StatusText.Text = Loc.T("cs.x0935");
 
             try
             {
@@ -143,8 +143,8 @@ namespace ToolArmory
 
                         var fi = new FileInfo(full);
                         string sz = fi.Length >= 1024 * 1024
-                            ? $"{fi.Length / (1024.0 * 1024.0):0.0} МБ"
-                            : $"{Math.Max(1, fi.Length / 1024)} КБ";
+                            ? Loc.T("cs.x0241", $"{fi.Length / (1024.0 * 1024.0):0.0}")
+                            : Loc.T("cs.x0240", Math.Max(1, fi.Length / 1024));
                         unusedList.Add(new UnusedSwFileItem
                         {
                             FileName = name,
@@ -158,11 +158,11 @@ namespace ToolArmory
 
                 _unused.Clear();
                 foreach (var item in found) _unused.Add(item);
-                StatusText.Text = $"Знайдено невикористовуваних файлів: {_unused.Count}. Перевірте список перед очищенням.";
+                StatusText.Text = Loc.T("cs.x0544", _unused.Count);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, "Помилка сканування", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(this, ex.Message, Loc.T("cs.x0814"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -180,10 +180,10 @@ namespace ToolArmory
             bool permanent = DeleteRadio.IsChecked == true;
             string folder = FolderBox.Text?.Trim() ?? "";
             string msg = permanent
-                ? $"Видалити НАЗАВЖДИ {toClean.Count} файлів? Цю дію неможливо скасувати."
-                : $"Перемістити {toClean.Count} файлів у папку _Unused_Backup?";
+                ? Loc.T("cs.x0388", toClean.Count)
+                : Loc.T("cs.x0777", toClean.Count);
 
-            if (MessageBox.Show(this, msg, "Підтвердження", MessageBoxButton.YesNo, permanent ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (MessageBox.Show(this, msg, Loc.T("cs.x0888"), MessageBoxButton.YesNo, permanent ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
             string backupRoot = Path.Combine(folder, "_Unused_Backup");
@@ -211,8 +211,8 @@ namespace ToolArmory
             }
 
             StatusText.Text = permanent
-                ? $"Видалено файлів: {ok}."
-                : $"Переміщено в _Unused_Backup: {ok} файлів.";
+                ? Loc.T("cs.x0385", ok)
+                : Loc.T("cs.x0778", ok);
         }
     }
 }

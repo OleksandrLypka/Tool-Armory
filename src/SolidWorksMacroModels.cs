@@ -26,7 +26,8 @@ namespace ToolArmory
         BuiltInMatesTool = 16,
         BuiltInComponentCount = 17,
         BuiltInDeleteEmptyFolders = 18,
-        BuiltInInsertBlockCenter = 19
+        BuiltInInsertBlockCenter = 19,
+        BuiltInHoleWizardEngrave = 20
     }
 
     public enum PropertyActionType
@@ -273,6 +274,19 @@ namespace ToolArmory
         public bool PreviewOnly { get; set; } = false;
     }
 
+    public class HoleWizardEngraveOptions
+    {
+        // 0 = New configuration (e.g. DXF_1mm): suppress Hole Wizard + create Ø1 mm sketch ONLY in that config
+        // 1 = New configuration: suppress Hole Wizard ONLY in that config (no sketch)
+        // 2 = Unsuppress (restore) Hole Wizard in active config & suppress TA_Engrave sketches
+        public int Mode { get; set; } = 0;
+        public string TargetConfigName { get; set; } = "DXF_1mm";
+        public double TargetDiameterMm { get; set; } = 1.0;
+        public string NameFilter { get; set; } = "";
+        public bool MakeThroughCut { get; set; } = true;
+        public bool ReturnToOriginalConfig { get; set; } = false;
+    }
+
     public class MacroRunOptions
     {
         public bool LaunchSwIfNotRunning { get; set; } = true;
@@ -289,5 +303,6 @@ namespace ToolArmory
         public MatesToolOptions MatesOptions { get; set; } = new();
         public ComponentCountOptions ComponentCountOptions { get; set; } = new();
         public DeleteEmptyFoldersOptions DeleteEmptyFoldersOptions { get; set; } = new();
+        public HoleWizardEngraveOptions HoleWizardOptions { get; set; } = new();
     }
 }

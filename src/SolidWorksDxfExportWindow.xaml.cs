@@ -19,6 +19,7 @@ namespace ToolArmory
     public partial class SolidWorksDxfExportWindow : Window
     {
         private readonly ObservableCollection<DxfExportItem> _items = new();
+        private UndoRedoController _undo;
         private CancellationTokenSource _cts;
         private bool _isBusy;
 
@@ -30,10 +31,53 @@ namespace ToolArmory
 
             LoadSavedState();
             ApplyFolderGrouping();
+            ApplyQueueFilter();
+            _items.CollectionChanged += (_, _) => UpdateFilterCount();
             UpdateModeVisibility();
             RefreshMacroPreview();
+            _undo = UndoRedoManager.Attach(this, CaptureQueueSnapshot, RestoreQueueSnapshot);
 
             Closing += (_, _) => SaveState();
+        }
+
+        private string CaptureQueueSnapshot()
+        {
+            var data = _items
+                .Where(x => !string.IsNullOrWhiteSpace(x.PartPath))
+                .Select(x => new SavedDxfQueueItem
+                {
+                    PartPath = x.PartPath,
+                    PartName = x.PartName,
+                    IsSelected = x.IsSelected,
+                    DxfPath = x.DxfPath
+                }).ToList();
+            return JsonSerializer.Serialize(data);
+        }
+
+        private void RestoreQueueSnapshot(string json)
+        {
+            var data = JsonSerializer.Deserialize<List<SavedDxfQueueItem>>(json);
+            if (data == null) return;
+            _items.Clear();
+            int idx = 1;
+            foreach (var saved in data)
+            {
+                if (string.IsNullOrWhiteSpace(saved.PartPath)) continue;
+                bool exists = File.Exists(saved.PartPath);
+                _items.Add(new DxfExportItem
+                {
+                    Index = idx++,
+                    IsSelected = saved.IsSelected,
+                    PartName = string.IsNullOrWhiteSpace(saved.PartName) ? Path.GetFileNameWithoutExtension(saved.PartPath) : saved.PartName,
+                    PartPath = saved.PartPath,
+                    DxfPath = saved.DxfPath ?? "",
+                    Status = exists ? DxfItemStatus.Pending : DxfItemStatus.Error,
+                    StatusText = exists ? Loc.T("cs.x0770") : Loc.T("cs.x1478")
+                });
+            }
+            ApplyQueueFilter();
+            UpdateKpis(_items.Count, 0, CountSkipped(_items.ToList()), 0);
+            SaveState();
         }
 
         private void LoadSavedState()
@@ -56,6 +100,8 @@ namespace ToolArmory
             SkipExistingCheck.IsChecked = s.SwDxfSkipExisting;
             SheetMetalOnlyCheck.IsChecked = s.SwDxfSheetMetalOnly;
             LaunchSwCheck.IsChecked = s.SwDxfLaunchIfNotRunning;
+            ScanFilterCombo.SelectedIndex = Math.Clamp(s.SwDxfScanFilterMode, 0, 2);
+            ExcludeMaskBox.Text = s.SwDxfExcludeMask ?? "";
 
             BendLinesCheck.IsChecked = s.SwDxfIncludeBendLines;
             SketchesCheck.IsChecked = s.SwDxfIncludeSketches;
@@ -80,7 +126,7 @@ namespace ToolArmory
                         PartPath = saved.PartPath,
                         DxfPath = saved.DxfPath ?? "",
                         Status = exists ? DxfItemStatus.Pending : DxfItemStatus.Error,
-                        StatusText = exists ? "Очікує (збережено)" : "✖ Файл не знайдено"
+                        StatusText = exists ? Loc.T("cs.x0770") : Loc.T("cs.x1478")
                     });
                 }
                 UpdateKpis(_items.Count, 0, 0, 0);
@@ -116,8 +162,11 @@ namespace ToolArmory
                 s.SwDxfIncludeHiddenEdges = opt.IncludeHiddenEdges;
                 s.SwDxfMergeCoplanarFaces = opt.MergeCoplanarFaces;
                 s.SwDxfIncludeBoundingBox = opt.IncludeBoundingBox;
+                s.SwDxfScanFilterMode = opt.ScanFilterMode;
+                s.SwDxfExcludeMask = opt.ExcludeMask;
                 s.SwDxfQueue = savedQueue;
             });
+            _undo?.Record();
         }
 
         private void SourceMode_Changed(object sender, RoutedEventArgs e)
@@ -132,6 +181,7 @@ namespace ToolArmory
         {
             if (!IsLoaded) return;
             RefreshMacroPreview();
+            ApplyQueueFilter();
             SaveState();
         }
 
@@ -161,6 +211,8 @@ namespace ToolArmory
                 SkipExistingDxf = SkipExistingCheck.IsChecked == true,
                 SheetMetalOnly = SheetMetalOnlyCheck.IsChecked == true,
                 LaunchIfNotRunning = LaunchSwCheck.IsChecked == true,
+                ScanFilterMode = Math.Clamp(ScanFilterCombo?.SelectedIndex ?? 0, 0, 2),
+                ExcludeMask = ExcludeMaskBox?.Text?.Trim() ?? "",
                 IncludeBendLines = BendLinesCheck.IsChecked == true,
                 IncludeSketches = SketchesCheck.IsChecked == true,
                 IncludeFormingTools = FormingToolsCheck.IsChecked == true,
@@ -180,8 +232,8 @@ namespace ToolArmory
         {
             var dlg = new OpenFileDialog
             {
-                Title = "Оберіть файл збірки SolidWorks (.SLDASM)",
-                Filter = "SolidWorks Assembly (*.sldasm)|*.sldasm|Усі файли (*.*)|*.*"
+                Title = Loc.T("cs.x0740"),
+                Filter = Loc.T("cs.x0196")
             };
             if (dlg.ShowDialog(this) == true)
             {
@@ -197,7 +249,7 @@ namespace ToolArmory
             if (string.IsNullOrWhiteSpace(activePath))
             {
                 MessageBox.Show(this,
-                    "Активну збірку в SolidWorks не знайдено (або збірка ще не збережена).",
+                    Loc.T("cs.x0323"),
                     "SolidWorks", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
@@ -208,7 +260,7 @@ namespace ToolArmory
         {
             var dlg = new OpenFolderDialog
             {
-                Title = "Оберіть папку(и) з деталями (.SLDPRT)",
+                Title = Loc.T("cs.x0737"),
                 Multiselect = true
             };
             if (dlg.ShowDialog(this) != true) return;
@@ -226,8 +278,8 @@ namespace ToolArmory
         {
             var dlg = new OpenFileDialog
             {
-                Title = "Оберіть деталі SolidWorks (.SLDPRT)",
-                Filter = "SolidWorks Part (*.sldprt)|*.sldprt|Усі файли (*.*)|*.*",
+                Title = Loc.T("cs.x0730"),
+                Filter = Loc.T("cs.x0197"),
                 Multiselect = true
             };
             if (Directory.Exists(SourceFolderBox.Text))
@@ -250,29 +302,117 @@ namespace ToolArmory
 
             UpdateKpis(_items.Count, 0, CountSkipped(_items.ToList()), 0);
             SaveState();
-            StatusText.Text = $"Додано файлів: {added}. Усього в списку: {_items.Count}.";
+            StatusText.Text = Loc.T("cs.x0481", added, _items.Count);
         }
 
         private void SelectAll_Click(object sender, RoutedEventArgs e)
         {
-            foreach (var item in _items) item.IsSelected = true;
+            foreach (var item in GetVisibleItems()) item.IsSelected = true;
+            UpdateFilterCount();
+            SaveState();
         }
 
         private void DeselectAll_Click(object sender, RoutedEventArgs e)
         {
-            foreach (var item in _items) item.IsSelected = false;
+            foreach (var item in GetVisibleItems()) item.IsSelected = false;
+            UpdateFilterCount();
+            SaveState();
+        }
+
+        private void QueueFilter_Changed(object sender, EventArgs e)
+        {
+            if (IsLoaded) ApplyQueueFilter();
+        }
+
+        private void ClearFilter_Click(object sender, RoutedEventArgs e)
+        {
+            if (QueueSearchBox != null) QueueSearchBox.Text = "";
+            if (QueueStatusFilterCombo != null) QueueStatusFilterCombo.SelectedIndex = 0;
+            ApplyQueueFilter();
+        }
+
+        private string ResolveDxfPath(DxfExportItem item)
+        {
+            string outDir = OutputFolderBox?.Text?.Trim() ?? "";
+            if (!string.IsNullOrWhiteSpace(outDir) && !string.IsNullOrWhiteSpace(item.PartName))
+                return Path.Combine(outDir, item.PartName + ".dxf");
+            return item.DxfPath ?? "";
+        }
+
+        private bool ItemHasDxfOnDisk(DxfExportItem item)
+        {
+            string dxf = ResolveDxfPath(item);
+            return !string.IsNullOrWhiteSpace(dxf) && File.Exists(dxf);
+        }
+
+        private bool ItemIsNewerThanDxf(DxfExportItem item)
+        {
+            string dxf = ResolveDxfPath(item);
+            if (string.IsNullOrWhiteSpace(item.PartPath) || string.IsNullOrWhiteSpace(dxf)) return false;
+            if (!File.Exists(item.PartPath) || !File.Exists(dxf)) return false;
+            try { return File.GetLastWriteTimeUtc(item.PartPath) > File.GetLastWriteTimeUtc(dxf).AddSeconds(2); }
+            catch { return false; }
+        }
+
+        private void ApplyQueueFilter()
+        {
+            var view = CollectionViewSource.GetDefaultView(_items);
+            if (view == null) return;
+
+            string query = QueueSearchBox?.Text?.Trim() ?? "";
+            int flt = QueueStatusFilterCombo?.SelectedIndex ?? 0;
+
+            if (string.IsNullOrEmpty(query) && flt == 0)
+            {
+                view.Filter = null;
+            }
+            else
+            {
+                view.Filter = obj =>
+                {
+                    if (obj is not DxfExportItem item) return false;
+                    if (!QueueHelper.MatchesSearch(query, item.PartName, item.FolderPath, item.StatusText, item.Details))
+                        return false;
+
+                    return flt switch
+                    {
+                        1 => !ItemHasDxfOnDisk(item),
+                        2 => ItemIsNewerThanDxf(item),
+                        3 => ItemHasDxfOnDisk(item),
+                        4 => item.IsSelected,
+                        5 => item.Status != DxfItemStatus.SkippedNotSheetMetal,
+                        6 => item.Status == DxfItemStatus.Error || (!string.IsNullOrWhiteSpace(item.PartPath) && !File.Exists(item.PartPath)),
+                        _ => true
+                    };
+                };
+            }
+            UpdateFilterCount();
+        }
+
+        private void UpdateFilterCount()
+        {
+            if (FilterCountText == null) return;
+            var view = CollectionViewSource.GetDefaultView(_items);
+            int shown = view?.Cast<object>().Count() ?? _items.Count;
+            FilterCountText.Text = Loc.T("q.shown", shown, _items.Count);
+        }
+
+        private List<DxfExportItem> GetVisibleItems()
+        {
+            var view = CollectionViewSource.GetDefaultView(_items);
+            return view != null ? view.OfType<DxfExportItem>().ToList() : _items.ToList();
         }
 
         private void RemoveRow_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy || sender is not System.Windows.Controls.Button btn || btn.DataContext is not DxfExportItem item) return;
-            if (!QueueHelper.ConfirmDelete(this, $"Видалити «{item.PartName}» зі списку DXF?")) return;
+            if (!QueueHelper.ConfirmDelete(this, Loc.T("cs.x0387", item.PartName))) return;
             _items.Remove(item);
             for (int i = 0; i < _items.Count; i++) _items[i].Index = i + 1;
             PartsGrid.Items.Refresh();
             UpdateKpis(_items.Count, 0, CountSkipped(_items.ToList()), 0);
             SaveState();
-            StatusText.Text = $"Видалено «{item.PartName}». Залишилось: {_items.Count}.";
+            StatusText.Text = Loc.T("cs.x0381", item.PartName, _items.Count);
         }
 
         private void RemoveSelected_Click(object sender, RoutedEventArgs e)
@@ -281,16 +421,16 @@ namespace ToolArmory
             var selected = PartsGrid.SelectedItems.OfType<DxfExportItem>().ToList();
             if (selected.Count == 0)
             {
-                MessageBox.Show(this, "Виділіть рядки у таблиці для видалення.", "Видалення", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Loc.T("cs.x0397"), Loc.T("cs.x0380"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            if (!QueueHelper.ConfirmDelete(this, $"Видалити вибрані деталі ({selected.Count} шт.) зі списку DXF?")) return;
+            if (!QueueHelper.ConfirmDelete(this, Loc.T("cs.x0389", selected.Count))) return;
             foreach (var item in selected) _items.Remove(item);
             for (int i = 0; i < _items.Count; i++) _items[i].Index = i + 1;
             PartsGrid.Items.Refresh();
             UpdateKpis(_items.Count, 0, CountSkipped(_items.ToList()), 0);
             SaveState();
-            StatusText.Text = $"Видалено вибраних: {selected.Count}. Залишилось: {_items.Count}.";
+            StatusText.Text = Loc.T("cs.x0382", selected.Count, _items.Count);
         }
 
         private void FindMissing_Click(object sender, RoutedEventArgs e)
@@ -304,12 +444,14 @@ namespace ToolArmory
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
+            var excludeTokens = QueueHelper.ParseExcludeTokens(options.ExcludeMask);
             int added = 0;
             foreach (string folder in folders)
             {
                 foreach (string file in Directory.EnumerateFiles(folder, "*.sldprt", opt))
                 {
                     if (Path.GetFileName(file).StartsWith("~$", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (QueueHelper.IsExcludedByMask(file, excludeTokens)) continue;
                     if (_items.Any(x => x.PartPath.Equals(file, StringComparison.OrdinalIgnoreCase))) continue;
 
                     _items.Add(SolidWorksDxfExporter.CreateItem(_items.Count + 1, file, options));
@@ -317,7 +459,7 @@ namespace ToolArmory
                 }
             }
 
-            // Check only items whose DXF is missing on disk
+            // Check only items whose DXF is missing on disk (or outdated when ScanFilterMode == 2)
             string outDir = options.OutputFolder;
             int missingDxf = 0;
             foreach (var item in _items)
@@ -326,40 +468,42 @@ namespace ToolArmory
                     ? Path.Combine(outDir, item.PartName + ".dxf")
                     : item.DxfPath;
                 bool hasDxf = !string.IsNullOrWhiteSpace(dxf) && File.Exists(dxf);
-                item.IsSelected = !hasDxf;
-                if (!hasDxf) missingDxf++;
+                bool needExport = !hasDxf || (options.ScanFilterMode == 2 && ItemIsNewerThanDxf(item));
+                item.IsSelected = needExport;
+                if (needExport) missingDxf++;
             }
+            ApplyQueueFilter();
 
             if (ShowThumbnailsCheck.IsChecked == true && added > 0)
                 _ = LoadThumbnailsAsync(_items.ToList());
 
             UpdateKpis(_items.Count, 0, CountSkipped(_items.ToList()), 0);
             SaveState();
-            StatusText.Text = $"Додано нових деталей: {added} | Відмічено ✓ без готового DXF: {missingDxf}.";
+            StatusText.Text = Loc.T("cs.x0480", added, missingDxf);
         }
 
         private void ClearItems_Click(object sender, RoutedEventArgs e)
         {
             if (_isBusy || _items.Count == 0) return;
-            if (!QueueHelper.ConfirmDelete(this, $"Очистити весь список деталей ({_items.Count} шт.)?")) return;
+            if (!QueueHelper.ConfirmDelete(this, Loc.T("cs.x0767", _items.Count))) return;
             _items.Clear();
             UpdateKpis(0, 0, 0, 0);
             SaveState();
-            StatusText.Text = "Список деталей очищено.";
+            StatusText.Text = Loc.T("cs.x0943");
         }
 
         private void SaveQueueFile_Click(object sender, RoutedEventArgs e)
         {
             if (_items.Count == 0)
             {
-                MessageBox.Show(this, "Список порожній — нічого зберігати.", "Збереження списку", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Loc.T("cs.x0944"), Loc.T("cs.x0532"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             var dlg = new SaveFileDialog
             {
-                Title = "Зберегти список деталей DXF у файл",
-                Filter = "Список DXF ToolArmory (*.tadxf)|*.tadxf|JSON файл (*.json)|*.json",
+                Title = Loc.T("cs.x0529"),
+                Filter = Loc.T("cs.x0941"),
                 FileName = "DxfQueue.tadxf"
             };
             if (dlg.ShowDialog(this) != true) return;
@@ -375,7 +519,7 @@ namespace ToolArmory
                 }).ToList();
 
             QueueHelper.SaveQueueToFile(data, dlg.FileName);
-            StatusText.Text = $"Список ({data.Count} деталей) збережено: {dlg.FileName}";
+            StatusText.Text = Loc.T("cs.x0940", data.Count, dlg.FileName);
         }
 
         private void LoadQueueFile_Click(object sender, RoutedEventArgs e)
@@ -384,8 +528,8 @@ namespace ToolArmory
 
             var dlg = new OpenFileDialog
             {
-                Title = "Відкрити збережений список деталей DXF",
-                Filter = "Список DXF ToolArmory (*.tadxf;*.json)|*.tadxf;*.json|Усі файли (*.*)|*.*"
+                Title = Loc.T("cs.x0421"),
+                Filter = Loc.T("cs.x0942")
             };
             if (dlg.ShowDialog(this) != true) return;
 
@@ -394,15 +538,15 @@ namespace ToolArmory
                 var data = QueueHelper.LoadQueueFromFile<SavedDxfQueueItem>(dlg.FileName);
                 if (data == null || data.Count == 0)
                 {
-                    MessageBox.Show(this, "Файл списку порожній або має невірний формат.", "Завантаження списку", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(this, Loc.T("cs.x1072"), Loc.T("cs.x0502"), MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
                 if (_items.Count > 0)
                 {
                     var res = MessageBox.Show(this,
-                        "Замінити поточний список? (Так — замінити, Ні — додати до поточного)",
-                        "Завантаження списку",
+                        Loc.T("cs.x0519"),
+                        Loc.T("cs.x0502"),
                         MessageBoxButton.YesNoCancel,
                         MessageBoxImage.Question);
                     if (res == MessageBoxResult.Cancel) return;
@@ -424,7 +568,7 @@ namespace ToolArmory
                         PartPath = saved.PartPath,
                         DxfPath = saved.DxfPath ?? "",
                         Status = exists ? DxfItemStatus.Pending : DxfItemStatus.Error,
-                        StatusText = exists ? "Очікує" : "✖ Файл не знайдено"
+                        StatusText = exists ? Loc.T("swmacro.status.pending") : Loc.T("cs.x1478")
                     });
                     added++;
                 }
@@ -433,11 +577,11 @@ namespace ToolArmory
                     _ = LoadThumbnailsAsync(_items.ToList());
                 UpdateKpis(_items.Count, 0, CountSkipped(_items.ToList()), 0);
                 SaveState();
-                StatusText.Text = $"Завантажено з файлу: {added} деталей. Усього: {_items.Count}.";
+                StatusText.Text = Loc.T("cs.x0504", added, _items.Count);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Не вдалося прочитати файл списку:\n" + ex.Message, "Помилка", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(this, Loc.T("cs.x0708") + ex.Message, Loc.T("swmacro.status.error"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -447,7 +591,7 @@ namespace ToolArmory
             var hiRes = SolidWorksThumbnailHelper.GetThumbnail(item.PartPath, 1024) ?? item.Thumbnail;
             if (hiRes == null)
             {
-                MessageBox.Show(this, "Не вдалося отримати зображення для перегляду.", "Перегляд", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Loc.T("cs.x0707"), Loc.T("cs.x0774"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             e.Handled = true;
@@ -491,14 +635,14 @@ namespace ToolArmory
             if (_isBusy || sender is not System.Windows.Controls.Button btn || btn.Tag is not string folder) return;
             int count = _items.Count(x => string.Equals(x.FolderPath, folder, StringComparison.OrdinalIgnoreCase));
             if (count == 0) return;
-            if (!QueueHelper.ConfirmDelete(this, $"Видалити папку «{folder}» ({count} деталей) зі списку?")) return;
+            if (!QueueHelper.ConfirmDelete(this, Loc.T("cs.x0392", folder, count))) return;
             int removed = QueueHelper.RemoveFolder(_items, x => x.FolderPath, (x, i) => x.Index = i, folder);
             if (removed == 0) return;
 
             PartsGrid.Items.Refresh();
             UpdateKpis(_items.Count, 0, CountSkipped(_items.ToList()), 0);
             SaveState();
-            StatusText.Text = $"Видалено папку «{folder}» ({removed} деталей). Залишилось: {_items.Count}.";
+            StatusText.Text = Loc.T("cs.x0383", folder, removed, _items.Count);
         }
 
         private void ApplyFolderGrouping()
@@ -511,6 +655,12 @@ namespace ToolArmory
             if (GroupByFolderCheck?.IsChecked == true)
                 view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(DxfExportItem.FolderPath)));
         }
+
+        private void CollapseAllFolders_Click(object sender, RoutedEventArgs e) =>
+            QueueHelper.SetAllFolderGroupsExpanded(PartsGrid, false);
+
+        private void ExpandAllFolders_Click(object sender, RoutedEventArgs e) =>
+            QueueHelper.SetAllFolderGroupsExpanded(PartsGrid, true);
 
         private void ShowThumbnailsCheck_Changed(object sender, RoutedEventArgs e)
         {
@@ -528,7 +678,7 @@ namespace ToolArmory
         {
             var dlg = new OpenFolderDialog
             {
-                Title = "Оберіть папку для збереження DXF"
+                Title = Loc.T("cs.x0733")
             };
             if (dlg.ShowDialog(this) == true)
             {
@@ -567,7 +717,7 @@ namespace ToolArmory
         private async Task<bool> ScanPartsAsync()
         {
             var options = ReadOptions();
-            SetBusy(true, "Пошук деталей…");
+            SetBusy(true, Loc.T("cs.x0843"));
             try
             {
                 var found = await Task.Run(() => SolidWorksDxfExporter.CollectParts(options));
@@ -591,14 +741,14 @@ namespace ToolArmory
                 var allList = _items.ToList();
                 UpdateKpis(allList.Count, 0, CountSkipped(allList), 0);
                 StatusText.Text = added > 0
-                    ? $"Додано деталей: {added}. Усього в списку: {allList.Count}."
-                    : (found.Count > 0 ? $"Усі {found.Count} знайдених деталей вже є в списку." : "Деталей для експорту не знайдено.");
+                    ? Loc.T("cs.x0479", added, allList.Count)
+                    : (found.Count > 0 ? Loc.T("cs.x1067", found.Count) : Loc.T("cs.x0460"));
                 return _items.Count > 0;
             }
             catch (Exception ex)
             {
-                StatusText.Text = "Помилка пошуку: " + ex.Message;
-                MessageBox.Show(this, ex.Message, "Помилка пошуку деталей", MessageBoxButton.OK, MessageBoxImage.Warning);
+                StatusText.Text = Loc.T("cs.x0813") + ex.Message;
+                MessageBox.Show(this, ex.Message, Loc.T("cs.x0812"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
             finally
@@ -614,7 +764,7 @@ namespace ToolArmory
             var options = ReadOptions();
             if (string.IsNullOrWhiteSpace(options.OutputFolder))
             {
-                MessageBox.Show(this, "Оберіть папку для збереження DXF-файлів.", "Папка збереження", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Loc.T("cs.x0734"), Loc.T("cs.x0771"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -628,11 +778,11 @@ namespace ToolArmory
             var list = _items.Where(x => x.IsSelected).ToList();
             if (list.Count == 0)
             {
-                MessageBox.Show(this, "Не вибрано жодної деталі (поставте прапорці ✓ навпроти потрібних деталей).", "Експорт DXF", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Loc.T("cs.x0711"), Loc.T("cs.x0495"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             _cts = new CancellationTokenSource();
-            SetBusy(true, "Запуск експорту в DXF…", allowCancel: true);
+            SetBusy(true, Loc.T("cs.x0524"), allowCancel: true);
             ExportProgressBar.Maximum = list.Count;
             ExportProgressBar.Value = 0;
 
@@ -655,13 +805,13 @@ namespace ToolArmory
                 UpdateKpis(summary.Total, summary.Exported, skippedTotal, summary.Errors);
 
                 StatusText.Text = summary.Cancelled
-                    ? $"Експорт зупинено. Експортовано: {summary.Exported} з {summary.Total}."
-                    : $"Завершено! Експортовано: {summary.Exported}, пропущено (DXF є): {summary.SkippedExists}, не листовий метал: {summary.SkippedNotSheetMetal}, помилки: {summary.Errors}.";
+                    ? Loc.T("cs.x0496", summary.Exported, summary.Total)
+                    : Loc.T("cs.x0507", summary.Exported, summary.SkippedExists, summary.SkippedNotSheetMetal, summary.Errors);
             }
             catch (Exception ex)
             {
-                StatusText.Text = "Помилка експорту: " + ex.Message;
-                MessageBox.Show(this, ex.Message, "Помилка експорту DXF", MessageBoxButton.OK, MessageBoxImage.Error);
+                StatusText.Text = Loc.T("cs.x0808") + ex.Message;
+                MessageBox.Show(this, ex.Message, Loc.T("cs.x0807"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -675,27 +825,27 @@ namespace ToolArmory
         {
             _cts?.Cancel();
             CancelBtn.IsEnabled = false;
-            StatusText.Text = "Зупинка після завершення поточної деталі…";
+            StatusText.Text = Loc.T("cs.x0557");
         }
 
         private void CopyMacro_Click(object sender, RoutedEventArgs e)
         {
             Clipboard.SetText(MacroCodeBox.Text ?? "");
-            StatusText.Text = "VBA-код макросу скопійовано в буфер обміну.";
+            StatusText.Text = Loc.T("cs.x0205");
         }
 
         private void SaveMacro_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new SaveFileDialog
             {
-                Title = "Зберегти VBA-макрос SolidWorks",
-                Filter = "VBA Module (*.bas)|*.bas|Усі файли (*.*)|*.*",
+                Title = Loc.T("cs.x0528"),
+                Filter = Loc.T("cs.x0204"),
                 FileName = "ExportSheetMetalDXF.bas"
             };
             if (dlg.ShowDialog(this) == true)
             {
                 File.WriteAllText(dlg.FileName, MacroCodeBox.Text ?? "", System.Text.Encoding.UTF8);
-                StatusText.Text = $"Макрос збережено: {dlg.FileName}";
+                StatusText.Text = Loc.T("cs.x0661", dlg.FileName);
             }
         }
 
@@ -711,10 +861,10 @@ namespace ToolArmory
 
         private void UpdateKpis(int total, int exported, int skipped, int errors)
         {
-            KpiTotalText.Text = $"Знайдено: {total}";
-            KpiExportedText.Text = $"Експортовано: {exported}";
-            KpiSkippedText.Text = $"Пропущено: {skipped}";
-            KpiErrorsText.Text = $"Помилки: {errors}";
+            KpiTotalText.Text = Loc.T("cs.x0546", total);
+            KpiExportedText.Text = Loc.T("status.exported", exported);
+            KpiSkippedText.Text = Loc.T("cs.x0865", skipped);
+            KpiErrorsText.Text = Loc.T("cs.x0815", errors);
         }
 
         private static int CountSkipped(List<DxfExportItem> items)

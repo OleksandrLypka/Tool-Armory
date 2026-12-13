@@ -51,7 +51,7 @@ namespace ToolArmory
             double scale = opts.Scale > 0 ? opts.Scale : 1.0;
             double angleRad = opts.AngleDegrees * Math.PI / 180.0;
 
-            object swApp = SolidWorksDxfExporter.TryGetActiveSolidWorks();
+            object swApp = SolidWorksComHelper.TryGetActiveSolidWorks();
             if (swApp == null)
                 throw new InvalidOperationException(Loc.T("swmacro.block.err.nosw"));
 

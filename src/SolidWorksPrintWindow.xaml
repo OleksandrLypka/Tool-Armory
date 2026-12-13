@@ -5,6 +5,9 @@
         Title="{local:Loc win.print.title}"
         Height="740" Width="1260" MinWidth="1000" MinHeight="600"
         WindowStartupLocation="CenterOwner" Background="#F8FAFC">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
     <Grid Margin="12">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="360" MinWidth="320" MaxWidth="420" />
@@ -24,10 +27,21 @@
                             <TextBlock Text="{local:Loc swp.sec1}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,8" />
                             <Button Content="{local:Loc swp.btn.files}" Click="AddFiles_Click" Padding="8,5" Margin="0,0,0,5" />
                             <Button Content="{local:Loc swp.btn.folders}" Click="AddFolder_Click" Padding="8,5" Margin="0,0,0,4" />
-                            <CheckBox x:Name="IncludeSubfoldersCheck" Content="{local:Loc swp.chk.subfolders}" FontSize="11" Margin="4,0,0,3" />
-                            <CheckBox x:Name="IncludePdfInFolderCheck" Content="{local:Loc swp.chk.pdf_in_folder}" FontSize="11" Margin="4,0,0,6" />
+                            <CheckBox x:Name="IncludeSubfoldersCheck" Content="{local:Loc swp.chk.subfolders}" FontSize="11" Margin="4,0,0,5"
+                                      Checked="FolderOptionsCheck_Changed" Unchecked="FolderOptionsCheck_Changed" />
+                            <TextBlock Text="{local:Loc swp.lbl.folder_mode}" FontSize="11" Foreground="#334155" Margin="2,0,0,2" />
+                            <ComboBox x:Name="FolderFileModeCombo" Margin="0,0,0,5" FontSize="11" SelectionChanged="FolderOptionsCheck_Changed">
+                                <ComboBoxItem Content="{local:Loc swp.mode.all}" />
+                                <ComboBoxItem Content="{local:Loc swp.mode.slddrw}" />
+                                <ComboBoxItem Content="{local:Loc swp.mode.pdf}" />
+                                <ComboBoxItem Content="{local:Loc swp.mode.dedup_pdf}" />
+                                <ComboBoxItem Content="{local:Loc swp.mode.dedup_sw}" />
+                            </ComboBox>
+                            <TextBlock Text="{local:Loc q.lbl.exclude}" FontSize="11" Foreground="#334155" Margin="2,0,0,2" />
+                            <TextBox x:Name="ExcludeMaskBox" Padding="4,2" FontSize="11" Margin="0,0,0,6"
+                                     ToolTip="{local:Loc q.tip.exclude}" TextChanged="ExcludeMask_Changed" />
                             <Button Content="{local:Loc swp.btn.asm}" Click="AddFromAssembly_Click" Padding="8,5" Margin="0,0,0,5"
-                                    ToolTip="Знайде .SLDDRW для всіх деталей збірки, навіть якщо вони в інших папках" />
+                                    ToolTip="{local:Loc ui.x367}" />
                             <Button Content="{local:Loc swp.btn.open_sw}" Click="AddOpenDrawings_Click" Padding="8,5" Margin="0,0,0,5" />
                             <Grid Margin="0,0,0,5">
                                 <Grid.ColumnDefinitions>
@@ -74,7 +88,7 @@
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
                                 <Button Grid.Column="2" Content="🔄" Click="RefreshPrinters_Click" Padding="6,2"
-                                        ToolTip="Оновити статуси принтерів" />
+                                        ToolTip="{local:Loc ui.x505}" />
                             </Grid>
 
                             <Grid Margin="0,0,0,6">
@@ -86,15 +100,15 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Формат:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                    <TextBlock Text="{local:Loc swmacro.export.format}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                     <ComboBox x:Name="PresetPaperCombo" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Джерело:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                    <TextBlock Text="{local:Loc swp.lbl.source}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                     <ComboBox x:Name="PresetPaperSourceCombo" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="4">
-                                    <TextBlock Text="Орієнтація:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                    <TextBlock Text="{local:Loc swp.lbl.orient}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                     <ComboBox x:Name="PresetOrientCombo" />
                                 </StackPanel>
                             </Grid>
@@ -104,23 +118,24 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="70" />
                                 </Grid.ColumnDefinitions>
-                                <CheckBox x:Name="PresetScaleFitCheck" Content="Вписати в аркуш (Fit)" IsChecked="True" VerticalAlignment="Center" />
+                                <CheckBox x:Name="PresetScaleFitCheck" Content="{local:Loc swp.chk.fit}" IsChecked="True" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                    <TextBlock Text="Копій:" VerticalAlignment="Center" FontSize="11" Margin="0,0,4,0" />
+                                    <TextBlock Text="{local:Loc swp.lbl.copies}" VerticalAlignment="Center" FontSize="11" Margin="0,0,4,0" />
                                     <TextBox x:Name="PresetCopiesBox" Text="1" Width="32" Padding="2" HorizontalContentAlignment="Center" />
                                 </StackPanel>
                             </Grid>
 
                             <WrapPanel Margin="0,0,0,8">
-                                <Button Content="💾 Зберегти пресет" Click="SavePreset_Click" Padding="8,4" Margin="0,0,6,4" FontWeight="SemiBold" />
-                                <Button Content="🗑 Видалити" Click="DeletePreset_Click" Padding="8,4" Margin="0,0,0,4" />
+                                <Button Content="{local:Loc swp.btn.save_preset}" Click="SavePreset_Click" Padding="8,4" Margin="0,0,5,4" FontWeight="SemiBold" />
+                                <Button Content="{local:Loc swp.btn.del_preset}" Click="DeletePreset_Click" Padding="8,4" Margin="0,0,5,4" />
+                                <Button Content="{local:Loc swp.btn.reset_presets}" Click="ResetPresets_Click" Padding="7,4" Margin="0,0,0,4" ToolTip="{local:Loc cat.btn.reset}" />
                             </WrapPanel>
 
-                            <Button Content="✅ Застосувати до виділених у черзі" Click="ApplyToSelected_Click" Padding="8,5" Margin="0,0,0,5"
+                            <Button Content="{local:Loc swp.btn.apply_sel}" Click="ApplyToSelected_Click" Padding="8,5" Margin="0,0,0,5"
                                     Background="#DBEAFE" BorderBrush="#93C5FD" Foreground="#1E40AF" FontWeight="SemiBold" />
-                            <Button Content="🔄 Оновити рядки з цим пресетом" Click="UpdateMatchingPreset_Click" Padding="8,5" Margin="0,0,0,5" />
-                            <Button Content="📋 Застосувати до всіх у черзі" Click="ApplyToAll_Click" Padding="8,5" Margin="0,0,0,6" />
-                            <TextBlock Text="Примітка: редагування полів пресету не змінює вже додані рядки, доки ви не натиснете «Застосувати» або «Оновити»."
+                            <Button Content="{local:Loc swp.btn.upd_match}" Click="UpdateMatchingPreset_Click" Padding="8,5" Margin="0,0,0,5" />
+                            <Button Content="{local:Loc swp.btn.apply_all}" Click="ApplyToAll_Click" Padding="8,5" Margin="0,0,0,6" />
+                            <TextBlock Text="{local:Loc ui.x562}"
                                        FontSize="10" Foreground="#475569" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
@@ -128,8 +143,8 @@
                     <!-- 3. Options & PDF -->
                     <Border Background="#F1F5F9" CornerRadius="6" Padding="10">
                         <StackPanel>
-                            <CheckBox x:Name="LaunchSwCheck" Content="Запускати SolidWorks, якщо не відкритий" IsChecked="True" Margin="0,0,0,8" />
-                            <TextBlock Text="Папка для PDF (порожньо = поруч з кресленням):" FontSize="11" Foreground="#334155" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            <CheckBox x:Name="LaunchSwCheck" Content="{local:Loc swp.chk.launch_sw}" IsChecked="True" Margin="0,0,0,8" />
+                            <TextBlock Text="{local:Loc swp.lbl.pdf_dir}" FontSize="11" Foreground="#334155" TextWrapping="Wrap" Margin="0,0,0,4" />
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -164,13 +179,35 @@
                               VerticalAlignment="Center" Margin="0,0,10,4"
                               Checked="ShowThumbnailsCheck_Changed" Unchecked="ShowThumbnailsCheck_Changed" />
                     <CheckBox x:Name="GroupByFolderCheck" Content="{local:Loc swp.chk.group_folders}" IsChecked="True"
-                              VerticalAlignment="Center" Margin="0,0,0,4"
+                              VerticalAlignment="Center" Margin="0,0,6,4"
                               Checked="GroupByFolderCheck_Changed" Unchecked="GroupByFolderCheck_Changed" />
+                    <Button Content="{local:Loc swp.btn.collapse_all}" Click="CollapseAllFolders_Click" Padding="7,4" Margin="0,0,4,4" FontSize="11" />
+                    <Button Content="{local:Loc swp.btn.expand_all}" Click="ExpandAllFolders_Click" Padding="7,4" Margin="0,0,0,4" FontSize="11" />
                 </WrapPanel>
+
+                <!-- Queue live filter bar -->
+                <Border DockPanel.Dock="Top" Background="#F1F5F9" CornerRadius="6" Padding="8,5" Margin="0,0,0,8">
+                    <WrapPanel VerticalAlignment="Center">
+                        <TextBlock Text="{local:Loc q.lbl.search}" VerticalAlignment="Center" FontSize="11" Foreground="#334155" Margin="0,0,5,0" />
+                        <TextBox x:Name="QueueSearchBox" Width="190" Padding="5,3" FontSize="11" Margin="0,0,10,0"
+                                 ToolTip="{local:Loc q.tip.search}" TextChanged="QueueFilter_Changed" />
+                        <TextBlock Text="{local:Loc q.lbl.filter}" VerticalAlignment="Center" FontSize="11" Foreground="#334155" Margin="0,0,5,0" />
+                        <ComboBox x:Name="QueueTypeFilterCombo" Width="175" FontSize="11" Margin="0,0,8,0"
+                                  SelectedIndex="0" SelectionChanged="QueueFilter_Changed">
+                            <ComboBoxItem Content="{local:Loc swp.flt.all}" />
+                            <ComboBoxItem Content="{local:Loc swp.flt.slddrw}" />
+                            <ComboBoxItem Content="{local:Loc swp.flt.pdf}" />
+                            <ComboBoxItem Content="{local:Loc swp.flt.enabled}" />
+                            <ComboBoxItem Content="{local:Loc swp.flt.errors}" />
+                        </ComboBox>
+                        <Button Content="{local:Loc q.btn.clear_filter}" Click="ClearFilter_Click" Padding="7,3" FontSize="11" Margin="0,0,10,0" />
+                        <TextBlock x:Name="FilterCountText" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#475569" />
+                    </WrapPanel>
+                </Border>
 
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                     <ProgressBar x:Name="PrintProgress" Height="10" Minimum="0" Maximum="100" Value="0" Margin="0,0,0,4" />
-                    <TextBlock x:Name="StatusText" Text="Додайте креслення (.SLDDRW), налаштуйте принтери або пресети та натисніть «Друкувати конвеєром»."
+                    <TextBlock x:Name="StatusText" Text="{local:Loc ui.x328}"
                                Foreground="#475569" FontSize="12" TextWrapping="Wrap" />
                 </StackPanel>
 
@@ -179,46 +216,74 @@
                           GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E2E8F0">
                     <DataGrid.GroupStyle>
                         <GroupStyle>
-                            <GroupStyle.HeaderTemplate>
-                                <DataTemplate>
-                                    <Border Background="#E2E8F0" BorderBrush="#CBD5E1" BorderThickness="0,1,0,1" Padding="8,4">
-                                        <DockPanel>
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                                <Button Content="▲" Tag="{Binding Name}" Click="FolderMoveUp_Click"
-                                                        Padding="6,2" Margin="0,0,2,0" FontSize="11" ToolTip="Перемістити папку вгору" />
-                                                <Button Content="▼" Tag="{Binding Name}" Click="FolderMoveDown_Click"
-                                                        Padding="6,2" Margin="0,0,6,0" FontSize="11" ToolTip="Перемістити папку вниз" />
-                                                <Button Content="☑ Увімкнути" Tag="{Binding Name}" Click="FolderEnable_Click"
-                                                        Padding="6,2" Margin="0,0,4,0" FontSize="11" />
-                                                <Button Content="☐ Вимкнути" Tag="{Binding Name}" Click="FolderDisable_Click"
-                                                        Padding="6,2" Margin="0,0,4,0" FontSize="11" />
-                                                <Button Content="🗑 Видалити папку" Tag="{Binding Name}" Click="FolderRemove_Click"
-                                                        Padding="6,2" FontSize="11" Foreground="#991B1B" />
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Text="📁 " FontWeight="Bold" Foreground="#1E293B" />
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#0F172A" />
-                                                <TextBlock Text="{Binding ItemCount, StringFormat='  ({0} файлів)'}" Foreground="#475569" FontSize="11" VerticalAlignment="Center" />
-                                            </StackPanel>
-                                        </DockPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </GroupStyle.HeaderTemplate>
+                            <GroupStyle.ContainerStyle>
+                                <Style TargetType="{x:Type GroupItem}">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="{x:Type GroupItem}">
+                                                <StackPanel>
+                                                    <Border Background="{DynamicResource TaSurfaceAlt}" BorderBrush="{DynamicResource TaBorder}" BorderThickness="0,1,0,1" Padding="6,4">
+                                                        <DockPanel>
+                                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                                <Button Content="▲" Tag="{Binding Name}" Click="FolderMoveUp_Click"
+                                                                        Padding="6,2" Margin="0,0,2,0" FontSize="11" ToolTip="{local:Loc swp.grp.up}" />
+                                                                <Button Content="▼" Tag="{Binding Name}" Click="FolderMoveDown_Click"
+                                                                        Padding="6,2" Margin="0,0,6,0" FontSize="11" ToolTip="{local:Loc swp.grp.down}" />
+                                                                <Button Content="{local:Loc swp.grp.enable}" Tag="{Binding Name}" Click="FolderEnable_Click"
+                                                                        Padding="6,2" Margin="0,0,4,0" FontSize="11" />
+                                                                <Button Content="{local:Loc swp.grp.disable}" Tag="{Binding Name}" Click="FolderDisable_Click"
+                                                                        Padding="6,2" Margin="0,0,4,0" FontSize="11" />
+                                                                <Button Content="{local:Loc swp.grp.remove}" Tag="{Binding Name}" Click="FolderRemove_Click"
+                                                                        Padding="6,2" FontSize="11" Foreground="#DC2626" />
+                                                            </StackPanel>
+                                                            <ToggleButton x:Name="FolderExpandToggle" IsChecked="True" Cursor="Hand"
+                                                                          Background="Transparent" BorderThickness="0" Padding="2,0"
+                                                                          HorizontalContentAlignment="Left" VerticalContentAlignment="Center">
+                                                                <ToggleButton.Template>
+                                                                    <ControlTemplate TargetType="ToggleButton">
+                                                                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                                <TextBlock x:Name="ChevronTxt" Text="▼" Width="16" FontSize="10"
+                                                                                           Foreground="{DynamicResource TaAccent}" VerticalAlignment="Center" />
+                                                                                <TextBlock Text="📁 " FontWeight="Bold" Foreground="{DynamicResource TaText}" VerticalAlignment="Center" />
+                                                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TaText}"
+                                                                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                                                <TextBlock Text="{Binding ItemCount, StringFormat='  ({0})'}" Foreground="{DynamicResource TaTextMuted}"
+                                                                                           FontSize="11" VerticalAlignment="Center" />
+                                                                            </StackPanel>
+                                                                        </Border>
+                                                                        <ControlTemplate.Triggers>
+                                                                            <Trigger Property="IsChecked" Value="False">
+                                                                                <Setter TargetName="ChevronTxt" Property="Text" Value="▶" />
+                                                                            </Trigger>
+                                                                        </ControlTemplate.Triggers>
+                                                                    </ControlTemplate>
+                                                                </ToggleButton.Template>
+                                                            </ToggleButton>
+                                                        </DockPanel>
+                                                    </Border>
+                                                    <ItemsPresenter Visibility="{Binding IsChecked, ElementName=FolderExpandToggle, Converter={StaticResource BoolToVis}}" />
+                                                </StackPanel>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </GroupStyle.ContainerStyle>
                         </GroupStyle>
                     </DataGrid.GroupStyle>
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="№" Binding="{Binding Index}" IsReadOnly="True" Width="36" />
-                        <DataGridCheckBoxColumn Header="Вкл" Binding="{Binding IsEnabled, UpdateSourceTrigger=PropertyChanged}" Width="40" />
-                        <DataGridTemplateColumn x:Name="ThumbnailColumn" Header="Мініатюра" Width="72" Visibility="Collapsed" IsReadOnly="True">
+                        <DataGridCheckBoxColumn Header="{local:Loc ui.x271}" Binding="{Binding IsEnabled, UpdateSourceTrigger=PropertyChanged}" Width="40" />
+                        <DataGridTemplateColumn x:Name="ThumbnailColumn" Header="{local:Loc ui.x456}" Width="72" Visibility="Collapsed" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Image Source="{Binding Thumbnail}" Width="56" Height="56" Stretch="Uniform" Margin="2"
-                                           Cursor="Hand" ToolTip="Натисніть, щоб відкрити на весь екран"
+                                           Cursor="Hand" ToolTip="{local:Loc ui.x489}"
                                            MouseLeftButtonUp="Thumbnail_MouseLeftButtonUp" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Файл (.SLDDRW / .PDF)" Width="195" IsReadOnly="True">
+                        <DataGridTemplateColumn Header="{local:Loc ui.x666}" Width="195" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -228,8 +293,8 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Пресет" Binding="{Binding PresetName}" IsReadOnly="True" Width="110" />
-                        <DataGridTemplateColumn Header="Принтер" Width="250">
+                        <DataGridTextColumn Header="{local:Loc ui.x557}" Binding="{Binding PresetName}" IsReadOnly="True" Width="110" />
+                        <DataGridTemplateColumn Header="{local:Loc ui.x563}" Width="250">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <ComboBox ItemsSource="{Binding DataContext.PrinterInfos, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -249,7 +314,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Формат" Width="70">
+                        <DataGridTemplateColumn Header="{local:Loc ui.x669}" Width="70">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <ComboBox ItemsSource="{Binding DataContext.PaperSizes, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -258,7 +323,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Джерело" Width="125">
+                        <DataGridTemplateColumn Header="{local:Loc ui.x308}" Width="125">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <ComboBox ItemsSource="{Binding AvailablePaperSources}"
@@ -267,7 +332,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Орієнтація" Width="96">
+                        <DataGridTemplateColumn Header="{local:Loc ui.x507}" Width="96">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <ComboBox ItemsSource="{Binding DataContext.Orientations, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -277,14 +342,14 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridCheckBoxColumn Header="Fit" Binding="{Binding ScaleToFit, UpdateSourceTrigger=PropertyChanged}" Width="38" />
-                        <DataGridTextColumn Header="Копій" Binding="{Binding Copies, UpdateSourceTrigger=PropertyChanged}" Width="48" />
-                        <DataGridTextColumn Header="Статус" Binding="{Binding StatusText}" IsReadOnly="True" Width="115" />
-                        <DataGridTextColumn Header="Деталі" Binding="{Binding Details}" IsReadOnly="True" Width="*" />
+                        <DataGridTextColumn Header="{local:Loc ui.x406}" Binding="{Binding Copies, UpdateSourceTrigger=PropertyChanged}" Width="48" />
+                        <DataGridTextColumn Header="{local:Loc proj.docx.col.status}" Binding="{Binding StatusText}" IsReadOnly="True" Width="115" />
+                        <DataGridTextColumn Header="{local:Loc ui.x307}" Binding="{Binding Details}" IsReadOnly="True" Width="*" />
                         <DataGridTemplateColumn Header="" Width="30" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Content="✕" Click="RemoveRow_Click" Padding="2,0" FontSize="11" Foreground="#991B1B"
-                                            Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="Видалити зі списку" />
+                                            Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="{local:Loc ui.x226}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

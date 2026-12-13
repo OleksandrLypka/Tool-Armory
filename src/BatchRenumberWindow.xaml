@@ -34,45 +34,56 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="FolderBox" Grid.Column="0" Padding="7,5" Margin="0,0,6,0" />
-                    <Button Grid.Column="1" Content="{local:Loc common.browse}" Padding="10,5" Click="BrowseFolder_Click" />
+                    <Button Grid.Column="1" Content="{local:Loc common.browse}" Padding="10,5" Margin="0,0,6,0" Click="BrowseFolder_Click" />
+                    <Button Grid.Column="2" Content="{local:Loc renum.autodetect}" Padding="10,5"
+                            Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Click="AutoDetectPrefix_Click" />
                 </Grid>
 
                 <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="1.6*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="1.6*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="68" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="68" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="68" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="{local:Loc renum.prefix}" FontWeight="SemiBold" Margin="0,0,0,3" />
-                        <TextBox x:Name="PrefixBox" Text="ХЗБ.О.17.11.2026." Padding="6,4" />
+                        <TextBox x:Name="PrefixBox" Text="" Padding="6,4" />
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="{local:Loc renum.min}" FontWeight="SemiBold" Margin="0,0,0,3" />
-                        <TextBox x:Name="MinBox" Text="2" Padding="6,4" />
+                        <TextBlock Text="{local:Loc renum.new_prefix}" FontWeight="SemiBold" Foreground="#1E40AF" Margin="0,0,0,3" />
+                        <TextBox x:Name="NewPrefixBox" Text="" Padding="6,4" ToolTip="{local:Loc renum.new_prefix.tip}" />
                     </StackPanel>
                     <StackPanel Grid.Column="4">
-                        <TextBlock Text="{local:Loc renum.max}" FontWeight="SemiBold" Margin="0,0,0,3" />
-                        <TextBox x:Name="MaxBox" Text="21" Padding="6,4" />
+                        <TextBlock Text="{local:Loc renum.min}" FontWeight="SemiBold" Margin="0,0,0,3" />
+                        <TextBox x:Name="MinBox" Text="1" Padding="6,4" HorizontalContentAlignment="Center" />
                     </StackPanel>
                     <StackPanel Grid.Column="6">
+                        <TextBlock Text="{local:Loc renum.max}" FontWeight="SemiBold" Margin="0,0,0,3" />
+                        <TextBox x:Name="MaxBox" Text="99" Padding="6,4" HorizontalContentAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="8">
                         <TextBlock Text="{local:Loc renum.shift}" FontWeight="SemiBold" Margin="0,0,0,3" />
-                        <TextBox x:Name="ShiftBox" Text="3" Padding="6,4" />
+                        <TextBox x:Name="ShiftBox" Text="0" Padding="6,4" HorizontalContentAlignment="Center" />
                     </StackPanel>
                 </Grid>
 
-                <CheckBox x:Name="SubfoldersCheck" Content="{local:Loc swp.chk.subfolders}" IsChecked="False" Margin="0,0,0,8" />
+                <WrapPanel Margin="0,0,0,8">
+                    <CheckBox x:Name="SkipAssembliesCheck" Content="{local:Loc renum.skip_asm}" IsChecked="True" Margin="0,0,16,2" FontWeight="SemiBold" />
+                    <CheckBox x:Name="SubfoldersCheck" Content="{local:Loc swp.chk.subfolders}" IsChecked="False" Margin="0,0,0,2" />
+                </WrapPanel>
 
                 <TextBlock Text="{local:Loc renum.extra_maps}" FontWeight="SemiBold" Margin="0,0,0,3" />
-                <TextBox x:Name="ExtraMapsBox" Height="64" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
-                         FontFamily="Consolas" Padding="6,4"
-                         Text="1-01-А=2&#x0a;1-02=3&#x0a;1-02-А=4" />
+                <TextBox x:Name="ExtraMapsBox" Height="56" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                         FontFamily="Consolas" Padding="6,4" Text="" />
             </StackPanel>
         </Border>
 

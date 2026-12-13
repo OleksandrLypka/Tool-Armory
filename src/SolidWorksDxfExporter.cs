@@ -38,6 +38,8 @@ namespace ToolArmory
         public bool SkipExistingDxf { get; set; } = true;
         public bool SheetMetalOnly { get; set; } = true;
         public bool LaunchIfNotRunning { get; set; } = true;
+        public int ScanFilterMode { get; set; } = 0; // 0=All, 1=Without DXF, 2=Missing or newer than DXF
+        public string ExcludeMask { get; set; } = "";
 
         // SolidWorks ExportToDWG2 SheetMetalOptions bitmask
         public bool IncludeBendLines { get; set; } = false;      // bit 4
@@ -65,7 +67,7 @@ namespace ToolArmory
         private bool _isSelected = true;
         private BitmapSource _thumbnail;
         private DxfItemStatus _status = DxfItemStatus.Pending;
-        private string _statusText = "Очікує";
+        private string _statusText = Loc.T("swmacro.status.pending");
         private string _details = "";
 
         public int Index { get; set; }
@@ -75,6 +77,20 @@ namespace ToolArmory
         public string FolderPath => string.IsNullOrWhiteSpace(PartPath) ? "" : (Path.GetDirectoryName(PartPath) ?? "");
         public BitmapSource FileIcon => SolidWorksThumbnailHelper.GetFileIcon(PartPath);
         public string DxfPath { get; set; } = "";
+        public bool HasExistingDxf => !string.IsNullOrWhiteSpace(DxfPath) && File.Exists(DxfPath);
+        public bool IsPartNewerThanDxf
+        {
+            get
+            {
+                if (string.IsNullOrWhiteSpace(PartPath) || string.IsNullOrWhiteSpace(DxfPath)) return false;
+                if (!File.Exists(PartPath) || !File.Exists(DxfPath)) return false;
+                try
+                {
+                    return File.GetLastWriteTimeUtc(PartPath) > File.GetLastWriteTimeUtc(DxfPath).AddSeconds(2);
+                }
+                catch { return false; }
+            }
+        }
         public DxfItemStatus Status { get => _status; set { _status = value; OnChanged(nameof(Status)); } }
         public string StatusText { get => _statusText; set { _statusText = value; OnChanged(nameof(StatusText)); } }
         public string Details { get => _details; set { _details = value; OnChanged(nameof(Details)); } }
@@ -116,12 +132,6 @@ namespace ToolArmory
         private const int SwSelComponents = 20;
         private const int SwExportToDwgSheetMetal = 1;
 
-        [DllImport("ole32.dll")]
-        private static extern int CLSIDFromProgID([MarshalAs(UnmanagedType.LPWStr)] string lpszProgID, out Guid pclsid);
-
-        [DllImport("oleaut32.dll", PreserveSig = false)]
-        private static extern void GetActiveObject(ref Guid rclsid, IntPtr pvReserved, [MarshalAs(UnmanagedType.IUnknown)] out object ppunk);
-
         #region IDispatch COM helpers (avoids .NET 8 DLR TYPE_E_ELEMENTNOTFOUND on SolidWorks)
 
         private static object ComCall(object target, string name, params object[] args) => SolidWorksComHelper.Call(target, name, args);
@@ -134,44 +144,9 @@ namespace ToolArmory
 
         #endregion
 
-        public static object TryGetActiveSolidWorks()
-        {
-            try
-            {
-                int hr = CLSIDFromProgID("SldWorks.Application", out Guid clsid);
-                if (hr != 0) return null;
-                GetActiveObject(ref clsid, IntPtr.Zero, out object app);
-                return app;
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        public static object GetOrLaunchSolidWorks(bool launchIfNotRunning)
-        {
-            object swApp = TryGetActiveSolidWorks();
-            if (swApp != null) return swApp;
-
-            if (!launchIfNotRunning)
-                throw new InvalidOperationException("SolidWorks не запущено (або запущено з правами адміністратора, тоді запустіть ToolArmory також від імені адміністратора).");
-
-            Type swType = Type.GetTypeFromProgID("SldWorks.Application");
-            if (swType == null)
-                throw new InvalidOperationException("SolidWorks не встановлено або не зареєстровано в системі (ProgID: SldWorks.Application). Ви можете скористатися вкладкою «VBA-макрос (.bas)».");
-
-            swApp = Activator.CreateInstance(swType);
-            if (swApp == null)
-                throw new InvalidOperationException("Не вдалося запустити екземпляр SolidWorks.");
-
-            try { ComSetProp(swApp, "Visible", true); } catch { }
-            return swApp;
-        }
-
         public static string TryGetActiveAssemblyPath()
         {
-            object swApp = TryGetActiveSolidWorks();
+            object swApp = SolidWorksComHelper.TryGetActiveSolidWorks();
             if (swApp == null) return "";
             try
             {
@@ -187,20 +162,48 @@ namespace ToolArmory
         {
             if (options == null) throw new ArgumentNullException(nameof(options));
 
+            List<DxfExportItem> items;
             // Folder mode can scan disk without even touching SolidWorks during preview
             if (options.SourceMode == DxfSourceMode.Folder)
-                return CollectPartsFromFolder(options);
-
-            bool needLaunch = options.SourceMode == DxfSourceMode.Assembly && !string.IsNullOrWhiteSpace(options.AssemblyPath);
-            object swApp = GetOrLaunchSolidWorks(needLaunch && options.LaunchIfNotRunning);
-
-            return options.SourceMode switch
             {
-                DxfSourceMode.OpenParts => CollectFromOpenParts(swApp, options),
-                DxfSourceMode.Assembly => CollectFromAssembly(swApp, options),
-                DxfSourceMode.SelectedInAssembly => CollectFromSelectedInAssembly(swApp, options),
-                _ => new List<DxfExportItem>()
-            };
+                items = CollectPartsFromFolder(options);
+            }
+            else
+            {
+                bool needLaunch = options.SourceMode == DxfSourceMode.Assembly && !string.IsNullOrWhiteSpace(options.AssemblyPath);
+                object swApp = SolidWorksComHelper.GetOrLaunchSolidWorks(needLaunch && options.LaunchIfNotRunning);
+
+                items = options.SourceMode switch
+                {
+                    DxfSourceMode.OpenParts => CollectFromOpenParts(swApp, options),
+                    DxfSourceMode.Assembly => CollectFromAssembly(swApp, options),
+                    DxfSourceMode.SelectedInAssembly => CollectFromSelectedInAssembly(swApp, options),
+                    _ => new List<DxfExportItem>()
+                };
+            }
+
+            // Apply ExcludeMask and ScanFilterMode uniformly across all source modes
+            var excludeTokens = QueueHelper.ParseExcludeTokens(options.ExcludeMask);
+            if (excludeTokens.Length > 0)
+            {
+                items = items.Where(x => !QueueHelper.IsExcludedByMask(
+                    string.IsNullOrWhiteSpace(x.PartPath) ? x.PartName : x.PartPath,
+                    excludeTokens)).ToList();
+            }
+
+            if (options.ScanFilterMode == 1) // Only without existing DXF
+            {
+                items = items.Where(x => !x.HasExistingDxf).ToList();
+            }
+            else if (options.ScanFilterMode == 2) // Only missing DXF or .SLDPRT newer than .DXF
+            {
+                items = items.Where(x => !x.HasExistingDxf || x.IsPartNewerThanDxf).ToList();
+            }
+
+            for (int i = 0; i < items.Count; i++)
+                items[i].Index = i + 1;
+
+            return items;
         }
 
         private static List<DxfExportItem> CollectPartsFromFolder(DxfExportOptions options)
@@ -211,7 +214,7 @@ namespace ToolArmory
                 .ToList();
 
             if (folders.Count == 0)
-                throw new DirectoryNotFoundException("Вказану папку з деталями не знайдено.");
+                throw new DirectoryNotFoundException(Loc.T("cs.x0405"));
 
             var searchOption = options.IncludeSubfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
             var items = new List<DxfExportItem>();
@@ -239,21 +242,21 @@ namespace ToolArmory
         /// </summary>
         public static List<string> CollectAssemblyComponentPaths(string assemblyPath, bool launchIfNotRunning = true)
         {
-            object swApp = GetOrLaunchSolidWorks(launchIfNotRunning);
+            object swApp = SolidWorksComHelper.GetOrLaunchSolidWorks(launchIfNotRunning);
             object assyDoc = null;
             bool openedByUs = false;
 
             if (!string.IsNullOrWhiteSpace(assemblyPath))
             {
                 if (!File.Exists(assemblyPath))
-                    throw new FileNotFoundException("Файл збірки (.SLDASM) не знайдено.", assemblyPath);
+                    throw new FileNotFoundException(Loc.T("cs.x1071"), assemblyPath);
 
                 assyDoc = ComCall(swApp, "GetOpenDocumentByName", assemblyPath);
                 if (assyDoc == null)
                 {
                     assyDoc = ComOpenDoc6(swApp, assemblyPath, SwDocAssembly, out int err);
                     if (assyDoc == null)
-                        throw new InvalidOperationException($"Не вдалося відкрити збірку (код помилки SolidWorks: {err}).");
+                        throw new InvalidOperationException(Loc.T("cs.x0699", err));
                     openedByUs = true;
                 }
             }
@@ -261,7 +264,7 @@ namespace ToolArmory
             {
                 assyDoc = ComCall(swApp, "ActiveDoc");
                 if (assyDoc == null || ComCallInt(assyDoc, "GetType") != SwDocAssembly)
-                    throw new InvalidOperationException("У SolidWorks немає відкритої активної збірки (.SLDASM).");
+                    throw new InvalidOperationException(Loc.T("cs.x1053"));
                 assemblyPath = ComCallString(assyDoc, "GetPathName");
             }
 
@@ -320,11 +323,11 @@ namespace ToolArmory
                     {
                         Index = idx++,
                         PartName = Path.GetFileNameWithoutExtension(title),
-                        PartPath = "(не збережено)",
+                        PartPath = Loc.T("cs.x0043"),
                         DxfPath = "",
                         Status = DxfItemStatus.SkippedUnsaved,
-                        StatusText = "Пропущено",
-                        Details = "Деталь не збережена на диск",
+                        StatusText = Loc.T("cs.x0860"),
+                        Details = Loc.T("cs.x0461"),
                         InMemoryDoc = doc
                     });
                     continue;
@@ -347,14 +350,14 @@ namespace ToolArmory
             if (!string.IsNullOrWhiteSpace(options.AssemblyPath))
             {
                 if (!File.Exists(options.AssemblyPath))
-                    throw new FileNotFoundException("Файл збірки (.SLDASM) не знайдено.", options.AssemblyPath);
+                    throw new FileNotFoundException(Loc.T("cs.x1071"), options.AssemblyPath);
 
                 assyDoc = ComCall(swApp, "GetOpenDocumentByName", options.AssemblyPath);
                 if (assyDoc == null)
                 {
                     assyDoc = ComOpenDoc6(swApp, options.AssemblyPath, SwDocAssembly, out int err);
                     if (assyDoc == null)
-                        throw new InvalidOperationException($"Не вдалося відкрити збірку (код помилки SolidWorks: {err}).");
+                        throw new InvalidOperationException(Loc.T("cs.x0699", err));
                     openedByUs = true;
                 }
             }
@@ -362,7 +365,7 @@ namespace ToolArmory
             {
                 assyDoc = ComCall(swApp, "ActiveDoc");
                 if (assyDoc == null || ComCallInt(assyDoc, "GetType") != SwDocAssembly)
-                    throw new InvalidOperationException("У SolidWorks немає відкритої активної збірки (.SLDASM). Оберіть файл збірки або відкрийте її.");
+                    throw new InvalidOperationException(Loc.T("cs.x1054"));
             }
 
             try
@@ -402,14 +405,14 @@ namespace ToolArmory
         {
             object activeDoc = ComCall(swApp, "ActiveDoc");
             if (activeDoc == null || ComCallInt(activeDoc, "GetType") != SwDocAssembly)
-                throw new InvalidOperationException("Для цього режиму активним документом у SolidWorks має бути збірка (.SLDASM) з виділеними деталями.");
+                throw new InvalidOperationException(Loc.T("cs.x0465"));
 
             object selMgr = ComCall(activeDoc, "SelectionManager");
             if (selMgr == null) return new List<DxfExportItem>();
 
             int count = ComCallInt(selMgr, "GetSelectedObjectCount2", -1);
             if (count <= 0)
-                throw new InvalidOperationException("У збірці не виділено жодного компонента або грані деталі.");
+                throw new InvalidOperationException(Loc.T("cs.x1055"));
 
             var items = new List<DxfExportItem>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -452,6 +455,17 @@ namespace ToolArmory
                 : Path.Combine(options.OutputFolder, partName + ".dxf");
 
             bool exists = !string.IsNullOrEmpty(dxfPath) && File.Exists(dxfPath);
+            bool partNewer = false;
+            if (exists && !string.IsNullOrEmpty(partPath) && File.Exists(partPath))
+            {
+                try { partNewer = File.GetLastWriteTimeUtc(partPath) > File.GetLastWriteTimeUtc(dxfPath).AddSeconds(2); }
+                catch { }
+            }
+
+            bool skipExisting = options.SkipExistingDxf && exists && !(options.ScanFilterMode == 2 && partNewer);
+            string statusText = skipExisting
+                ? Loc.T("cs.x0861")
+                : (partNewer ? Loc.T("swd.status.outdated") : Loc.T("swmacro.status.pending"));
 
             return new DxfExportItem
             {
@@ -459,9 +473,9 @@ namespace ToolArmory
                 PartName = partName,
                 PartPath = partPath,
                 DxfPath = dxfPath,
-                Status = (options.SkipExistingDxf && exists) ? DxfItemStatus.SkippedExists : DxfItemStatus.Pending,
-                StatusText = (options.SkipExistingDxf && exists) ? "Пропущено (DXF вже є)" : "Очікує",
-                Details = (options.SkipExistingDxf && exists) ? dxfPath : ""
+                Status = skipExisting ? DxfItemStatus.SkippedExists : DxfItemStatus.Pending,
+                StatusText = statusText,
+                Details = exists ? dxfPath : ""
             };
         }
 
@@ -475,7 +489,7 @@ namespace ToolArmory
             if (items.Count == 0) return summary;
 
             if (string.IsNullOrWhiteSpace(options.OutputFolder))
-                throw new InvalidOperationException("Оберіть папку для збереження DXF-файлів.");
+                throw new InvalidOperationException(Loc.T("cs.x0734"));
 
             Directory.CreateDirectory(options.OutputFolder);
 
@@ -500,7 +514,7 @@ namespace ToolArmory
                 {
                     Current = i + 1,
                     Total = items.Count,
-                    Message = $"Обробка ({i + 1}/{items.Count}): {item.PartName}…"
+                    Message = Loc.T("cs.x0743", i + 1, items.Count, item.PartName)
                 });
 
                 if (item.Status == DxfItemStatus.SkippedUnsaved)
@@ -510,10 +524,12 @@ namespace ToolArmory
                     continue;
                 }
 
-                if (options.SkipExistingDxf && File.Exists(item.DxfPath))
+                bool shouldSkipExisting = options.SkipExistingDxf && File.Exists(item.DxfPath)
+                    && !(options.ScanFilterMode == 2 && item.IsPartNewerThanDxf);
+                if (shouldSkipExisting)
                 {
                     item.Status = DxfItemStatus.SkippedExists;
-                    item.StatusText = "Пропущено (DXF є)";
+                    item.StatusText = Loc.T("cs.x0862");
                     item.Details = item.DxfPath;
                     summary.SkippedExists++;
                     progress?.Report(new DxfExportProgress { Current = i + 1, Total = items.Count, UpdatedItem = item });
@@ -522,7 +538,7 @@ namespace ToolArmory
 
                 if (swApp == null)
                 {
-                    swApp = GetOrLaunchSolidWorks(options.LaunchIfNotRunning);
+                    swApp = SolidWorksComHelper.GetOrLaunchSolidWorks(options.LaunchIfNotRunning);
                     try
                     {
                         object origDoc = ComCall(swApp, "ActiveDoc");
@@ -544,7 +560,7 @@ namespace ToolArmory
                         {
                             partDoc = ComOpenDoc6(swApp, item.PartPath, SwDocPart, out int err);
                             if (partDoc == null)
-                                throw new InvalidOperationException($"Не вдалося відкрити деталь (код помилки: {err}).");
+                                throw new InvalidOperationException(Loc.T("cs.x0698", err));
                             openedByUs = true;
                         }
                     }
@@ -554,8 +570,8 @@ namespace ToolArmory
                     if (options.SheetMetalOnly && !IsSheetMetalPart(partDoc))
                     {
                         item.Status = DxfItemStatus.SkippedNotSheetMetal;
-                        item.StatusText = "Не листовий метал";
-                        item.Details = "Пропущено (відсутній Sheet Metal / Flat Pattern)";
+                        item.StatusText = Loc.T("cs.x0713");
+                        item.Details = Loc.T("cs.x0864");
                         summary.SkippedNotSheetMetal++;
                     }
                     else
@@ -594,15 +610,15 @@ namespace ToolArmory
                         if (ok && File.Exists(item.DxfPath))
                         {
                             item.Status = DxfItemStatus.Exported;
-                            item.StatusText = "✔ Експортовано";
+                            item.StatusText = Loc.T("cs.x1464");
                             item.Details = item.DxfPath;
                             summary.Exported++;
                         }
                         else
                         {
                             item.Status = DxfItemStatus.Error;
-                            item.StatusText = "✖ Помилка експорту";
-                            item.Details = "Не вдалося експортувати розгортку (перевірте Flat-Pattern у деталі).";
+                            item.StatusText = Loc.T("cs.x1475");
+                            item.Details = Loc.T("cs.x0701");
                             summary.Errors++;
                         }
                     }
@@ -610,7 +626,7 @@ namespace ToolArmory
                 catch (Exception ex)
                 {
                     item.Status = DxfItemStatus.Error;
-                    item.StatusText = "✖ Помилка";
+                    item.StatusText = Loc.T("cs.x1474");
                     item.Details = ex.Message;
                     summary.Errors++;
                 }

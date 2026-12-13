@@ -21,7 +21,7 @@ namespace ToolArmory
         private string _orientation = "Auto";
         private bool _scaleToFit = true;
         private int _copies = 1;
-        private string _statusText = "Очікує";
+        private string _statusText = Loc.T("swmacro.status.pending");
         private string _details = "";
         private BitmapSource _thumbnail;
 
@@ -150,7 +150,7 @@ namespace ToolArmory
         {
             var list = new List<PrinterDisplayItem>
             {
-                new PrinterDisplayItem { Name = PdfExportPrinterName, StatusLabel = "Векторний PDF", StatusBrush = BrushPdf }
+                new PrinterDisplayItem { Name = PdfExportPrinterName, StatusLabel = Loc.T("cs.x0354"), StatusBrush = BrushPdf }
             };
 
             var printers = new List<PrinterDisplayItem>();
@@ -184,17 +184,17 @@ namespace ToolArmory
             {
                 var st = pq.QueueStatus;
                 if (pq.IsOffline || st.HasFlag(PrintQueueStatus.Offline) || PrinterPaperSourceHelper.IsPrinterWorkOffline(pq.FullName))
-                    return ("Офлайн", BrushWarn);
-                if (pq.IsPaperJammed || st.HasFlag(PrintQueueStatus.PaperJam)) return ("Застряг папір", BrushError);
-                if (pq.IsOutOfPaper || st.HasFlag(PrintQueueStatus.PaperOut)) return ("Немає паперу", BrushWarn);
-                if (st.HasFlag(PrintQueueStatus.DoorOpen)) return ("Відкрита кришка", BrushWarn);
-                if (pq.IsInError || st.HasFlag(PrintQueueStatus.Error)) return ("Помилка", BrushError);
-                if (pq.IsPaused || st.HasFlag(PrintQueueStatus.Paused)) return ("Пауза", BrushWarn);
-                if (pq.IsPrinting || st.HasFlag(PrintQueueStatus.Printing)) return ("Друкує", BrushPdf);
-                if (pq.IsBusy || st.HasFlag(PrintQueueStatus.Busy)) return ("Зайнятий", BrushWarn);
-                if (st.HasFlag(PrintQueueStatus.NotAvailable)) return ("Недоступний", BrushWarn);
-                if (pq.NumberOfJobs > 0) return ($"У черзі: {pq.NumberOfJobs}", BrushPdf);
-                return ("Готовий", BrushReady);
+                    return (Loc.T("cs.x0764"), BrushWarn);
+                if (pq.IsPaperJammed || st.HasFlag(PrintQueueStatus.PaperJam)) return (Loc.T("cs.x0527"), BrushError);
+                if (pq.IsOutOfPaper || st.HasFlag(PrintQueueStatus.PaperOut)) return (Loc.T("cs.x0718"), BrushWarn);
+                if (st.HasFlag(PrintQueueStatus.DoorOpen)) return (Loc.T("cs.x0420"), BrushWarn);
+                if (pq.IsInError || st.HasFlag(PrintQueueStatus.Error)) return (Loc.T("swmacro.status.error"), BrushError);
+                if (pq.IsPaused || st.HasFlag(PrintQueueStatus.Paused)) return (Loc.T("cs.x0773"), BrushWarn);
+                if (pq.IsPrinting || st.HasFlag(PrintQueueStatus.Printing)) return (Loc.T("cs.x0487"), BrushPdf);
+                if (pq.IsBusy || st.HasFlag(PrintQueueStatus.Busy)) return (Loc.T("cs.x0513"), BrushWarn);
+                if (st.HasFlag(PrintQueueStatus.NotAvailable)) return (Loc.T("cs.x0715"), BrushWarn);
+                if (pq.NumberOfJobs > 0) return (Loc.T("cs.x1057", pq.NumberOfJobs), BrushPdf);
+                return (Loc.T("cs.x0447"), BrushReady);
             }
             catch
             {
@@ -228,7 +228,7 @@ namespace ToolArmory
 
         public static List<PrintJobItem> CollectOpenDrawings(string defaultPrinter)
         {
-            object swApp = SolidWorksDxfExporter.GetOrLaunchSolidWorks(false);
+            object swApp = SolidWorksComHelper.GetOrLaunchSolidWorks(false);
             var list = new List<PrintJobItem>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -283,15 +283,15 @@ namespace ToolArmory
                     var item = items[i];
                     if (!item.IsEnabled)
                     {
-                        item.StatusText = "Пропущено";
+                        item.StatusText = Loc.T("cs.x0860");
                         summary.Skipped++;
                         continue;
                     }
 
                     if (string.IsNullOrWhiteSpace(item.PrinterName))
                     {
-                        item.StatusText = "✖ Немає принтера";
-                        item.Details = "Оберіть принтер або PDF для цього файлу.";
+                        item.StatusText = Loc.T("cs.x1473");
+                        item.Details = Loc.T("cs.x0739");
                         summary.Errors++;
                         continue;
                     }
@@ -304,8 +304,8 @@ namespace ToolArmory
                         Current = i + 1,
                         Total = items.Count,
                         Message = isPdfExport
-                            ? $"Експорт у PDF ({i + 1}/{items.Count}): {item.FileName}…"
-                            : $"Друк ({i + 1}/{items.Count}): {item.FileName} → {item.PrinterName}…"
+                            ? Loc.T("cs.x0497", i + 1, items.Count, item.FileName)
+                            : Loc.T("cs.x0486", i + 1, items.Count, item.FileName, item.PrinterName)
                     });
 
                     // Ready PDF files are printed directly without launching SolidWorks
@@ -319,13 +319,13 @@ namespace ToolArmory
                                 if (!string.Equals(Path.GetFullPath(item.FilePath), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
                                 {
                                     File.Copy(item.FilePath, dest, overwrite: true);
-                                    item.StatusText = "✔ PDF скопійовано";
+                                    item.StatusText = Loc.T("cs.x1460");
                                     item.Details = dest;
                                     summary.Printed++;
                                 }
                                 else
                                 {
-                                    item.StatusText = "Пропущено (вже PDF)";
+                                    item.StatusText = Loc.T("cs.x0863");
                                     summary.Skipped++;
                                 }
                             }
@@ -339,14 +339,14 @@ namespace ToolArmory
                                     item.ScaleToFit,
                                     item.Copies,
                                     item.PaperSource);
-                                item.StatusText = "✔ PDF надруковано";
-                                item.Details = $"{item.PrinterName} | {item.PaperSize} | {item.Orientation} | {item.Copies} шт";
+                                item.StatusText = Loc.T("cs.x1459");
+                                item.Details = Loc.T("cs.x0234", item.PrinterName, item.PaperSize, item.Orientation, item.Copies);
                                 summary.Printed++;
                             }
                         }
                         catch (Exception ex)
                         {
-                            item.StatusText = "✖ Помилка";
+                            item.StatusText = Loc.T("cs.x1474");
                             item.Details = ex.Message;
                             summary.Errors++;
                         }
@@ -355,7 +355,7 @@ namespace ToolArmory
 
                     if (swApp == null)
                     {
-                        swApp = SolidWorksDxfExporter.GetOrLaunchSolidWorks(launchIfNotRunning);
+                        swApp = SolidWorksComHelper.GetOrLaunchSolidWorks(launchIfNotRunning);
                         try
                         {
                             object orig = ComCall(swApp, "ActiveDoc");
@@ -376,7 +376,7 @@ namespace ToolArmory
                             {
                                 doc = ComOpenDrawing(swApp, item.FilePath, out int err);
                                 if (doc == null)
-                                    throw new InvalidOperationException($"Не вдалося відкрити креслення (код: {err}).");
+                                    throw new InvalidOperationException(Loc.T("cs.x0700", err));
                                 openedByUs = true;
                             }
                         }
@@ -422,13 +422,13 @@ namespace ToolArmory
 
                         object ext = ComCall(doc, "Extension");
                         if (ext == null)
-                            throw new InvalidOperationException("Не вдалося отримати IModelDocExtension.");
+                            throw new InvalidOperationException(Loc.T("cs.x0706"));
 
                         if (isPdfExport)
                         {
                             string pdfPath = BuildPdfPath(item.FilePath, pdfOutputFolder);
                             ExportDrawingToPdf(swApp, doc, ext, pdfPath);
-                            item.StatusText = "✔ PDF збережено";
+                            item.StatusText = Loc.T("cs.x1458");
                             item.Details = pdfPath;
                             summary.Printed++;
                         }
@@ -439,14 +439,14 @@ namespace ToolArmory
                                 : "";
 
                             PrintDocument(doc, ext, item.Copies, item.PrinterName, printToFile);
-                            item.StatusText = "✔ Надруковано";
-                            item.Details = $"{item.PrinterName} | {item.PaperSize} | {item.PaperSource} | {item.Orientation} | {item.Copies} шт";
+                            item.StatusText = Loc.T("cs.x1467");
+                            item.Details = Loc.T("cs.x0233", item.PrinterName, item.PaperSize, item.PaperSource, item.Orientation, item.Copies);
                             summary.Printed++;
                         }
                     }
                     catch (Exception ex)
                     {
-                        item.StatusText = "✖ Помилка";
+                        item.StatusText = Loc.T("cs.x1474");
                         item.Details = ex.Message;
                         summary.Errors++;
                     }
@@ -544,7 +544,7 @@ namespace ToolArmory
                     return;
                 int err = args[5] != null ? Convert.ToInt32(args[5]) : 0;
                 if (err != 0)
-                    throw new InvalidOperationException($"SaveAs3 PDF помилка (код {err}).");
+                    throw new InvalidOperationException(Loc.T("cs.x0194", err));
             }
             catch (MissingMethodException) { }
 
@@ -568,7 +568,7 @@ namespace ToolArmory
             pmod4[4] = true;
             object res4 = doc.GetType().InvokeMember("SaveAs4", BindingFlags.InvokeMethod, null, doc, args4, new[] { pmod4 }, null, null);
             if (res4 == null || !Convert.ToBoolean(res4))
-                throw new InvalidOperationException("Не вдалося зберегти PDF через SolidWorks SaveAs.");
+                throw new InvalidOperationException(Loc.T("cs.x0703"));
         }
 
         /// <summary>
@@ -649,9 +649,9 @@ namespace ToolArmory
         private static int MapOrientation(string orient)
         {
             if (string.IsNullOrWhiteSpace(orient)) return 0;
-            if (orient.StartsWith("Книжк", StringComparison.OrdinalIgnoreCase) || orient.Equals("Portrait", StringComparison.OrdinalIgnoreCase))
+            if (orient.StartsWith(Loc.T("cs.x0581"), StringComparison.OrdinalIgnoreCase) || orient.Equals("Portrait", StringComparison.OrdinalIgnoreCase))
                 return 1; // swPageSetupOrient_Portrait
-            if (orient.StartsWith("Альбом", StringComparison.OrdinalIgnoreCase) || orient.Equals("Landscape", StringComparison.OrdinalIgnoreCase))
+            if (orient.StartsWith(Loc.T("cs.x0325"), StringComparison.OrdinalIgnoreCase) || orient.Equals("Landscape", StringComparison.OrdinalIgnoreCase))
                 return 2; // swPageSetupOrient_Landscape
             return 0; // Auto
         }

@@ -6,6 +6,9 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace ToolArmory
@@ -117,9 +120,176 @@ namespace ToolArmory
             return System.Windows.MessageBox.Show(
                 owner,
                 message,
-                "Підтвердження видалення",
+                Loc.T("common.confirm_del"),
                 System.Windows.MessageBoxButton.YesNo,
                 System.Windows.MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
+        }
+
+        /// <summary>
+        /// Collapses or expands every folder group row in a grouped DataGrid whose GroupItem template
+        /// contains a ToggleButton named "FolderExpandToggle".
+        /// </summary>
+        public static void SetAllFolderGroupsExpanded(DependencyObject root, bool expanded)
+        {
+            if (root == null) return;
+            int count = VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is ToggleButton tb && tb.Name == "FolderExpandToggle")
+                {
+                    tb.IsChecked = expanded;
+                }
+                else
+                {
+                    SetAllFolderGroupsExpanded(child, expanded);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Splits a user-entered exclude mask ("old; archive, backup") into clean lowercase tokens.
+        /// </summary>
+        public static string[] ParseExcludeTokens(string mask)
+        {
+            if (string.IsNullOrWhiteSpace(mask)) return Array.Empty<string>();
+            return mask
+                .Split(new[] { ';', ',', '|', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(t => t.Trim().Trim('*'))
+                .Where(t => t.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+
+        /// <summary>
+        /// Returns true if the full path or file name contains any exclude token (case-insensitive).
+        /// </summary>
+        public static bool IsExcludedByMask(string fullPath, string[] excludeTokens)
+        {
+            if (excludeTokens == null || excludeTokens.Length == 0 || string.IsNullOrWhiteSpace(fullPath))
+                return false;
+            foreach (string token in excludeTokens)
+            {
+                if (fullPath.Contains(token, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Collects .SLDDRW and/or .PDF files from folders honoring file-type mode, deduplication priority,
+        /// temp-file filtering (~$), and user exclude mask.
+        /// Modes: 0=All, 1=SLDDRW only, 2=PDF only, 3=Dedup prefer PDF, 4=Dedup prefer SLDDRW.
+        /// </summary>
+        public static List<string> CollectPrintFiles(
+            IEnumerable<string> folders,
+            SearchOption searchOption,
+            int folderFileMode,
+            string excludeMask)
+        {
+            var tokens = ParseExcludeTokens(excludeMask);
+            bool wantSlddrw = folderFileMode != 2;
+            bool wantPdf = folderFileMode != 1;
+
+            var slddrwList = new List<string>();
+            var pdfList = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (string folder in folders)
+            {
+                if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) continue;
+
+                if (wantSlddrw)
+                {
+                    foreach (string f in Directory.EnumerateFiles(folder, "*.slddrw", searchOption))
+                    {
+                        if (Path.GetFileName(f).StartsWith("~$", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (IsExcludedByMask(f, tokens)) continue;
+                        if (seen.Add(f)) slddrwList.Add(f);
+                    }
+                }
+
+                if (wantPdf)
+                {
+                    foreach (string f in Directory.EnumerateFiles(folder, "*.pdf", searchOption))
+                    {
+                        if (Path.GetFileName(f).StartsWith("~$", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (IsExcludedByMask(f, tokens)) continue;
+                        if (seen.Add(f)) pdfList.Add(f);
+                    }
+                }
+            }
+
+            if (folderFileMode == 3) // No duplicates — prefer PDF
+            {
+                var pdfKeys = new HashSet<string>(
+                    pdfList.Select(MakeStemKey),
+                    StringComparer.OrdinalIgnoreCase);
+                var result = new List<string>(pdfList.Count + slddrwList.Count);
+                result.AddRange(pdfList);
+                foreach (string f in slddrwList)
+                {
+                    if (!pdfKeys.Contains(MakeStemKey(f)))
+                        result.Add(f);
+                }
+                return result;
+            }
+
+            if (folderFileMode == 4) // No duplicates — prefer SLDDRW
+            {
+                var drwKeys = new HashSet<string>(
+                    slddrwList.Select(MakeStemKey),
+                    StringComparer.OrdinalIgnoreCase);
+                var result = new List<string>(slddrwList.Count + pdfList.Count);
+                result.AddRange(slddrwList);
+                foreach (string f in pdfList)
+                {
+                    if (!drwKeys.Contains(MakeStemKey(f)))
+                        result.Add(f);
+                }
+                return result;
+            }
+
+            var all = new List<string>(slddrwList.Count + pdfList.Count);
+            all.AddRange(slddrwList);
+            all.AddRange(pdfList);
+            return all;
+        }
+
+        private static string MakeStemKey(string fullPath)
+        {
+            string dir = Path.GetDirectoryName(fullPath) ?? "";
+            string stem = Path.GetFileNameWithoutExtension(fullPath) ?? "";
+            return dir + "|" + stem;
+        }
+
+        /// <summary>
+        /// Live queue text search supporting multiple space-separated terms and "-term" exclusion.
+        /// </summary>
+        public static bool MatchesSearch(string query, params string[] fields)
+        {
+            if (string.IsNullOrWhiteSpace(query)) return true;
+            var terms = query.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string raw in terms)
+            {
+                bool negate = raw.StartsWith("-") && raw.Length > 1;
+                string term = negate ? raw.Substring(1) : raw;
+                bool matched = false;
+                if (fields != null)
+                {
+                    foreach (string f in fields)
+                    {
+                        if (!string.IsNullOrEmpty(f) && f.Contains(term, StringComparison.OrdinalIgnoreCase))
+                        {
+                            matched = true;
+                            break;
+                        }
+                    }
+                }
+                if (negate && matched) return false;
+                if (!negate && !matched) return false;
+            }
+            return true;
         }
     }
 }

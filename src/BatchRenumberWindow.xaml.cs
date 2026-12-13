@@ -19,10 +19,15 @@ namespace ToolArmory
 
         private readonly List<RenumberPreset> _presets = new();
 
-        public BatchRenumberWindow()
+        public BatchRenumberWindow(string initialFolder = null)
         {
             InitializeComponent();
             ReloadPresets();
+            if (!string.IsNullOrWhiteSpace(initialFolder) && Directory.Exists(initialFolder))
+            {
+                FolderBox.Text = initialFolder;
+                TryAutoDetectPrefix(silent: true);
+            }
         }
 
         private void ReloadPresets(string selectName = null)
@@ -142,8 +147,69 @@ namespace ToolArmory
         {
             var dlg = new OpenFolderDialog();
             if (dlg.ShowDialog(this) == true)
+            {
                 FolderBox.Text = dlg.FolderName;
+                TryAutoDetectPrefix(silent: true);
+            }
         }
+
+        private void AutoDetectPrefix_Click(object sender, RoutedEventArgs e)
+        {
+            TryAutoDetectPrefix(silent: false);
+        }
+
+        private void TryAutoDetectPrefix(bool silent)
+        {
+            string folder = FolderBox.Text?.Trim() ?? "";
+            if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+            {
+                if (!silent) MessageBox.Show(this, Loc.T("drwcheck.err.folder"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var opt = SubfoldersCheck.IsChecked == true ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+            var prtStems = Directory.GetFiles(folder, "*.sldprt", opt)
+                .Where(f => !Path.GetFileName(f).StartsWith("~$", StringComparison.Ordinal))
+                .Select(f => Path.GetFileNameWithoutExtension(f))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (prtStems.Count == 0)
+            {
+                if (!silent) StatusText.Text = Loc.T("renum.none_found");
+                return;
+            }
+
+            // Split each stem into prefix + trailing digits (e.g. "PRJ.A.23.10.2026." + "001")
+            var groups = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+            foreach (string s in prtStems)
+            {
+                int i = s.Length - 1;
+                while (i >= 0 && char.IsDigit(s[i])) i--;
+                if (i >= 0 && i < s.Length - 1 && int.TryParse(s.Substring(i + 1), out int n))
+                {
+                    string pref = s.Substring(0, i + 1);
+                    if (!groups.TryGetValue(pref, out var list))
+                        groups[pref] = list = new List<int>();
+                    list.Add(n);
+                }
+            }
+
+            if (groups.Count > 0)
+            {
+                var best = groups.OrderByDescending(g => g.Value.Count).First();
+                PrefixBox.Text = best.Key;
+                int minNonZero = best.Value.Where(v => v > 0).DefaultIfEmpty(1).Min();
+                int maxVal = best.Value.Max();
+                MinBox.Text = minNonZero.ToString();
+                MaxBox.Text = maxVal.ToString();
+                ShiftBox.Text = "0";
+                StatusText.Text = Loc.T("renum.detected", best.Key, best.Value.Count, minNonZero, maxVal);
+            }
+        }
+
+        private static string FormatNumberLikeSample(int num, int padWidth)
+            => padWidth > 1 ? num.ToString().PadLeft(padWidth, '0') : num.ToString();
 
         private List<RenameStep> BuildSteps(out string folder, out bool includeSubfolders)
         {
@@ -154,7 +220,11 @@ namespace ToolArmory
             if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
                 throw new InvalidOperationException(Loc.T("drwcheck.err.folder"));
 
-            string prefix = PrefixBox.Text ?? "";
+            string oldPrefix = PrefixBox.Text ?? "";
+            string newPrefix = string.IsNullOrWhiteSpace(NewPrefixBox?.Text) ? oldPrefix : NewPrefixBox.Text;
+            bool prefixChanged = !string.Equals(oldPrefix, newPrefix, StringComparison.Ordinal);
+            bool skipAsm = SkipAssembliesCheck?.IsChecked == true;
+
             if (!int.TryParse(MinBox.Text?.Trim(), out int minNum) ||
                 !int.TryParse(MaxBox.Text?.Trim(), out int maxNum) ||
                 !int.TryParse(ShiftBox.Text?.Trim(), out int shiftBy))
@@ -162,17 +232,70 @@ namespace ToolArmory
                 throw new InvalidOperationException(Loc.T("renum.err.numbers"));
             }
 
-            if (shiftBy != 0 && maxNum >= minNum)
+            var opt = includeSubfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+            string[] exts = { ".SLDPRT", ".SLDASM", ".SLDDRW" };
+            var allFiles = Directory.GetFiles(folder, "*.*", opt)
+                .Where(f => !Path.GetFileName(f).StartsWith("~$", StringComparison.Ordinal) &&
+                            exts.Contains(Path.GetExtension(f).ToUpperInvariant()))
+                .ToList();
+
+            var asmStems = new HashSet<string>(
+                allFiles.Where(f => Path.GetExtension(f).Equals(".SLDASM", StringComparison.OrdinalIgnoreCase))
+                        .Select(f => Path.GetFileNameWithoutExtension(f)),
+                StringComparer.OrdinalIgnoreCase);
+
+            var allStems = allFiles.Select(f => Path.GetFileNameWithoutExtension(f))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            // Pure prefix rename mode (Shift == 0 and NewPrefix != OldPrefix): keeps numbering intact (000->000, 001->001...)
+            if (shiftBy == 0 && prefixChanged && !string.IsNullOrEmpty(oldPrefix))
             {
-                if (shiftBy > 0)
+                foreach (string stem in allStems.OrderBy(s => s, StringComparer.OrdinalIgnoreCase))
                 {
-                    for (int i = maxNum; i >= minNum; i--)
-                        steps.Add(new RenameStep { OldBase = prefix + i, NewBase = prefix + (i + shiftBy) });
+                    if (!stem.StartsWith(oldPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    string tail = stem.Substring(oldPrefix.Length);
+                    steps.Add(new RenameStep { OldBase = stem, NewBase = newPrefix + tail });
                 }
-                else
+            }
+            else if (shiftBy != 0 && maxNum >= minNum)
+            {
+                // Match actual stems (preserving zero-padding like 001 -> 002) and skip .SLDASM when SkipAssembliesCheck is ON
+                var matchedNumeric = new List<(string stem, int num, int pad)>();
+                foreach (string stem in allStems)
                 {
-                    for (int i = minNum; i <= maxNum; i++)
-                        steps.Add(new RenameStep { OldBase = prefix + i, NewBase = prefix + (i + shiftBy) });
+                    if (skipAsm && asmStems.Contains(stem)) continue;
+                    if (!stem.StartsWith(oldPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    string tail = stem.Substring(oldPrefix.Length);
+                    if (int.TryParse(tail, out int n) && n >= minNum && n <= maxNum)
+                    {
+                        if (skipAsm && n == 0) continue;
+                        matchedNumeric.Add((stem, n, tail.Length));
+                    }
+                }
+
+                var ordered = shiftBy > 0
+                    ? matchedNumeric.OrderByDescending(x => x.num)
+                    : matchedNumeric.OrderBy(x => x.num);
+
+                foreach (var item in ordered)
+                {
+                    int targetNum = item.num + shiftBy;
+                    if (targetNum < 0) continue;
+                    string targetBase = newPrefix + FormatNumberLikeSample(targetNum, item.pad);
+                    if (!string.Equals(item.stem, targetBase, StringComparison.OrdinalIgnoreCase))
+                        steps.Add(new RenameStep { OldBase = item.stem, NewBase = targetBase });
+                }
+
+                // If prefix also changed, still rename assemblies' prefix while keeping their own number untouched
+                if (prefixChanged && !string.IsNullOrEmpty(oldPrefix))
+                {
+                    foreach (string aStem in asmStems)
+                    {
+                        if (!aStem.StartsWith(oldPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                        string tail = aStem.Substring(oldPrefix.Length);
+                        steps.Add(new RenameStep { OldBase = aStem, NewBase = newPrefix + tail });
+                    }
                 }
             }
 
@@ -187,8 +310,8 @@ namespace ToolArmory
 
                 steps.Add(new RenameStep
                 {
-                    OldBase = prefix + left,
-                    NewBase = prefix + right
+                    OldBase = oldPrefix + left,
+                    NewBase = newPrefix + right
                 });
             }
 
@@ -293,25 +416,38 @@ namespace ToolArmory
                 return;
             }
 
-            string prefix = PrefixBox.Text ?? "";
+            string oldPrefix = PrefixBox.Text ?? "";
+            string newPrefix = string.IsNullOrWhiteSpace(NewPrefixBox?.Text) ? oldPrefix : NewPrefixBox.Text;
+            bool prefixChanged = !string.Equals(oldPrefix, newPrefix, StringComparison.Ordinal);
+            bool skipAsm = SkipAssembliesCheck?.IsChecked == true;
             bool sub = SubfoldersCheck.IsChecked == true;
-            if (!int.TryParse(MinBox.Text?.Trim(), out int startNum) || startNum < 0)
+            if (!int.TryParse(MinBox.Text?.Trim(), out int startNum) || startNum < 1)
                 startNum = 1;
 
             var opt = sub ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
             string[] exts = { ".SLDPRT", ".SLDASM", ".SLDDRW" };
-            var existingNums = Directory.GetFiles(folder, "*.*", opt)
+            var allFiles = Directory.GetFiles(folder, "*.*", opt)
                 .Where(f => !Path.GetFileName(f).StartsWith("~$", StringComparison.Ordinal) &&
                             exts.Contains(Path.GetExtension(f).ToUpperInvariant()))
+                .ToList();
+
+            // Never compact/renumber assemblies (.SLDASM) or 000 when SkipAssembliesCheck is checked!
+            var asmStems = new HashSet<string>(
+                allFiles.Where(f => Path.GetExtension(f).Equals(".SLDASM", StringComparison.OrdinalIgnoreCase))
+                        .Select(f => Path.GetFileNameWithoutExtension(f)),
+                StringComparer.OrdinalIgnoreCase);
+
+            var existingNums = allFiles
                 .Select(f => Path.GetFileNameWithoutExtension(f))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(stem => !(skipAsm && asmStems.Contains(stem)))
                 .Select(stem =>
                 {
-                    if (!stem.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return (Ok: false, Num: 0, Stem: stem);
-                    string tail = stem.Substring(prefix.Length);
-                    return int.TryParse(tail, out int n) ? (Ok: true, Num: n, Stem: stem) : (Ok: false, Num: 0, Stem: stem);
+                    if (!stem.StartsWith(oldPrefix, StringComparison.OrdinalIgnoreCase)) return (Ok: false, Num: 0, Pad: 1, Stem: stem);
+                    string tail = stem.Substring(oldPrefix.Length);
+                    return int.TryParse(tail, out int n) ? (Ok: true, Num: n, Pad: tail.Length, Stem: stem) : (Ok: false, Num: 0, Pad: 1, Stem: stem);
                 })
-                .Where(x => x.Ok && x.Num >= startNum)
+                .Where(x => x.Ok && x.Num >= startNum && !(skipAsm && x.Num == 0))
                 .OrderBy(x => x.Num)
                 .ToList();
 
@@ -319,10 +455,21 @@ namespace ToolArmory
             int nextNum = startNum;
             foreach (var item in existingNums)
             {
-                string targetBase = prefix + nextNum;
+                string targetBase = newPrefix + FormatNumberLikeSample(nextNum, item.Pad);
                 if (!string.Equals(item.Stem, targetBase, StringComparison.OrdinalIgnoreCase))
                     steps.Add(new RenameStep { OldBase = item.Stem, NewBase = targetBase });
                 nextNum++;
+            }
+
+            // If prefix changed, also update assembly prefix while keeping assembly number (e.g. .000) intact!
+            if (prefixChanged && !string.IsNullOrEmpty(oldPrefix))
+            {
+                foreach (string aStem in asmStems)
+                {
+                    if (!aStem.StartsWith(oldPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    string tail = aStem.Substring(oldPrefix.Length);
+                    steps.Add(new RenameStep { OldBase = aStem, NewBase = newPrefix + tail });
+                }
             }
 
             if (steps.Count == 0)
@@ -399,7 +546,7 @@ namespace ToolArmory
 
         private int ExecuteRenumber(List<RenameStep> steps, string folder, bool includeSub)
         {
-            object swApp = SolidWorksDxfExporter.GetOrLaunchSolidWorks(true);
+            object swApp = SolidWorksComHelper.GetOrLaunchSolidWorks(true);
             string[] exts = { ".SLDPRT", ".SLDASM", ".SLDDRW" };
             var opt = includeSub ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
             int count = 0;
