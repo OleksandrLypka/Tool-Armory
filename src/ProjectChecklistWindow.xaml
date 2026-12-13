@@ -98,7 +98,7 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="SelFrame" Property="BorderBrush" Value="#0F172A" />
+                                                <Setter TargetName="SelFrame" Property="BorderBrush" Value="{DynamicResource TaAccent}" />
                                             </Trigger>
                                             <Trigger Property="IsMouseOver" Value="True">
                                                 <Setter TargetName="SelFrame" Property="Opacity" Value="0.95" />
@@ -122,7 +122,7 @@
                                                     BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="6,0,0,0">
                                                 <TextBlock Text="{Binding ProgressBadge}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding StatusBadgeForeground}" />
                                             </Border>
-                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TaText}" TextTrimming="CharacterEllipsis" />
                                         </DockPanel>
                                         <DockPanel Margin="0,3,0,0">
                                             <Border DockPanel.Dock="Right" Background="{Binding StatusBadgeBackground}" CornerRadius="3" Padding="5,1" Margin="6,0,0,0">
@@ -135,7 +135,7 @@
                                                     BorderThickness="1" CornerRadius="3" Padding="4,1" Margin="4,0,0,0">
                                                 <TextBlock Text="{Binding DeadlineBadge}" FontSize="10" FontWeight="SemiBold" Foreground="{Binding DeadlineBadgeForeground}" />
                                             </Border>
-                                            <TextBlock Text="{Binding Client}" FontSize="11" Foreground="#475569" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Client}" FontSize="11" Foreground="{DynamicResource TaTextMuted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                         </DockPanel>
                                         <DockPanel Margin="0,3,0,0">
                                             <Border DockPanel.Dock="Right"
@@ -145,8 +145,14 @@
                                                     BorderThickness="1" CornerRadius="3" Padding="4,1" Margin="4,0,0,0">
                                                 <TextBlock Text="{Binding PriorityBadge}" FontSize="9.5" FontWeight="SemiBold" Foreground="{Binding PriorityBadgeForeground}" />
                                             </Border>
+                                            <Border DockPanel.Dock="Right"
+                                                    Visibility="{Binding HasTimeLogged, Converter={StaticResource BoolToVis}}"
+                                                    Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}"
+                                                    BorderThickness="1" CornerRadius="3" Padding="4,1" Margin="4,0,0,0">
+                                                <TextBlock Text="{Binding TimeBadge}" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource TaAccentText}" />
+                                            </Border>
                                             <TextBlock Visibility="{Binding HasAssignee, Converter={StaticResource BoolToVis}}"
-                                                       Text="{Binding AssigneeBadge}" FontSize="10.5" FontWeight="SemiBold" Foreground="#1E40AF"
+                                                       Text="{Binding AssigneeBadge}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TaAccentText}"
                                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                         </DockPanel>
                                     </StackPanel>
@@ -188,13 +194,11 @@
 
         <GridSplitter Grid.Row="1" Grid.Column="1" Width="6" HorizontalAlignment="Center" Background="Transparent" />
 
-        <!-- ==================== RIGHT PANEL: PROJECT DETAILS + CHECKLISTS ==================== -->
+        <!-- ==================== RIGHT PANEL: PROJECT DETAILS + CHECKLISTS & PARTS ==================== -->
         <Grid x:Name="EditorPanel" Grid.Row="1" Grid.Column="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
-                <RowDefinition Height="10" />
-                <RowDefinition Height="0.85*" />
             </Grid.RowDefinitions>
 
             <!-- 1. Project Header & Metadata -->
@@ -202,13 +206,15 @@
                 <StackPanel>
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.4*" />
-                            <ColumnDefinition Width="10" />
-                            <ColumnDefinition Width="1.1*" />
-                            <ColumnDefinition Width="10" />
-                            <ColumnDefinition Width="155" />
-                            <ColumnDefinition Width="10" />
-                            <ColumnDefinition Width="175" />
+                            <ColumnDefinition Width="1.3*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="0.95*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="168" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="158" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="{local:Loc proj.lbl.name}" FontSize="11" Foreground="#64748B" />
@@ -239,37 +245,29 @@
                                         <TextBlock Text="{local:Loc proj.status.done}" Foreground="#15803D" FontWeight="SemiBold" />
                                     </StackPanel>
                                 </ComboBoxItem>
+                                <ComboBoxItem>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="9" Height="9" Fill="#7C3AED" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{local:Loc proj.status.onhold}" Foreground="#6D28D9" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </ComboBoxItem>
+                                <ComboBoxItem>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="9" Height="9" Fill="#0891B2" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{local:Loc proj.status.clarifying}" Foreground="#0E7490" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </ComboBoxItem>
+                                <ComboBoxItem>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="9" Height="9" Fill="#64748B" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{local:Loc proj.status.cancelled}" Foreground="#475569" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </ComboBoxItem>
                             </ComboBox>
                         </StackPanel>
                         <StackPanel Grid.Column="6">
-                            <TextBlock Text="{local:Loc proj.lbl.deadline}" FontSize="11" Foreground="#64748B" />
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="×" Width="26" Margin="4,0,0,0"
-                                        ToolTip="{local:Loc proj.dl.clear}" Click="ClearDeadline_Click" />
-                                <DatePicker x:Name="ProjDeadlinePicker" Padding="2,2"
-                                            SelectedDateChanged="ProjDeadlinePicker_SelectedDateChanged" />
-                            </DockPanel>
-                        </StackPanel>
-                    </Grid>
-
-                    <!-- Manager assignment fields (visible in Manager Mode) -->
-                    <Grid x:Name="ManagerFieldsRow" Margin="0,0,0,8" Visibility="Collapsed">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.4*" />
-                            <ColumnDefinition Width="10" />
-                            <ColumnDefinition Width="180" />
-                            <ColumnDefinition Width="10" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="{local:Loc proj.lbl.assignee}" FontSize="11" Foreground="#1E40AF" FontWeight="SemiBold" />
-                            <ComboBox x:Name="ProjAssigneeCombo" IsEditable="True" Padding="6,3"
-                                      TextBoxBase.TextChanged="ProjectAssignee_Changed"
-                                      SelectionChanged="ProjectAssignee_SelectionChanged" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="{local:Loc proj.lbl.priority}" FontSize="11" Foreground="#1E40AF" FontWeight="SemiBold" />
-                            <ComboBox x:Name="ProjPriorityCombo" Padding="6,3" SelectionChanged="ProjectPriority_Changed">
+                            <TextBlock Text="{local:Loc proj.lbl.priority}" FontSize="11" Foreground="#64748B" />
+                            <ComboBox x:Name="ProjPriorityCombo" Padding="6,4" SelectionChanged="ProjectPriority_Changed">
                                 <ComboBoxItem>
                                     <StackPanel Orientation="Horizontal">
                                         <Ellipse Width="8" Height="8" Fill="#64748B" Margin="0,0,6,0" VerticalAlignment="Center" />
@@ -290,7 +288,31 @@
                                 </ComboBoxItem>
                             </ComboBox>
                         </StackPanel>
-                        <Border Grid.Column="4" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4" Padding="8,4" VerticalAlignment="Bottom">
+                        <StackPanel Grid.Column="8">
+                            <TextBlock Text="{local:Loc proj.lbl.deadline}" FontSize="11" Foreground="#64748B" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="×" Width="24" Margin="4,0,0,0"
+                                        ToolTip="{local:Loc proj.dl.clear}" Click="ClearDeadline_Click" />
+                                <DatePicker x:Name="ProjDeadlinePicker" Padding="2,2"
+                                            SelectedDateChanged="ProjDeadlinePicker_SelectedDateChanged" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Manager assignment fields (visible in Manager Mode) -->
+                    <Grid x:Name="ManagerFieldsRow" Margin="0,0,0,8" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="{local:Loc proj.lbl.assignee}" FontSize="11" Foreground="#1E40AF" FontWeight="SemiBold" />
+                            <ComboBox x:Name="ProjAssigneeCombo" IsEditable="True" Padding="6,3"
+                                      TextBoxBase.TextChanged="ProjectAssignee_Changed"
+                                      SelectionChanged="ProjectAssignee_SelectionChanged" />
+                        </StackPanel>
+                        <Border Grid.Column="2" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4" Padding="8,4" VerticalAlignment="Bottom">
                             <TextBlock x:Name="ManagerIssuedInfoText" FontSize="11" Foreground="#475569" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         </Border>
                     </Grid>
@@ -317,8 +339,29 @@
                     </Grid>
 
                     <TextBlock Text="{local:Loc proj.lbl.notes}" FontSize="11" Foreground="#64748B" />
-                    <TextBox x:Name="ProjNotesBox" Height="46" Padding="6,4" TextWrapping="Wrap" AcceptsReturn="True"
+                    <TextBox x:Name="ProjNotesBox" Height="42" Padding="6,4" TextWrapping="Wrap" AcceptsReturn="True"
                              VerticalScrollBarVisibility="Auto" Margin="0,2,0,8" TextChanged="ProjectField_Changed" />
+
+                    <!-- Live Project Time Tracker Strip -->
+                    <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="5" Padding="8,5" Margin="0,0,0,8">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="ProjTotalTimeText" VerticalAlignment="Center" FontWeight="Bold" FontSize="12" Foreground="#3730A3" Margin="0,0,10,0" />
+                                <Button Tag="30" Click="QuickAddTime_Click" Content="+30m" Padding="6,2" Margin="0,0,4,0" FontSize="11" Cursor="Hand" />
+                                <Button Tag="60" Click="QuickAddTime_Click" Content="+1h" Padding="6,2" Margin="0,0,4,0" FontSize="11" Cursor="Hand" />
+                                <Button Tag="120" Click="QuickAddTime_Click" Content="+2h" Padding="6,2" FontSize="11" Cursor="Hand" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="TimerToggleBtn" Click="TimerToggle_Click" Content="{local:Loc proj.time.start}"
+                                        Padding="10,3" Margin="0,0,8,0" Background="#16A34A" Foreground="White"
+                                        FontWeight="Bold" BorderThickness="0" Cursor="Hand" />
+                                <TextBlock x:Name="TimerLiveClockText" Text="00:00:00" FontFamily="Consolas" FontSize="14" FontWeight="Bold"
+                                           Foreground="#0F172A" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <TextBlock x:Name="TimerActiveTargetText" FontSize="11" Foreground="#15803D" FontWeight="SemiBold"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
 
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -340,99 +383,298 @@
                 </StackPanel>
             </Border>
 
-            <!-- 2. Default Checklist ("Баян, не забудь") -->
-            <Border Grid.Row="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+            <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
+                <!-- TAB 1: Checklists -->
+                <TabItem Header="{local:Loc proj.tab.checklists}">
+                    <Grid Margin="0,6,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="0.85*" />
+                        </Grid.RowDefinitions>
 
-                    <DockPanel Grid.Row="0" Margin="0,0,0,6">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button Content="{local:Loc proj.tpl.save}" Padding="8,3" FontSize="11" Margin="0,0,6,0"
-                                    Background="#FEF3C7" BorderBrush="#F59E0B" Click="SaveAsDefaultTemplate_Click" />
-                            <Button Content="{local:Loc proj.tpl.restore}" Padding="8,3" FontSize="11" Click="RestoreDefaultItems_Click" />
-                        </StackPanel>
-                        <TextBlock Text="{local:Loc proj.sec.default}" FontSize="13.5" FontWeight="Bold" Foreground="#1E40AF" VerticalAlignment="Center" />
-                    </DockPanel>
+                        <!-- 2. Standard Pre-Release Checklist -->
+                        <Border Grid.Row="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="1" Margin="0,0,0,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Name="NewDefaultItemBox" Grid.Column="0" Padding="6,4" Margin="0,0,6,0" KeyDown="NewDefaultItemBox_KeyDown" />
-                        <Button Grid.Column="1" Content="{local:Loc proj.item.add}" Padding="10,4" Margin="0,0,6,0" Click="AddDefaultItem_Click" />
-                        <Button Grid.Column="2" Content="{local:Loc swmacro.props.remove}" Padding="9,4" Click="RemoveDefaultItem_Click" />
+                                <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button Content="{local:Loc proj.tpl.save}" Padding="8,3" FontSize="11" Margin="0,0,6,0"
+                                                Background="#FEF3C7" BorderBrush="#F59E0B" Click="SaveAsDefaultTemplate_Click" />
+                                        <Button Content="{local:Loc proj.tpl.restore}" Padding="8,3" FontSize="11" Click="RestoreDefaultItems_Click" />
+                                    </StackPanel>
+                                    <TextBlock Text="{local:Loc proj.sec.default}" FontSize="13.5" FontWeight="Bold" Foreground="#1E40AF" VerticalAlignment="Center" />
+                                </DockPanel>
+
+                                <Grid Grid.Row="1" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="NewDefaultItemBox" Grid.Column="0" Padding="6,4" Margin="0,0,6,0" KeyDown="NewDefaultItemBox_KeyDown" />
+                                    <Button Grid.Column="1" Content="{local:Loc proj.item.add}" Padding="10,4" Margin="0,0,6,0" Click="AddDefaultItem_Click" />
+                                    <Button Grid.Column="2" Content="{local:Loc proj.move.btn}" Padding="9,4" Margin="0,0,6,0"
+                                            Background="#F8FAFC" BorderBrush="#CBD5E1" ToolTip="{local:Loc proj.move.tip}" Click="OpenMoveMenu_Click">
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="{local:Loc proj.move.to_custom}" Click="MoveDefaultToCustom_Click" />
+                                                <MenuItem Header="{local:Loc proj.move.to_parts}" Click="MoveDefaultToParts_Click" />
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                    </Button>
+                                    <Button Grid.Column="3" Content="{local:Loc swmacro.props.remove}" Padding="9,4" Click="RemoveDefaultItem_Click" />
+                                </Grid>
+
+                                <DataGrid x:Name="DefaultChecklistGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False"
+                                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="#E2E8F0" BorderThickness="1"
+                                          CellEditEnding="ChecklistGrid_CellEditEnding">
+                                    <DataGrid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="{local:Loc proj.move.to_custom}" Click="MoveDefaultToCustom_Click" />
+                                            <MenuItem Header="{local:Loc proj.move.to_parts}" Click="MoveDefaultToParts_Click" />
+                                            <Separator />
+                                            <MenuItem Header="{local:Loc swmacro.props.remove}" Click="RemoveDefaultItem_Click" />
+                                        </ContextMenu>
+                                    </DataGrid.ContextMenu>
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Width="38" Header="✓">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding IsDone, UpdateSourceTrigger=PropertyChanged}"
+                                                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                              Click="CheckItem_Clicked" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="{local:Loc proj.col.item}" Width="2*" Binding="{Binding Text, UpdateSourceTrigger=PropertyChanged}" />
+                                        <DataGridTextColumn Header="{local:Loc proj.col.note}" Width="*" Binding="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+
+                        <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" Background="Transparent" />
+
+                        <!-- 3. Custom Checklist (Client Wishes / Specifics) -->
+                        <Border Grid.Row="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Text="{local:Loc proj.sec.custom}" FontSize="13.5" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,6" />
+
+                                <Grid Grid.Row="1" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="NewCustomItemBox" Grid.Column="0" Padding="6,4" Margin="0,0,6,0" KeyDown="NewCustomItemBox_KeyDown" />
+                                    <Button Grid.Column="1" Content="{local:Loc proj.item.add}" Padding="10,4" Margin="0,0,6,0"
+                                            Background="#16A34A" Foreground="White" BorderThickness="0" Click="AddCustomItem_Click" />
+                                    <Button Grid.Column="2" Content="{local:Loc proj.move.btn}" Padding="9,4" Margin="0,0,6,0"
+                                            Background="#F8FAFC" BorderBrush="#CBD5E1" ToolTip="{local:Loc proj.move.tip}" Click="OpenMoveMenu_Click">
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="{local:Loc proj.move.to_default}" Click="MoveCustomToDefault_Click" />
+                                                <MenuItem Header="{local:Loc proj.move.to_parts}" Click="MoveCustomToParts_Click" />
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                    </Button>
+                                    <Button Grid.Column="3" Content="{local:Loc swmacro.props.remove}" Padding="9,4" Click="RemoveCustomItem_Click" />
+                                </Grid>
+
+                                <DataGrid x:Name="CustomChecklistGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False"
+                                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="#E2E8F0" BorderThickness="1"
+                                          CellEditEnding="ChecklistGrid_CellEditEnding">
+                                    <DataGrid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="{local:Loc proj.move.to_default}" Click="MoveCustomToDefault_Click" />
+                                            <MenuItem Header="{local:Loc proj.move.to_parts}" Click="MoveCustomToParts_Click" />
+                                            <Separator />
+                                            <MenuItem Header="{local:Loc swmacro.props.remove}" Click="RemoveCustomItem_Click" />
+                                        </ContextMenu>
+                                    </DataGrid.ContextMenu>
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Width="38" Header="✓">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding IsDone, UpdateSourceTrigger=PropertyChanged}"
+                                                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                              Click="CheckItem_Clicked" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="{local:Loc proj.col.custom}" Width="2*" Binding="{Binding Text, UpdateSourceTrigger=PropertyChanged}" />
+                                        <DataGridTextColumn Header="{local:Loc proj.col.note}" Width="*" Binding="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
                     </Grid>
+                </TabItem>
 
-                    <DataGrid x:Name="DefaultChecklistGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="#E2E8F0" BorderThickness="1"
-                              CellEditEnding="ChecklistGrid_CellEditEnding">
-                        <DataGrid.Columns>
-                            <DataGridTemplateColumn Width="38" Header="✓">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <CheckBox IsChecked="{Binding IsDone, UpdateSourceTrigger=PropertyChanged}"
-                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                  Checked="CheckItem_Toggled" Unchecked="CheckItem_Toggled" />
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="{local:Loc proj.col.item}" Width="2*" Binding="{Binding Text, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="{local:Loc proj.col.note}" Width="*" Binding="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </Grid>
-            </Border>
+                <!-- TAB 2: Project Parts List (Done / Not Done) -->
+                <TabItem x:Name="PartsTabItem" Header="{local:Loc proj.tab.parts}">
+                    <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,6,0,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
 
-            <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" Background="Transparent" />
+                            <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                    <TextBlock x:Name="PartsSummaryText" VerticalAlignment="Center" FontWeight="Bold" Foreground="#1E40AF" Margin="0,0,10,0" />
+                                    <ComboBox x:Name="PartsFilterCombo" Width="165" Padding="6,3" SelectedIndex="0" Margin="0,0,8,0" SelectionChanged="PartsFilter_Changed">
+                                        <ComboBoxItem Content="{local:Loc proj.parts.filter.all}" />
+                                        <ComboBoxItem Content="{local:Loc proj.parts.filter.todo}" />
+                                        <ComboBoxItem Content="{local:Loc proj.parts.filter.done}" />
+                                    </ComboBox>
+                                    <Button Content="{local:Loc proj.parts.scan}" Padding="9,4" Background="#EFF6FF" BorderBrush="#93C5FD"
+                                            Foreground="#1E3A8A" FontWeight="SemiBold" Click="ScanFolderParts_Click"
+                                            ToolTip="{local:Loc proj.parts.scan.tip}" />
+                                </WrapPanel>
+                                <TextBlock Text="{local:Loc proj.parts.hdr}" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
+                            </DockPanel>
 
-            <!-- 3. Custom Checklist (Client Wishes / Specifics) -->
-            <Border Grid.Row="3" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+                            <Grid Grid.Row="1" Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="65" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="1.1*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="NewPartNameBox" Grid.Column="0" Padding="6,4" KeyDown="NewPartNameBox_KeyDown" ToolTip="{local:Loc proj.parts.col.name}" />
+                                <TextBox x:Name="NewPartQtyBox" Grid.Column="2" Text="1" Padding="6,4" HorizontalContentAlignment="Center" ToolTip="{local:Loc proj.parts.col.qty}" />
+                                <TextBox x:Name="NewPartMatBox" Grid.Column="4" Padding="6,4" KeyDown="NewPartNameBox_KeyDown" ToolTip="{local:Loc proj.parts.col.mat}" />
+                                <Button Grid.Column="6" Content="{local:Loc proj.item.add}" Padding="10,4" Background="#16A34A" Foreground="White"
+                                        FontWeight="SemiBold" BorderThickness="0" Click="AddPart_Click" />
+                                <Button Grid.Column="8" Content="{local:Loc proj.move.btn}" Padding="9,4"
+                                        Background="#F8FAFC" BorderBrush="#CBD5E1" ToolTip="{local:Loc proj.move.tip}" Click="OpenMoveMenu_Click">
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="{local:Loc proj.move.to_default}" Click="MovePartsToDefault_Click" />
+                                            <MenuItem Header="{local:Loc proj.move.to_custom}" Click="MovePartsToCustom_Click" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
+                                <Button Grid.Column="10" Content="{local:Loc swmacro.props.remove}" Padding="9,4" Click="RemovePart_Click" />
+                            </Grid>
 
-                    <TextBlock Grid.Row="0" Text="{local:Loc proj.sec.custom}" FontSize="13.5" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,6" />
+                            <DataGrid x:Name="PartsGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="#E2E8F0" BorderThickness="1"
+                                      CellEditEnding="PartsGrid_CellEditEnding">
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{local:Loc proj.move.to_default}" Click="MovePartsToDefault_Click" />
+                                        <MenuItem Header="{local:Loc proj.move.to_custom}" Click="MovePartsToCustom_Click" />
+                                        <Separator />
+                                        <MenuItem Header="{local:Loc swmacro.props.remove}" Click="RemovePart_Click" />
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Width="58" Header="{local:Loc proj.parts.col.done}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding IsDone, UpdateSourceTrigger=PropertyChanged}"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                          Click="PartItem_Clicked" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="{local:Loc proj.parts.col.name}" Width="2*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridTextColumn Header="{local:Loc proj.parts.col.qty}" Width="60" Binding="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridTextColumn Header="{local:Loc proj.parts.col.mat}" Width="1.1*" Binding="{Binding Material, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridTemplateColumn Width="54" Header="DRW">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding HasDrawing, UpdateSourceTrigger=PropertyChanged}"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                          Click="PartItem_Clicked" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="{local:Loc proj.col.note}" Width="1.3*" Binding="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </TabItem>
 
-                    <Grid Grid.Row="1" Margin="0,0,0,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Name="NewCustomItemBox" Grid.Column="0" Padding="6,4" Margin="0,0,6,0" KeyDown="NewCustomItemBox_KeyDown" />
-                        <Button Grid.Column="1" Content="{local:Loc proj.item.add}" Padding="10,4" Margin="0,0,6,0"
-                                Background="#16A34A" Foreground="White" BorderThickness="0" Click="AddCustomItem_Click" />
-                        <Button Grid.Column="2" Content="{local:Loc swmacro.props.remove}" Padding="9,4" Click="RemoveCustomItem_Click" />
-                    </Grid>
+                <!-- TAB 3: Time Spent Log -->
+                <TabItem x:Name="TimeTabItem" Header="{local:Loc proj.tab.time}">
+                    <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,6,0,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
 
-                    <DataGrid x:Name="CustomChecklistGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="#E2E8F0" BorderThickness="1"
-                              CellEditEnding="ChecklistGrid_CellEditEnding">
-                        <DataGrid.Columns>
-                            <DataGridTemplateColumn Width="38" Header="✓">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <CheckBox IsChecked="{Binding IsDone, UpdateSourceTrigger=PropertyChanged}"
-                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                  Checked="CheckItem_Toggled" Unchecked="CheckItem_Toggled" />
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="{local:Loc proj.col.custom}" Width="2*" Binding="{Binding Text, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="{local:Loc proj.col.note}" Width="*" Binding="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </Grid>
-            </Border>
+                            <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                                <TextBlock x:Name="TimeTabSummaryText" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                           FontWeight="Bold" FontSize="12.5" Foreground="#3730A3" />
+                                <TextBlock Text="{local:Loc proj.time.hdr}" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <Grid Grid.Row="1" Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="68" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="68" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{local:Loc proj.time.lbl_h}" VerticalAlignment="Center" FontSize="11.5" Foreground="#475569" Margin="0,0,4,0" />
+                                <TextBox x:Name="ManualHoursBox" Grid.Column="1" Text="1" Padding="6,4" HorizontalContentAlignment="Center" KeyDown="ManualTimeBox_KeyDown" />
+                                <TextBlock Grid.Column="3" Text="{local:Loc proj.time.lbl_m}" VerticalAlignment="Center" FontSize="11.5" Foreground="#475569" Margin="0,0,4,0" />
+                                <TextBox x:Name="ManualMinutesBox" Grid.Column="4" Text="0" Padding="6,4" HorizontalContentAlignment="Center" KeyDown="ManualTimeBox_KeyDown" />
+                                <TextBox x:Name="ManualTimeNoteBox" Grid.Column="6" Padding="6,4" ToolTip="{local:Loc proj.col.note}" KeyDown="ManualTimeBox_KeyDown" />
+                                <Button Grid.Column="8" Content="{local:Loc proj.time.add}" Padding="10,4" Background="#2563EB" Foreground="White"
+                                        FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" Click="AddManualTime_Click" />
+                                <Button Grid.Column="10" Content="{local:Loc swmacro.props.remove}" Padding="9,4" Click="RemoveTimeEntry_Click" />
+                            </Grid>
+
+                            <DataGrid x:Name="TimeEntriesGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="#E2E8F0" BorderThickness="1"
+                                      CellEditEnding="TimeEntriesGrid_CellEditEnding">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{local:Loc proj.time.col.date}" Width="145" Binding="{Binding DateLabel}" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="{local:Loc proj.time.col.dur}" Width="110" Binding="{Binding DurationLabel}" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="{local:Loc proj.time.col.hours}" Width="85" Binding="{Binding HoursValue, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridTextColumn Header="{local:Loc proj.col.note}" Width="*" Binding="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </TabItem>
+            </TabControl>
         </Grid>
     </Grid>
 </Window>

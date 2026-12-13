@@ -15,7 +15,10 @@ namespace ToolArmory
     {
         InProgress = 0,
         Review = 1,
-        Done = 2
+        Done = 2,
+        OnHold = 3,
+        Clarifying = 4,
+        Cancelled = 5
     }
 
     public enum ProjectPriority
@@ -57,6 +60,114 @@ namespace ToolArmory
             get => _isCustom;
             set { if (_isCustom != value) { _isCustom = value; OnPropertyChanged(); } }
         }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        private void OnPropertyChanged([CallerMemberName] string name = null) =>
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+
+    /// <summary>One part/assembly inside a project's parts tracker (done / not done).</summary>
+    public class ProjectPartItem : INotifyPropertyChanged
+    {
+        private bool _isDone;
+        private string _name = "";
+        private int _quantity = 1;
+        private string _material = "";
+        private bool _hasDrawing;
+        private string _note = "";
+
+        public string Id { get; set; } = Guid.NewGuid().ToString("N");
+
+        public bool IsDone
+        {
+            get => _isDone;
+            set { if (_isDone != value) { _isDone = value; OnPropertyChanged(); } }
+        }
+
+        public string Name
+        {
+            get => _name;
+            set { if (_name != value) { _name = value; OnPropertyChanged(); } }
+        }
+
+        public int Quantity
+        {
+            get => _quantity;
+            set { if (_quantity != value) { _quantity = Math.Max(1, value); OnPropertyChanged(); } }
+        }
+
+        public string Material
+        {
+            get => _material;
+            set { if (_material != value) { _material = value; OnPropertyChanged(); } }
+        }
+
+        public bool HasDrawing
+        {
+            get => _hasDrawing;
+            set { if (_hasDrawing != value) { _hasDrawing = value; OnPropertyChanged(); } }
+        }
+
+        public string Note
+        {
+            get => _note;
+            set { if (_note != value) { _note = value; OnPropertyChanged(); } }
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        private void OnPropertyChanged([CallerMemberName] string name = null) =>
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+
+    /// <summary>One logged work session on a project (from live timer or manual entry).</summary>
+    public class ProjectTimeEntry : INotifyPropertyChanged
+    {
+        private DateTime _startedAt = DateTime.Now;
+        private double _durationMinutes;
+        private string _note = "";
+
+        public string Id { get; set; } = Guid.NewGuid().ToString("N");
+
+        public DateTime StartedAt
+        {
+            get => _startedAt;
+            set { if (_startedAt != value) { _startedAt = value; OnPropertyChanged(); OnPropertyChanged(nameof(DateLabel)); } }
+        }
+
+        public double DurationMinutes
+        {
+            get => _durationMinutes;
+            set
+            {
+                double clamped = Math.Max(0, value);
+                if (Math.Abs(_durationMinutes - clamped) > 1e-6)
+                {
+                    _durationMinutes = clamped;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(HoursValue));
+                    OnPropertyChanged(nameof(DurationLabel));
+                }
+            }
+        }
+
+        public string Note
+        {
+            get => _note;
+            set { if (_note != value) { _note = value; OnPropertyChanged(); } }
+        }
+
+        [JsonIgnore]
+        public string DateLabel => StartedAt.ToString("dd.MM.yyyy HH:mm");
+
+        [JsonIgnore]
+        public double HoursValue
+        {
+            get => Math.Round(DurationMinutes / 60.0, 2);
+            set => DurationMinutes = Math.Max(0, value) * 60.0;
+        }
+
+        [JsonIgnore]
+        public string DurationLabel => ProjectRecord.FormatDuration(DurationMinutes);
 
         public event PropertyChangedEventHandler PropertyChanged;
         private void OnPropertyChanged([CallerMemberName] string name = null) =>
@@ -183,6 +294,47 @@ namespace ToolArmory
         }
 
         public List<ChecklistEntry> Items { get; set; } = new();
+        public List<ProjectPartItem> Parts { get; set; } = new();
+        public List<ProjectTimeEntry> TimeEntries { get; set; } = new();
+
+        [JsonIgnore]
+        public double TotalTimeMinutes => TimeEntries?.Sum(e => Math.Max(0, e.DurationMinutes)) ?? 0;
+
+        [JsonIgnore]
+        public double TotalTimeHours => TotalTimeMinutes / 60.0;
+
+        [JsonIgnore]
+        public bool HasTimeLogged => TotalTimeMinutes >= 0.5;
+
+        [JsonIgnore]
+        public string TimeBadge => HasTimeLogged ? $"⏱ {FormatDuration(TotalTimeMinutes)}" : "";
+
+        public static string FormatDuration(double totalMinutes)
+        {
+            int mins = Math.Max(0, (int)Math.Round(totalMinutes));
+            int h = mins / 60;
+            int m = mins % 60;
+            if (h > 0 && m > 0) return Loc.T("proj.time.fmt_hm", h, m);
+            if (h > 0) return Loc.T("proj.time.fmt_h", h);
+            return Loc.T("proj.time.fmt_m", m);
+        }
+
+        public void NotifyTimeChanged()
+        {
+            OnPropertyChanged(nameof(TotalTimeMinutes));
+            OnPropertyChanged(nameof(TotalTimeHours));
+            OnPropertyChanged(nameof(HasTimeLogged));
+            OnPropertyChanged(nameof(TimeBadge));
+        }
+
+        [JsonIgnore]
+        public int DonePartsCount => Parts?.Count(x => x.IsDone) ?? 0;
+
+        [JsonIgnore]
+        public int TotalPartsCount => Parts?.Count ?? 0;
+
+        [JsonIgnore]
+        public string PartsSummaryBadge => TotalPartsCount > 0 ? $"🔩 {DonePartsCount}/{TotalPartsCount}" : "";
 
         [JsonIgnore]
         public int DoneCount => Items.Count(x => x.IsDone);
@@ -194,52 +346,118 @@ namespace ToolArmory
         public string ProgressBadge => $"{DoneCount}/{TotalCount}";
 
         [JsonIgnore]
+        public bool IsClosedStatus => Status == ProjectStatus.Done || Status == ProjectStatus.Cancelled;
+
+        [JsonIgnore]
         public string StatusBadge => Status switch
         {
             ProjectStatus.Review => Loc.T("proj.status.review"),
             ProjectStatus.Done => Loc.T("proj.status.done"),
+            ProjectStatus.OnHold => Loc.T("proj.status.onhold"),
+            ProjectStatus.Clarifying => Loc.T("proj.status.clarifying"),
+            ProjectStatus.Cancelled => Loc.T("proj.status.cancelled"),
             _ => Loc.T("proj.status.inprogress")
         };
 
         [JsonIgnore]
-        public string StatusCardBackground => Status switch
-        {
-            ProjectStatus.Review => "#FFFBEB",
-            ProjectStatus.Done => "#F0FDF4",
-            _ => "#EFF6FF"
-        };
+        internal static bool ForceLightVisuals { get; set; }
+
+        private static bool UseDarkVisuals => ThemeManager.IsDark && !ForceLightVisuals;
 
         [JsonIgnore]
-        public string StatusCardBorder => Status switch
-        {
-            ProjectStatus.Review => "#FDE68A",
-            ProjectStatus.Done => "#BBF7D0",
-            _ => "#BFDBFE"
-        };
+        public string StatusCardBackground => UseDarkVisuals
+            ? Status switch
+            {
+                ProjectStatus.Review => "#332205",
+                ProjectStatus.Done => "#092B18",
+                ProjectStatus.OnHold => "#23124A",
+                ProjectStatus.Clarifying => "#0A2A36",
+                ProjectStatus.Cancelled => "#1E293B",
+                _ => "#142343"
+            }
+            : Status switch
+            {
+                ProjectStatus.Review => "#FFFBEB",
+                ProjectStatus.Done => "#F0FDF4",
+                ProjectStatus.OnHold => "#F5F3FF",
+                ProjectStatus.Clarifying => "#ECFEFF",
+                ProjectStatus.Cancelled => "#F1F5F9",
+                _ => "#EFF6FF"
+            };
+
+        [JsonIgnore]
+        public string StatusCardBorder => UseDarkVisuals
+            ? Status switch
+            {
+                ProjectStatus.Review => "#92400E",
+                ProjectStatus.Done => "#166534",
+                ProjectStatus.OnHold => "#5B21B6",
+                ProjectStatus.Clarifying => "#0E7490",
+                ProjectStatus.Cancelled => "#334155",
+                _ => "#1E40AF"
+            }
+            : Status switch
+            {
+                ProjectStatus.Review => "#FDE68A",
+                ProjectStatus.Done => "#BBF7D0",
+                ProjectStatus.OnHold => "#DDD6FE",
+                ProjectStatus.Clarifying => "#A5F3FC",
+                ProjectStatus.Cancelled => "#CBD5E1",
+                _ => "#BFDBFE"
+            };
 
         [JsonIgnore]
         public string StatusAccentBrush => Status switch
         {
             ProjectStatus.Review => "#D97706",
             ProjectStatus.Done => "#16A34A",
+            ProjectStatus.OnHold => "#7C3AED",
+            ProjectStatus.Clarifying => "#0891B2",
+            ProjectStatus.Cancelled => "#64748B",
             _ => "#2563EB"
         };
 
         [JsonIgnore]
-        public string StatusBadgeBackground => Status switch
-        {
-            ProjectStatus.Review => "#FEF3C7",
-            ProjectStatus.Done => "#DCFCE7",
-            _ => "#DBEAFE"
-        };
+        public string StatusBadgeBackground => UseDarkVisuals
+            ? Status switch
+            {
+                ProjectStatus.Review => "#78350F",
+                ProjectStatus.Done => "#14532D",
+                ProjectStatus.OnHold => "#4C1D95",
+                ProjectStatus.Clarifying => "#164E63",
+                ProjectStatus.Cancelled => "#334155",
+                _ => "#1E3A8A"
+            }
+            : Status switch
+            {
+                ProjectStatus.Review => "#FEF3C7",
+                ProjectStatus.Done => "#DCFCE7",
+                ProjectStatus.OnHold => "#EDE9FE",
+                ProjectStatus.Clarifying => "#CFFAFE",
+                ProjectStatus.Cancelled => "#E2E8F0",
+                _ => "#DBEAFE"
+            };
 
         [JsonIgnore]
-        public string StatusBadgeForeground => Status switch
-        {
-            ProjectStatus.Review => "#B45309",
-            ProjectStatus.Done => "#15803D",
-            _ => "#1D4ED8"
-        };
+        public string StatusBadgeForeground => UseDarkVisuals
+            ? Status switch
+            {
+                ProjectStatus.Review => "#FCD34D",
+                ProjectStatus.Done => "#86EFAC",
+                ProjectStatus.OnHold => "#C4B5FD",
+                ProjectStatus.Clarifying => "#67E8F9",
+                ProjectStatus.Cancelled => "#CBD5E1",
+                _ => "#93C5FD"
+            }
+            : Status switch
+            {
+                ProjectStatus.Review => "#B45309",
+                ProjectStatus.Done => "#15803D",
+                ProjectStatus.OnHold => "#6D28D9",
+                ProjectStatus.Clarifying => "#0E7490",
+                ProjectStatus.Cancelled => "#475569",
+                _ => "#1D4ED8"
+            };
 
         [JsonIgnore]
         public bool HasDeadlineBadge => Deadline.HasValue;
@@ -248,7 +466,7 @@ namespace ToolArmory
         public int? DeadlineDaysLeft => Deadline.HasValue ? (Deadline.Value.Date - DateTime.Today).Days : null;
 
         [JsonIgnore]
-        public bool IsOverdue => Deadline.HasValue && Status != ProjectStatus.Done && Deadline.Value.Date < DateTime.Today;
+        public bool IsOverdue => Deadline.HasValue && !IsClosedStatus && Deadline.Value.Date < DateTime.Today;
 
         [JsonIgnore]
         public string DeadlineBadge
@@ -259,6 +477,8 @@ namespace ToolArmory
                 string dStr = Deadline.Value.ToString("dd.MM");
                 if (Status == ProjectStatus.Done)
                     return $"✓ {dStr}";
+                if (Status == ProjectStatus.Cancelled)
+                    return $"✕ {dStr}";
                 int days = (Deadline.Value.Date - DateTime.Today).Days;
                 if (days < 0) return Loc.T("proj.dl.badge_overdue", dStr, -days);
                 if (days == 0) return Loc.T("proj.dl.badge_today", dStr);
@@ -272,7 +492,16 @@ namespace ToolArmory
         {
             get
             {
-                if (!Deadline.HasValue) return "#F1F5F9";
+                if (UseDarkVisuals)
+                {
+                    if (!Deadline.HasValue || Status == ProjectStatus.Cancelled) return "#334155";
+                    if (Status == ProjectStatus.Done) return "#14532D";
+                    int d = (Deadline.Value.Date - DateTime.Today).Days;
+                    if (d <= 0) return "#7F1D1D";
+                    if (d <= 3) return "#78350F";
+                    return "#334155";
+                }
+                if (!Deadline.HasValue || Status == ProjectStatus.Cancelled) return "#F1F5F9";
                 if (Status == ProjectStatus.Done) return "#DCFCE7";
                 int days = (Deadline.Value.Date - DateTime.Today).Days;
                 if (days <= 0) return "#FEE2E2";
@@ -286,7 +515,16 @@ namespace ToolArmory
         {
             get
             {
-                if (!Deadline.HasValue) return "#475569";
+                if (UseDarkVisuals)
+                {
+                    if (!Deadline.HasValue || Status == ProjectStatus.Cancelled) return "#CBD5E1";
+                    if (Status == ProjectStatus.Done) return "#86EFAC";
+                    int d = (Deadline.Value.Date - DateTime.Today).Days;
+                    if (d <= 0) return "#FCA5A5";
+                    if (d <= 3) return "#FCD34D";
+                    return "#CBD5E1";
+                }
+                if (!Deadline.HasValue || Status == ProjectStatus.Cancelled) return "#64748B";
                 if (Status == ProjectStatus.Done) return "#15803D";
                 int days = (Deadline.Value.Date - DateTime.Today).Days;
                 if (days <= 0) return "#B91C1C";
@@ -300,7 +538,16 @@ namespace ToolArmory
         {
             get
             {
-                if (!Deadline.HasValue) return "#CBD5E1";
+                if (UseDarkVisuals)
+                {
+                    if (!Deadline.HasValue || Status == ProjectStatus.Cancelled) return "#475569";
+                    if (Status == ProjectStatus.Done) return "#166534";
+                    int d = (Deadline.Value.Date - DateTime.Today).Days;
+                    if (d <= 0) return "#991B1B";
+                    if (d <= 3) return "#B45309";
+                    return "#475569";
+                }
+                if (!Deadline.HasValue || Status == ProjectStatus.Cancelled) return "#CBD5E1";
                 if (Status == ProjectStatus.Done) return "#86EFAC";
                 int days = (Deadline.Value.Date - DateTime.Today).Days;
                 if (days <= 0) return "#FECACA";
@@ -330,7 +577,7 @@ namespace ToolArmory
         public bool HasAssignedBy => !string.IsNullOrWhiteSpace(AssignedBy);
 
         [JsonIgnore]
-        public bool HasPriorityBadge => Priority != ProjectPriority.Normal && Status != ProjectStatus.Done;
+        public bool HasPriorityBadge => Priority != ProjectPriority.Normal && !IsClosedStatus;
 
         [JsonIgnore]
         public string PriorityBadge => Priority switch
@@ -341,28 +588,49 @@ namespace ToolArmory
         };
 
         [JsonIgnore]
-        public string PriorityBadgeBackground => Priority switch
-        {
-            ProjectPriority.Urgent => "#FEE2E2",
-            ProjectPriority.High => "#FEF3C7",
-            _ => "#F1F5F9"
-        };
+        public string PriorityBadgeBackground => UseDarkVisuals
+            ? Priority switch
+            {
+                ProjectPriority.Urgent => "#7F1D1D",
+                ProjectPriority.High => "#78350F",
+                _ => "#334155"
+            }
+            : Priority switch
+            {
+                ProjectPriority.Urgent => "#FEE2E2",
+                ProjectPriority.High => "#FEF3C7",
+                _ => "#F1F5F9"
+            };
 
         [JsonIgnore]
-        public string PriorityBadgeForeground => Priority switch
-        {
-            ProjectPriority.Urgent => "#B91C1C",
-            ProjectPriority.High => "#B45309",
-            _ => "#475569"
-        };
+        public string PriorityBadgeForeground => UseDarkVisuals
+            ? Priority switch
+            {
+                ProjectPriority.Urgent => "#FCA5A5",
+                ProjectPriority.High => "#FCD34D",
+                _ => "#CBD5E1"
+            }
+            : Priority switch
+            {
+                ProjectPriority.Urgent => "#B91C1C",
+                ProjectPriority.High => "#B45309",
+                _ => "#475569"
+            };
 
         [JsonIgnore]
-        public string PriorityBadgeBorder => Priority switch
-        {
-            ProjectPriority.Urgent => "#FECACA",
-            ProjectPriority.High => "#FCD34D",
-            _ => "#CBD5E1"
-        };
+        public string PriorityBadgeBorder => UseDarkVisuals
+            ? Priority switch
+            {
+                ProjectPriority.Urgent => "#991B1B",
+                ProjectPriority.High => "#B45309",
+                _ => "#475569"
+            }
+            : Priority switch
+            {
+                ProjectPriority.Urgent => "#FECACA",
+                ProjectPriority.High => "#FCD34D",
+                _ => "#CBD5E1"
+            };
 
         public void NotifyPriorityVisualsChanged()
         {
@@ -458,6 +726,12 @@ namespace ToolArmory
                     {
                         data.DefaultTemplateItems ??= new List<string>();
                         data.Projects ??= new List<ProjectRecord>();
+                        foreach (var p in data.Projects)
+                        {
+                            p.Items ??= new List<ChecklistEntry>();
+                            p.Parts ??= new List<ProjectPartItem>();
+                            p.TimeEntries ??= new List<ProjectTimeEntry>();
+                        }
                         if (data.DefaultTemplateItems.Count == 0)
                             data.DefaultTemplateItems = GetBuiltInDefaultChecklist();
                         return data;
@@ -521,6 +795,8 @@ namespace ToolArmory
             {
                 if (string.IsNullOrWhiteSpace(p.Id)) p.Id = Guid.NewGuid().ToString("N");
                 p.Items ??= new List<ChecklistEntry>();
+                p.Parts ??= new List<ProjectPartItem>();
+                p.TimeEntries ??= new List<ProjectTimeEntry>();
                 foreach (var it in p.Items)
                 {
                     if (string.IsNullOrWhiteSpace(it.Id)) it.Id = Guid.NewGuid().ToString("N");
@@ -562,6 +838,8 @@ namespace ToolArmory
             {
                 if (string.IsNullOrWhiteSpace(p.Id)) p.Id = Guid.NewGuid().ToString("N");
                 p.Items ??= new List<ChecklistEntry>();
+                p.Parts ??= new List<ProjectPartItem>();
+                p.TimeEntries ??= new List<ProjectTimeEntry>();
                 foreach (var it in p.Items)
                 {
                     if (string.IsNullOrWhiteSpace(it.Id)) it.Id = Guid.NewGuid().ToString("N");

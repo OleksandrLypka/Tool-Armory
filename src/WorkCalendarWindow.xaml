@@ -1,0 +1,261 @@
+<Window x:Class="ToolArmory.WorkCalendarWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc win.cal.title}"
+        Icon="pack://application:,,,/Resources/ToolArmory.ico"
+        Height="800" Width="1280" MinWidth="980" MinHeight="640"
+        WindowStartupLocation="CenterScreen" Background="#F8FAFC">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- TOP BAR: MONTH NAV + GLOBAL ACTIONS -->
+        <Border Grid.Row="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,10">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <TextBlock Text="{local:Loc cal.std_hours}" VerticalAlignment="Center" FontSize="11.5" Foreground="#475569" Margin="0,0,5,0" />
+                    <TextBox x:Name="StdHoursBox" Width="46" Text="8" Padding="4,3" HorizontalContentAlignment="Center" Margin="0,0,10,0" LostFocus="StdHoursBox_LostFocus" />
+                    <Button Click="FillWorkdays_Click" Content="{local:Loc cal.btn.fill}" Padding="10,5" Margin="0,0,6,0"
+                            Background="#F0FDF4" BorderBrush="#86EFAC" Foreground="#166534" FontWeight="SemiBold" Cursor="Hand"
+                            ToolTip="{local:Loc cal.btn.fill.tip}" />
+                    <Button Click="CopyMonthReport_Click" Content="{local:Loc cal.btn.copy}" Padding="10,5" Margin="0,0,6,0"
+                            Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Cursor="Hand" />
+                    <Button Click="ExportCsv_Click" Content="{local:Loc cal.btn.csv}" Padding="10,5"
+                            Background="#2563EB" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                </WrapPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Click="PrevMonth_Click" Content="◀" Width="32" Height="30" Background="#F1F5F9" BorderBrush="#CBD5E1" FontWeight="Bold" Cursor="Hand" />
+                    <TextBlock x:Name="MonthTitleText" FontSize="17" FontWeight="Bold" Foreground="#0F172A"
+                               VerticalAlignment="Center" Width="210" TextAlignment="Center" />
+                    <Button Click="NextMonth_Click" Content="▶" Width="32" Height="30" Background="#F1F5F9" BorderBrush="#CBD5E1" FontWeight="Bold" Cursor="Hand" />
+                    <Button Click="Today_Click" Content="{local:Loc cal.btn.today}" Padding="10,5" Margin="10,0,10,0"
+                            Background="White" BorderBrush="#CBD5E1" Cursor="Hand" />
+                    <CheckBox x:Name="MultiSelectCheck" Content="{local:Loc cal.multi.chk}" VerticalAlignment="Center"
+                              FontWeight="SemiBold" ToolTip="{local:Loc cal.multi.tip}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- MAIN WORKSPACE -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.55*" MinWidth="540" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="420" MinWidth="360" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT: MONTH CALENDAR GRID + MONTHLY/YEARLY SUMMARY -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Day of week headers (Mon..Sun) -->
+                        <UniformGrid x:Name="WeekHeadersGrid" Grid.Row="0" Columns="7" Margin="0,0,0,6" />
+
+                        <!-- 6x7 Calendar cells -->
+                        <UniformGrid x:Name="CalendarDaysGrid" Grid.Row="1" Columns="7" Rows="6" />
+                    </Grid>
+                </Border>
+
+                <!-- Monthly & Yearly Summary Strip -->
+                <Border Grid.Row="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock x:Name="MonthSumHeader" FontSize="12.5" FontWeight="Bold" Foreground="#1E40AF" Margin="0,0,0,4" />
+                            <TextBlock x:Name="MonthSumText" FontSize="11.5" Foreground="#334155" TextWrapping="Wrap" LineHeight="18" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Width="1" Background="#E2E8F0" HorizontalAlignment="Center" />
+                        <StackPanel Grid.Column="2">
+                            <TextBlock x:Name="YearSumHeader" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,4" />
+                            <TextBlock x:Name="YearSumText" FontSize="11.5" Foreground="#334155" TextWrapping="Wrap" LineHeight="18" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" Background="Transparent" />
+
+            <!-- RIGHT: DAY EDITOR + VACATION CALCULATOR TABS -->
+            <TabControl x:Name="RightTabControl" Grid.Column="2" Padding="0" Background="Transparent" BorderThickness="0">
+                <TabItem Header="{local:Loc cal.tab.day}" Padding="10,5" FontWeight="SemiBold">
+                    <Grid Margin="0,6,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Selected Day Editor -->
+                        <Border Grid.Row="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button x:Name="ResetSelectionBtn" Click="ResetSelection_Click" Content="{local:Loc cal.multi.reset}"
+                                                Padding="7,3" FontSize="11" Margin="0,0,5,0" Visibility="Collapsed" Cursor="Hand" />
+                                        <Button Click="ClearDay_Click" Content="{local:Loc cal.btn.clear}"
+                                                Padding="8,3" FontSize="11" Background="#F1F5F9" BorderBrush="#CBD5E1" Cursor="Hand" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="SelectedDateTitle" FontSize="14.5" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                                <TextBlock x:Name="MultiSelectHintText" Text="{local:Loc cal.multi.hint}" FontSize="10.5" Foreground="#64748B" Margin="0,0,0,8" TextWrapping="Wrap" />
+
+                                <!-- Quick 1-click status presets -->
+                                <WrapPanel Margin="0,0,0,8">
+                                    <Button Tag="Present" Click="QuickStatus_Click" Content="{local:Loc cal.q.present}" Padding="8,4" Margin="0,0,5,5" Background="#DCFCE7" BorderBrush="#86EFAC" Foreground="#166534" FontWeight="SemiBold" FontSize="11" Cursor="Hand" />
+                                    <Button Tag="LeftHalf" Click="QuickStatus_Click" Content="{local:Loc cal.q.lefthalf}" Padding="8,4" Margin="0,0,5,5" Background="#FEF3C7" BorderBrush="#FCD34D" Foreground="#92400E" FontWeight="SemiBold" FontSize="11" Cursor="Hand" />
+                                    <Button Tag="LeftFull" Click="QuickStatus_Click" Content="{local:Loc cal.q.leftfull}" Padding="8,4" Margin="0,0,5,5" Background="#FFEDD5" BorderBrush="#FDBA74" Foreground="#9A3412" FontWeight="SemiBold" FontSize="11" Cursor="Hand" />
+                                    <Button Tag="SickLeave" Click="QuickStatus_Click" Content="{local:Loc cal.q.sick}" Padding="8,4" Margin="0,0,5,5" Background="#FCE7F3" BorderBrush="#F9A8D4" Foreground="#9D174D" FontWeight="SemiBold" FontSize="11" Cursor="Hand" />
+                                    <Button Tag="Vacation" Click="QuickStatus_Click" Content="{local:Loc cal.q.vac}" Padding="8,4" Margin="0,0,5,5" Background="#E0F2FE" BorderBrush="#7DD3FC" Foreground="#075985" FontWeight="SemiBold" FontSize="11" Cursor="Hand" />
+                                    <Button Tag="WeekendFull" Click="QuickStatus_Click" Content="{local:Loc cal.q.wkfull}" Padding="8,4" Margin="0,0,5,5" Background="#EDE9FE" BorderBrush="#C4B5FD" Foreground="#5B21B6" FontWeight="SemiBold" FontSize="11" Cursor="Hand" />
+                                    <Button Tag="WeekendHalf" Click="QuickStatus_Click" Content="{local:Loc cal.q.wkhalf}" Padding="8,4" Margin="0,0,5,5" Background="#EDE9FE" BorderBrush="#C4B5FD" Foreground="#6D28D9" FontWeight="SemiBold" FontSize="11" Cursor="Hand" />
+                                    <Button Tag="WeekendHours" Click="QuickStatus_Click" Content="{local:Loc cal.q.wkhours}" Padding="8,4" Margin="0,0,0,5" Background="#EDE9FE" BorderBrush="#C4B5FD" Foreground="#6D28D9" FontWeight="SemiBold" FontSize="11" Cursor="Hand" />
+                                </WrapPanel>
+
+                                <TextBlock Text="{local:Loc cal.lbl.status}" FontSize="11" Foreground="#64748B" Margin="0,0,0,3" />
+                                <ComboBox x:Name="DayStatusCombo" Padding="6,5" Margin="0,0,0,8" SelectionChanged="DayEditor_Changed" />
+
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock x:Name="CustomHoursLabel" Text="{local:Loc cal.lbl.hours}" FontSize="11" Foreground="#64748B" Margin="0,0,0,3" />
+                                        <TextBox x:Name="CustomHoursBox" Padding="6,4" HorizontalContentAlignment="Center" TextChanged="DayEditor_TextChanged" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="{local:Loc cal.lbl.overtime}" FontSize="11" Foreground="#1E40AF" FontWeight="SemiBold" Margin="0,0,0,3" />
+                                        <TextBox x:Name="OvertimeHoursBox" Padding="6,4" HorizontalContentAlignment="Center" TextChanged="DayEditor_TextChanged" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="{local:Loc cal.lbl.note}" FontSize="11" Foreground="#64748B" Margin="0,0,0,3" />
+                                <TextBox x:Name="DayNoteBox" Height="88" Padding="7,5" AcceptsReturn="True" TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto" TextChanged="DayEditor_TextChanged" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Notes & History Search -->
+                        <Border Grid.Row="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Text="{local:Loc cal.notes.hdr}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,6" />
+                                <TextBox x:Name="NotesSearchBox" Grid.Row="1" Padding="6,4" Margin="0,0,0,6"
+                                         ToolTip="{local:Loc cal.notes.search_tip}" TextChanged="NotesSearchBox_TextChanged" />
+                                <ListBox x:Name="NotesListBox" Grid.Row="2" BorderBrush="#E2E8F0" SelectionChanged="NotesListBox_SelectionChanged">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="2,3">
+                                                <DockPanel>
+                                                    <TextBlock Text="{Binding DateLabel}" FontWeight="Bold" FontSize="11.5" Foreground="{DynamicResource TaAccentText}" Margin="0,0,8,0" />
+                                                    <TextBlock Text="{Binding BadgeText}" FontSize="11" Foreground="{DynamicResource TaTextMuted}" />
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding NotePreview}" FontSize="11.5" Foreground="{DynamicResource TaText}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="{local:Loc cal.tab.vac}" Padding="10,5" FontWeight="SemiBold">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                        <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="{local:Loc cal.vac.title}" FontSize="14.5" FontWeight="Bold" Foreground="#075985" Margin="0,0,0,8" />
+
+                                <TextBlock Text="{local:Loc cal.vac.start}" FontSize="11" Foreground="#64748B" Margin="0,0,0,3" />
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Click="VacUseSelectedDate_Click" Content="{local:Loc cal.vac.from_sel}"
+                                            Padding="8,4" Margin="6,0,0,0" FontSize="11" Background="#F1F5F9" BorderBrush="#CBD5E1" Cursor="Hand" />
+                                    <DatePicker x:Name="VacStartPicker" SelectedDateChanged="VacInputs_Changed" />
+                                </DockPanel>
+
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{local:Loc cal.vac.days}" FontSize="11" Foreground="#64748B" Margin="0,0,0,3" />
+                                        <TextBox x:Name="VacDaysBox" Text="14" Padding="6,4" HorizontalContentAlignment="Center" TextChanged="VacInputs_TextChanged" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="{local:Loc cal.vac.annual}" FontSize="11" Foreground="#64748B" Margin="0,0,0,3" />
+                                        <TextBox x:Name="VacAnnualBox" Text="24" Padding="6,4" HorizontalContentAlignment="Center" LostFocus="VacAnnualBox_LostFocus" TextChanged="VacInputs_TextChanged" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Quick duration presets -->
+                                <WrapPanel Margin="0,0,0,10">
+                                    <Button Tag="5" Click="VacPresetDays_Click" Content="{local:Loc ui.x148}" Padding="8,3" Margin="0,0,5,0" FontSize="11" Background="#E0F2FE" BorderBrush="#7DD3FC" Foreground="#075985" FontWeight="SemiBold" Cursor="Hand" />
+                                    <Button Tag="7" Click="VacPresetDays_Click" Content="{local:Loc ui.x154}" Padding="8,3" Margin="0,0,5,0" FontSize="11" Background="#E0F2FE" BorderBrush="#7DD3FC" Foreground="#075985" FontWeight="SemiBold" Cursor="Hand" />
+                                    <Button Tag="10" Click="VacPresetDays_Click" Content="{local:Loc ui.x111}" Padding="8,3" Margin="0,0,5,0" FontSize="11" Background="#E0F2FE" BorderBrush="#7DD3FC" Foreground="#075985" FontWeight="SemiBold" Cursor="Hand" />
+                                    <Button Tag="14" Click="VacPresetDays_Click" Content="{local:Loc ui.x115}" Padding="8,3" Margin="0,0,5,0" FontSize="11" Background="#E0F2FE" BorderBrush="#7DD3FC" Foreground="#075985" FontWeight="SemiBold" Cursor="Hand" />
+                                    <Button Tag="24" Click="VacPresetDays_Click" Content="{local:Loc ui.x132}" Padding="8,3" FontSize="11" Background="#E0F2FE" BorderBrush="#7DD3FC" Foreground="#075985" FontWeight="SemiBold" Cursor="Hand" />
+                                </WrapPanel>
+
+                                <TextBlock Text="{local:Loc cal.vac.mode}" FontSize="11" Foreground="#64748B" Margin="0,0,0,3" />
+                                <ComboBox x:Name="VacModeCombo" Padding="6,5" Margin="0,0,0,8" SelectionChanged="VacInputs_Changed">
+                                    <ComboBoxItem Content="{local:Loc cal.vac.mode.cal}" IsSelected="True" />
+                                    <ComboBoxItem Content="{local:Loc cal.vac.mode.work}" />
+                                </ComboBox>
+
+                                <CheckBox x:Name="VacSkipHolidaysCheck" Content="{local:Loc cal.vac.skip_hol}" IsChecked="True"
+                                          Margin="0,0,0,10" Checked="VacInputs_Changed" Unchecked="VacInputs_Changed" />
+
+                                <!-- Reverse check: Calculate days between two dates -->
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="{local:Loc cal.vac.end_pick}" FontSize="11" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,4" />
+                                        <DatePicker x:Name="VacEndPicker" SelectedDateChanged="VacEndPicker_SelectedDateChanged" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Result Summary Card -->
+                                <Border Background="#F0F9FF" BorderBrush="#7DD3FC" BorderThickness="1.5" CornerRadius="8" Padding="11" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock x:Name="VacResultDatesText" FontSize="13.5" FontWeight="Bold" Foreground="#0C4A6E" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                        <TextBlock x:Name="VacReturnText" FontSize="12.5" FontWeight="Bold" Foreground="#15803D" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                        <TextBlock x:Name="VacDetailsText" FontSize="11.5" Foreground="#334155" TextWrapping="Wrap" LineHeight="18" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Button Click="VacMarkCalendar_Click" Content="{local:Loc cal.vac.btn_mark}" Padding="10,7" Margin="0,0,0,6"
+                                        Background="#0284C7" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" />
+                                <Button Click="VacCopyRequest_Click" Content="{local:Loc cal.vac.btn_copy}" Padding="10,6"
+                                        Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Cursor="Hand" />
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </Grid>
+</Window>

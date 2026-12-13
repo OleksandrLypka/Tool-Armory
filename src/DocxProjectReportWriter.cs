@@ -24,13 +24,21 @@ namespace ToolArmory
         {
             if (File.Exists(filePath)) File.Delete(filePath);
 
-            using var zip = ZipFile.Open(filePath, ZipArchiveMode.Create);
-            AddZipEntry(zip, "[Content_Types].xml", ContentTypesXml);
-            AddZipEntry(zip, "_rels/.rels", RootRelsXml);
-            AddZipEntry(zip, "word/_rels/document.xml.rels", DocRelsXml);
-            AddZipEntry(zip, "word/styles.xml", StylesXml);
-            AddZipEntry(zip, "word/document.xml",
-                BuildDocumentXml(projects ?? new List<ProjectRecord>(), isManagerMode, managerName, assigneeFilter, includeChecklists));
+            ProjectRecord.ForceLightVisuals = true;
+            try
+            {
+                using var zip = ZipFile.Open(filePath, ZipArchiveMode.Create);
+                AddZipEntry(zip, "[Content_Types].xml", ContentTypesXml);
+                AddZipEntry(zip, "_rels/.rels", RootRelsXml);
+                AddZipEntry(zip, "word/_rels/document.xml.rels", DocRelsXml);
+                AddZipEntry(zip, "word/styles.xml", StylesXml);
+                AddZipEntry(zip, "word/document.xml",
+                    BuildDocumentXml(projects ?? new List<ProjectRecord>(), isManagerMode, managerName, assigneeFilter, includeChecklists));
+            }
+            finally
+            {
+                ProjectRecord.ForceLightVisuals = false;
+            }
         }
 
         private static void AddZipEntry(ZipArchive zip, string entryName, string content)
@@ -72,10 +80,11 @@ namespace ToolArmory
             int total = projects.Count;
             int inProg = projects.Count(p => p.Status == ProjectStatus.InProgress);
             int review = projects.Count(p => p.Status == ProjectStatus.Review);
+            int waiting = projects.Count(p => p.Status == ProjectStatus.OnHold || p.Status == ProjectStatus.Clarifying);
             int done = projects.Count(p => p.Status == ProjectStatus.Done);
             int overdue = projects.Count(p => p.IsOverdue);
 
-            sb.Append(BuildKpiTable(total, inProg, review, done, overdue));
+            sb.Append(BuildKpiTable(total, inProg, review, waiting, done, overdue));
             sb.Append(Paragraph("", szHalfPt: 10, spaceBefore: 0, spaceAfter: 120));
 
             // 3. Summary Table of all projects
@@ -104,7 +113,7 @@ namespace ToolArmory
             return sb.ToString();
         }
 
-        private static string BuildKpiTable(int total, int inProg, int review, int done, int overdue)
+        private static string BuildKpiTable(int total, int inProg, int review, int waiting, int done, int overdue)
         {
             var cells = new List<(string label, string val, string bg, string fg, string border)>
             {
@@ -113,6 +122,8 @@ namespace ToolArmory
                 (Loc.T("proj.status.review"), review.ToString(), "FFFBEB", "B45309", "FDE68A"),
                 (Loc.T("proj.status.done"), done.ToString(), "F0FDF4", "15803D", "BBF7D0")
             };
+            if (waiting > 0)
+                cells.Add((Loc.T("proj.status.onhold"), waiting.ToString(), "F5F3FF", "6D28D9", "DDD6FE"));
             if (overdue > 0)
                 cells.Add((Loc.T("proj.docx.kpi.overdue"), overdue.ToString(), "FEF2F2", "B91C1C", "FECACA"));
 
@@ -213,7 +224,9 @@ namespace ToolArmory
 
                 string dlText = p.Deadline.HasValue ? p.DeadlineBadge : "—";
                 int pct = p.TotalCount > 0 ? (int)Math.Round(p.DoneCount * 100.0 / p.TotalCount) : 0;
-                string progText = $"{p.ProgressBadge} ({pct}%)";
+                string progText = p.HasTimeLogged
+                    ? $"{p.ProgressBadge} ({pct}%)\n{p.TimeBadge}"
+                    : $"{p.ProgressBadge} ({pct}%)";
 
                 sb.Append("      <w:tr><w:trPr><w:cantSplit/></w:trPr>\n");
 
@@ -291,6 +304,7 @@ namespace ToolArmory
             if (!string.IsNullOrWhiteSpace(p.AssignedBy)) meta.Add($"{Loc.T("proj.mgr.name")} {p.AssignedBy}");
             if (p.HasPriorityBadge) meta.Add($"{Loc.T("proj.lbl.priority")} {p.PriorityBadge}");
             if (p.Deadline.HasValue) meta.Add($"{Loc.T("proj.lbl.deadline")} {p.Deadline.Value:dd.MM.yyyy} ({p.DeadlineBadge})");
+            if (p.HasTimeLogged) meta.Add($"{Loc.T("proj.time.report_lbl")}: {ProjectRecord.FormatDuration(p.TotalTimeMinutes)}");
             if (meta.Count > 0)
                 sb.Append(Paragraph(string.Join("   |   ", meta), bold: false, szHalfPt: 17, colorHex: "334155", spaceBefore: 0, spaceAfter: string.IsNullOrWhiteSpace(p.Notes) ? 0 : 30));
 

@@ -2,13 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Microsoft.Win32;
 
 namespace ToolArmory
@@ -19,8 +22,15 @@ namespace ToolArmory
         private ProjectRecord _current;
         private readonly ObservableCollection<ChecklistEntry> _defaultItems = new();
         private readonly ObservableCollection<ChecklistEntry> _customItems = new();
+        private readonly ObservableCollection<ProjectPartItem> _visibleParts = new();
+        private readonly ObservableCollection<ProjectTimeEntry> _timeEntries = new();
+        private readonly DispatcherTimer _workTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+        private ProjectRecord _timerProject;
+        private DateTime _timerStartedAt;
         private bool _loadingProject;
         private bool _initializingUi;
+        private bool _refreshingParts;
+        private UndoRedoController _undo;
 
         public static void OpenOrFocus()
         {
@@ -43,6 +53,9 @@ namespace ToolArmory
             InitializeComponent();
             DefaultChecklistGrid.ItemsSource = _defaultItems;
             CustomChecklistGrid.ItemsSource = _customItems;
+            PartsGrid.ItemsSource = _visibleParts;
+            TimeEntriesGrid.ItemsSource = _timeEntries;
+            _workTimer.Tick += WorkTimer_Tick;
 
             _data = ProjectChecklistStore.Load();
             if (_data.Projects.Count == 0)
@@ -66,7 +79,19 @@ namespace ToolArmory
             }
 
             RefreshProjectList(_data.Projects[0].Id);
-            Closing += (_, _) => Persist();
+            _undo = UndoRedoManager.Attach(this, CaptureSnapshot, RestoreSnapshot);
+            Action<AppTheme> onTheme = _ =>
+            {
+                foreach (var p in _data.Projects) p.NotifyStatusVisualsChanged();
+                UpdateProgressUi();
+            };
+            ThemeManager.ThemeChanged += onTheme;
+            Closing += (_, _) =>
+            {
+                ThemeManager.ThemeChanged -= onTheme;
+                StopAndCommitActiveTimer();
+                Persist();
+            };
         }
 
         private void ApplyManagerModeUi(bool isManager)
@@ -151,7 +176,7 @@ namespace ToolArmory
 
             var filtered = _data.Projects.Where(p =>
             {
-                if (hideDone && p.Status == ProjectStatus.Done) return false;
+                if (hideDone && p.IsClosedStatus) return false;
                 if (!string.IsNullOrEmpty(assigneeFilter) &&
                     !string.Equals(p.Assignee?.Trim(), assigneeFilter, StringComparison.OrdinalIgnoreCase))
                     return false;
@@ -210,7 +235,13 @@ namespace ToolArmory
                     else _defaultItems.Add(it);
                 }
 
+                _current.Parts ??= new List<ProjectPartItem>();
+                _current.TimeEntries ??= new List<ProjectTimeEntry>();
+                RefreshPartsView();
+                RefreshTimeEntriesView();
+
                 UpdateProgressUi();
+                UpdateTimerUi();
                 UpdateAssignmentBanners();
             }
             finally
@@ -233,7 +264,7 @@ namespace ToolArmory
         private void ProjectStatus_Changed(object sender, SelectionChangedEventArgs e)
         {
             if (_loadingProject || _current == null) return;
-            _current.Status = (ProjectStatus)Math.Clamp(ProjStatusCombo.SelectedIndex, 0, 2);
+            _current.Status = (ProjectStatus)Math.Clamp(ProjStatusCombo.SelectedIndex, 0, 5);
             _current.UpdatedAt = DateTime.Now;
             UpdateProgressUi();
             Persist();
@@ -339,7 +370,7 @@ namespace ToolArmory
             }
 
             var batch = _data.Projects
-                .Where(p => p.Status != ProjectStatus.Done &&
+                .Where(p => !p.IsClosedStatus &&
                             string.Equals(p.Assignee?.Trim(), assignee, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
@@ -718,6 +749,15 @@ namespace ToolArmory
                     Note = x.Note,
                     IsCustom = x.IsCustom,
                     IsDone = false
+                }).ToList(),
+                Parts = (_current.Parts ?? new List<ProjectPartItem>()).Select(p => new ProjectPartItem
+                {
+                    Name = p.Name,
+                    Quantity = p.Quantity,
+                    Material = p.Material,
+                    HasDrawing = p.HasDrawing,
+                    Note = p.Note,
+                    IsDone = false
                 }).ToList()
             };
             _data.Projects.Insert(0, copy);
@@ -821,6 +861,132 @@ namespace ToolArmory
             OnChecklistModified();
         }
 
+        private void OpenMoveMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.ContextMenu != null)
+            {
+                btn.ContextMenu.PlacementTarget = btn;
+                btn.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+                btn.ContextMenu.IsOpen = true;
+            }
+        }
+
+        private void MoveDefaultToCustom_Click(object sender, RoutedEventArgs e)
+            => MoveBetweenChecklists(DefaultChecklistGrid, _defaultItems, _customItems, toCustom: true);
+
+        private void MoveCustomToDefault_Click(object sender, RoutedEventArgs e)
+            => MoveBetweenChecklists(CustomChecklistGrid, _customItems, _defaultItems, toCustom: false);
+
+        private void MoveDefaultToParts_Click(object sender, RoutedEventArgs e)
+            => MoveChecklistItemsToParts(DefaultChecklistGrid, _defaultItems);
+
+        private void MoveCustomToParts_Click(object sender, RoutedEventArgs e)
+            => MoveChecklistItemsToParts(CustomChecklistGrid, _customItems);
+
+        private void MovePartsToDefault_Click(object sender, RoutedEventArgs e)
+            => MovePartsToChecklist(toCustom: false);
+
+        private void MovePartsToCustom_Click(object sender, RoutedEventArgs e)
+            => MovePartsToChecklist(toCustom: true);
+
+        private void MoveBetweenChecklists(
+            DataGrid sourceGrid,
+            ObservableCollection<ChecklistEntry> sourceCol,
+            ObservableCollection<ChecklistEntry> targetCol,
+            bool toCustom)
+        {
+            if (_current == null) return;
+            CommitGridEdits(sourceGrid);
+            var selected = sourceGrid.SelectedItems.OfType<ChecklistEntry>().ToList();
+            if (selected.Count == 0)
+            {
+                MessageBox.Show(this, Loc.T("proj.move.select_hint"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            foreach (var item in selected)
+            {
+                item.IsCustom = toCustom;
+                sourceCol.Remove(item);
+                targetCol.Add(item);
+            }
+            OnChecklistModified();
+        }
+
+        private void MoveChecklistItemsToParts(DataGrid sourceGrid, ObservableCollection<ChecklistEntry> sourceCol)
+        {
+            if (_current == null) return;
+            CommitGridEdits(sourceGrid);
+            var selected = sourceGrid.SelectedItems.OfType<ChecklistEntry>().ToList();
+            if (selected.Count == 0)
+            {
+                MessageBox.Show(this, Loc.T("proj.move.select_hint"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            _current.Parts ??= new List<ProjectPartItem>();
+            foreach (var item in selected)
+            {
+                _current.Parts.Add(new ProjectPartItem
+                {
+                    Name = item.Text ?? "",
+                    Quantity = 1,
+                    Material = "",
+                    HasDrawing = false,
+                    IsDone = item.IsDone,
+                    Note = item.Note ?? ""
+                });
+                _current.Items.Remove(item);
+                sourceCol.Remove(item);
+            }
+            RefreshPartsView();
+            OnChecklistModified();
+        }
+
+        private void MovePartsToChecklist(bool toCustom)
+        {
+            if (_current == null) return;
+            CommitGridEdits(PartsGrid);
+            var selected = PartsGrid.SelectedItems.OfType<ProjectPartItem>().ToList();
+            if (selected.Count == 0)
+            {
+                MessageBox.Show(this, Loc.T("proj.move.select_hint"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var targetCol = toCustom ? _customItems : _defaultItems;
+            foreach (var pt in selected)
+            {
+                var noteParts = new List<string>();
+                if (pt.Quantity > 1) noteParts.Add($"×{pt.Quantity}");
+                if (!string.IsNullOrWhiteSpace(pt.Material)) noteParts.Add(pt.Material.Trim());
+                if (!string.IsNullOrWhiteSpace(pt.Note)) noteParts.Add(pt.Note.Trim());
+
+                var entry = new ChecklistEntry
+                {
+                    Text = pt.Name ?? "",
+                    Note = string.Join(" · ", noteParts),
+                    IsDone = pt.IsDone,
+                    IsCustom = toCustom
+                };
+                _current.Items.Add(entry);
+                targetCol.Add(entry);
+                _current.Parts?.Remove(pt);
+            }
+            RefreshPartsView();
+            OnChecklistModified();
+        }
+
+        private static void CommitGridEdits(DataGrid grid)
+        {
+            try
+            {
+                grid.CommitEdit(DataGridEditingUnit.Cell, true);
+                grid.CommitEdit(DataGridEditingUnit.Row, true);
+            }
+            catch { }
+        }
+
         private void SaveAsDefaultTemplate_Click(object sender, RoutedEventArgs e)
         {
             if (_current == null) return;
@@ -860,10 +1026,10 @@ namespace ToolArmory
             OnChecklistModified();
         }
 
-        private void CheckItem_Toggled(object sender, RoutedEventArgs e)
+        private void CheckItem_Clicked(object sender, RoutedEventArgs e)
         {
             if (_loadingProject || _current == null) return;
-            OnChecklistModified();
+            Dispatcher.BeginInvoke(new Action(OnChecklistModified));
         }
 
         private void ChecklistGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
@@ -912,6 +1078,8 @@ namespace ToolArmory
             sb.AppendLine($"{_current.Name} ({_current.StatusBadge}) — {_current.ProgressBadge}");
             if (_current.Deadline.HasValue)
                 sb.AppendLine($"{Loc.T("proj.lbl.deadline")} {_current.Deadline.Value:yyyy-MM-dd} ({_current.DeadlineBadge})");
+            if (_current.HasTimeLogged)
+                sb.AppendLine($"{Loc.T("proj.time.report_lbl")}: {ProjectRecord.FormatDuration(_current.TotalTimeMinutes)} ({_current.TotalTimeHours:0.##} h)");
             if (!string.IsNullOrWhiteSpace(_current.Client))
                 sb.AppendLine($"{Loc.T("proj.lbl.client")} {_current.Client}");
             if (!string.IsNullOrWhiteSpace(_current.Notes))
@@ -927,7 +1095,418 @@ namespace ToolArmory
                 foreach (var it in _customItems)
                     sb.AppendLine($"  [{(it.IsDone ? "x" : " ")}] {it.Text}{(string.IsNullOrWhiteSpace(it.Note) ? "" : $" — {it.Note}")}");
             }
+            if (_current.Parts != null && _current.Parts.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine($"{Loc.T("proj.parts.hdr")} ({_current.DonePartsCount}/{_current.TotalPartsCount})");
+                foreach (var pt in _current.Parts)
+                {
+                    string mat = string.IsNullOrWhiteSpace(pt.Material) ? "" : $" [{pt.Material}]";
+                    string drw = pt.HasDrawing ? " (DRW ✓)" : "";
+                    string note = string.IsNullOrWhiteSpace(pt.Note) ? "" : $" — {pt.Note}";
+                    sb.AppendLine($"  [{(pt.IsDone ? "x" : " ")}] {pt.Name} ×{pt.Quantity}{mat}{drw}{note}");
+                }
+            }
             Clipboard.SetText(sb.ToString());
+        }
+
+        private void RefreshPartsView()
+        {
+            if (_refreshingParts) return;
+            _refreshingParts = true;
+            try
+            {
+                _visibleParts.Clear();
+                if (_current == null)
+                {
+                    if (PartsSummaryText != null) PartsSummaryText.Text = "";
+                    return;
+                }
+                _current.Parts ??= new List<ProjectPartItem>();
+
+                int filter = PartsFilterCombo?.SelectedIndex ?? 0; // 0 = All, 1 = Not done, 2 = Done
+                foreach (var pt in _current.Parts)
+                {
+                    if (filter == 1 && pt.IsDone) continue;
+                    if (filter == 2 && !pt.IsDone) continue;
+                    _visibleParts.Add(pt);
+                }
+
+                if (PartsSummaryText != null)
+                    PartsSummaryText.Text = $"{Loc.T("proj.parts.done_lbl")}: {_current.DonePartsCount}/{_current.TotalPartsCount}";
+            }
+            finally
+            {
+                _refreshingParts = false;
+            }
+        }
+
+        private void PartsFilter_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_loadingProject && IsLoaded) RefreshPartsView();
+        }
+
+        private void NewPartNameBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter) AddPart_Click(sender, e);
+        }
+
+        private void AddPart_Click(object sender, RoutedEventArgs e)
+        {
+            if (_current == null) return;
+            string name = NewPartNameBox.Text?.Trim();
+            if (string.IsNullOrWhiteSpace(name)) return;
+
+            int qty = int.TryParse(NewPartQtyBox.Text?.Trim(), out int q) && q > 0 ? q : 1;
+            string mat = NewPartMatBox.Text?.Trim() ?? "";
+
+            _current.Parts ??= new List<ProjectPartItem>();
+            _current.Parts.Add(new ProjectPartItem
+            {
+                Name = name,
+                Quantity = qty,
+                Material = mat,
+                IsDone = false
+            });
+            NewPartNameBox.Clear();
+            NewPartQtyBox.Text = "1";
+            NewPartMatBox.Clear();
+            _current.UpdatedAt = DateTime.Now;
+            RefreshPartsView();
+            Persist();
+        }
+
+        private void RemovePart_Click(object sender, RoutedEventArgs e)
+        {
+            if (_current == null || PartsGrid.SelectedItem is not ProjectPartItem pt) return;
+            _current.Parts?.Remove(pt);
+            _current.UpdatedAt = DateTime.Now;
+            RefreshPartsView();
+            Persist();
+        }
+
+        private void PartItem_Clicked(object sender, RoutedEventArgs e)
+        {
+            if (_loadingProject || _refreshingParts || _current == null) return;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_current == null) return;
+                _current.UpdatedAt = DateTime.Now;
+                if (PartsSummaryText != null)
+                    PartsSummaryText.Text = $"{Loc.T("proj.parts.done_lbl")}: {_current.DonePartsCount}/{_current.TotalPartsCount}";
+                if ((PartsFilterCombo?.SelectedIndex ?? 0) != 0)
+                    RefreshPartsView();
+                Persist();
+            }));
+        }
+
+        private void PartsGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
+        {
+            if (_loadingProject || _current == null) return;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                _current.UpdatedAt = DateTime.Now;
+                if (PartsSummaryText != null)
+                    PartsSummaryText.Text = $"{Loc.T("proj.parts.done_lbl")}: {_current.DonePartsCount}/{_current.TotalPartsCount}";
+                Persist();
+            }));
+        }
+
+        private void ScanFolderParts_Click(object sender, RoutedEventArgs e)
+        {
+            if (_current == null) return;
+            string dir = ProjFolderBox.Text?.Trim();
+            if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
+            {
+                MessageBox.Show(this, Loc.T("drwcheck.err.folder"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            try
+            {
+                _current.Parts ??= new List<ProjectPartItem>();
+                var existing = new HashSet<string>(_current.Parts.Select(p => p.Name?.Trim() ?? ""), StringComparer.OrdinalIgnoreCase);
+
+                var drwFiles = new HashSet<string>(
+                    Directory.EnumerateFiles(dir, "*.slddrw", SearchOption.AllDirectories)
+                             .Select(f => Path.GetFileNameWithoutExtension(f)),
+                    StringComparer.OrdinalIgnoreCase);
+
+                var modelFiles = Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories)
+                    .Where(f =>
+                    {
+                        string ext = Path.GetExtension(f);
+                        string fn = Path.GetFileName(f);
+                        return !fn.StartsWith("~$") &&
+                               (ext.Equals(".sldprt", StringComparison.OrdinalIgnoreCase) ||
+                                ext.Equals(".sldasm", StringComparison.OrdinalIgnoreCase));
+                    })
+                    .OrderBy(f => Path.GetFileNameWithoutExtension(f), StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                int added = 0;
+                int updatedDrw = 0;
+                foreach (string f in modelFiles)
+                {
+                    string baseName = Path.GetFileNameWithoutExtension(f);
+                    bool hasDrw = drwFiles.Contains(baseName);
+                    if (existing.Add(baseName))
+                    {
+                        _current.Parts.Add(new ProjectPartItem
+                        {
+                            Name = baseName,
+                            Quantity = 1,
+                            HasDrawing = hasDrw,
+                            IsDone = false,
+                            Note = Path.GetExtension(f).ToUpperInvariant().TrimStart('.')
+                        });
+                        added++;
+                    }
+                    else
+                    {
+                        var found = _current.Parts.FirstOrDefault(p => string.Equals(p.Name?.Trim(), baseName, StringComparison.OrdinalIgnoreCase));
+                        if (found != null && found.HasDrawing != hasDrw)
+                        {
+                            found.HasDrawing = hasDrw;
+                            updatedDrw++;
+                        }
+                    }
+                }
+
+                _current.UpdatedAt = DateTime.Now;
+                RefreshPartsView();
+                Persist();
+                MessageBox.Show(this, string.Format(Loc.T("proj.parts.scan_ok"), added, updatedDrw), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        //  PROJECT TIME TRACKER
+        // ═══════════════════════════════════════════════════════════════
+
+        private void WorkTimer_Tick(object sender, EventArgs e)
+        {
+            UpdateTimerUi();
+        }
+
+        private void TimerToggle_Click(object sender, RoutedEventArgs e)
+        {
+            if (_current == null) return;
+
+            if (_timerProject != null)
+            {
+                bool sameProject = ReferenceEquals(_timerProject, _current);
+                StopAndCommitActiveTimer();
+                if (!sameProject)
+                    StartTimerFor(_current);
+            }
+            else
+            {
+                StartTimerFor(_current);
+            }
+        }
+
+        private void StartTimerFor(ProjectRecord project)
+        {
+            if (project == null) return;
+            _timerProject = project;
+            _timerStartedAt = DateTime.Now;
+            _workTimer.Start();
+            UpdateTimerUi();
+        }
+
+        private void StopAndCommitActiveTimer()
+        {
+            if (_timerProject == null) return;
+            _workTimer.Stop();
+
+            var elapsed = DateTime.Now - _timerStartedAt;
+            var target = _timerProject;
+            _timerProject = null;
+
+            double mins = elapsed.TotalMinutes;
+            if (mins >= 0.08) // >= 5 seconds -> log at least 1 minute so short tests / sessions are recorded
+            {
+                target.TimeEntries ??= new List<ProjectTimeEntry>();
+                target.TimeEntries.Insert(0, new ProjectTimeEntry
+                {
+                    StartedAt = _timerStartedAt,
+                    DurationMinutes = Math.Max(1.0, Math.Round(mins, 1)),
+                    Note = Loc.T("proj.time.timer_note")
+                });
+                target.UpdatedAt = DateTime.Now;
+                target.NotifyTimeChanged();
+                Persist();
+                if (ReferenceEquals(target, _current))
+                    RefreshTimeEntriesView();
+            }
+            UpdateTimerUi();
+        }
+
+        private void UpdateTimerUi()
+        {
+            if (TimerToggleBtn == null || TimerLiveClockText == null || ProjTotalTimeText == null) return;
+
+            bool running = _timerProject != null;
+            bool runningOnCurrent = running && ReferenceEquals(_timerProject, _current);
+
+            if (running)
+            {
+                var elapsed = DateTime.Now - _timerStartedAt;
+                TimerLiveClockText.Text = $"{(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}";
+                if (runningOnCurrent)
+                {
+                    TimerToggleBtn.Content = Loc.T("proj.time.stop");
+                    TimerToggleBtn.Background = new SolidColorBrush(Color.FromRgb(0xDC, 0x26, 0x26));
+                    TimerActiveTargetText.Text = Loc.T("proj.time.running");
+                }
+                else
+                {
+                    TimerToggleBtn.Content = Loc.T("proj.time.switch");
+                    TimerToggleBtn.Background = new SolidColorBrush(Color.FromRgb(0xD9, 0x77, 0x06));
+                    TimerActiveTargetText.Text = Loc.T("proj.time.running_other", _timerProject.Name);
+                }
+            }
+            else
+            {
+                TimerLiveClockText.Text = "00:00:00";
+                TimerToggleBtn.Content = Loc.T("proj.time.start");
+                TimerToggleBtn.Background = new SolidColorBrush(Color.FromRgb(0x16, 0xA3, 0x4A));
+                TimerActiveTargetText.Text = "";
+            }
+
+            if (_current != null)
+            {
+                double liveExtra = runningOnCurrent ? (DateTime.Now - _timerStartedAt).TotalMinutes : 0;
+                double totalMin = _current.TotalTimeMinutes + liveExtra;
+                ProjTotalTimeText.Text = Loc.T("proj.time.total_short", ProjectRecord.FormatDuration(totalMin));
+                UpdateTimeTabSummary(totalMin);
+            }
+            else
+            {
+                ProjTotalTimeText.Text = "";
+                if (TimeTabSummaryText != null) TimeTabSummaryText.Text = "";
+            }
+        }
+
+        private void UpdateTimeTabSummary(double totalMinutes)
+        {
+            if (TimeTabSummaryText == null) return;
+            double stdDay = SettingsStore.Load().StandardWorkdayHours;
+            if (stdDay < 1 || stdDay > 24) stdDay = 8.0;
+            double hours = totalMinutes / 60.0;
+            double days = hours / stdDay;
+            TimeTabSummaryText.Text = Loc.T("proj.time.summary",
+                ProjectRecord.FormatDuration(totalMinutes),
+                $"{hours:0.##}",
+                $"{days:0.##}");
+        }
+
+        private void RefreshTimeEntriesView()
+        {
+            _timeEntries.Clear();
+            if (_current?.TimeEntries != null)
+            {
+                foreach (var entry in _current.TimeEntries.OrderByDescending(e => e.StartedAt))
+                    _timeEntries.Add(entry);
+            }
+            UpdateTimerUi();
+        }
+
+        private void QuickAddTime_Click(object sender, RoutedEventArgs e)
+        {
+            if (_current == null || sender is not Button btn || btn.Tag is not string raw) return;
+            if (!double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double mins) || mins <= 0) return;
+
+            _current.TimeEntries ??= new List<ProjectTimeEntry>();
+            _current.TimeEntries.Insert(0, new ProjectTimeEntry
+            {
+                StartedAt = DateTime.Now,
+                DurationMinutes = mins,
+                Note = Loc.T("proj.time.quick_note")
+            });
+            _current.UpdatedAt = DateTime.Now;
+            _current.NotifyTimeChanged();
+            RefreshTimeEntriesView();
+            Persist();
+        }
+
+        private void ManualTimeBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter) AddManualTime_Click(sender, e);
+        }
+
+        private void AddManualTime_Click(object sender, RoutedEventArgs e)
+        {
+            if (_current == null) return;
+            double h = ParsePositiveDouble(ManualHoursBox?.Text);
+            double m = ParsePositiveDouble(ManualMinutesBox?.Text);
+            double totalMins = h * 60.0 + m;
+            if (totalMins <= 0) return;
+
+            _current.TimeEntries ??= new List<ProjectTimeEntry>();
+            _current.TimeEntries.Insert(0, new ProjectTimeEntry
+            {
+                StartedAt = DateTime.Now,
+                DurationMinutes = Math.Round(totalMins, 1),
+                Note = ManualTimeNoteBox?.Text?.Trim() ?? ""
+            });
+            if (ManualTimeNoteBox != null) ManualTimeNoteBox.Clear();
+            _current.UpdatedAt = DateTime.Now;
+            _current.NotifyTimeChanged();
+            RefreshTimeEntriesView();
+            Persist();
+        }
+
+        private void RemoveTimeEntry_Click(object sender, RoutedEventArgs e)
+        {
+            if (_current == null || TimeEntriesGrid?.SelectedItem is not ProjectTimeEntry entry) return;
+            _current.TimeEntries?.Remove(entry);
+            _current.UpdatedAt = DateTime.Now;
+            _current.NotifyTimeChanged();
+            RefreshTimeEntriesView();
+            Persist();
+        }
+
+        private void TimeEntriesGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
+        {
+            if (_loadingProject || _current == null) return;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_current == null) return;
+                _current.UpdatedAt = DateTime.Now;
+                _current.NotifyTimeChanged();
+                UpdateTimerUi();
+                Persist();
+            }));
+        }
+
+        private static double ParsePositiveDouble(string raw)
+        {
+            string norm = (raw ?? "").Trim().Replace(',', '.');
+            return double.TryParse(norm, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v > 0 ? v : 0;
+        }
+
+        private string CaptureSnapshot()
+        {
+            return JsonSerializer.Serialize(_data);
+        }
+
+        private void RestoreSnapshot(string json)
+        {
+            var restored = JsonSerializer.Deserialize<ProjectChecklistData>(json);
+            if (restored == null) return;
+            string curId = _current?.Id;
+            _data = restored;
+            if (_data.Projects.Count == 0)
+                _data.Projects.Add(ProjectChecklistStore.CreateNewProject(Loc.T("proj.sample.name"), _data.DefaultTemplateItems));
+            string targetId = _data.Projects.Any(p => p.Id == curId) ? curId : _data.Projects[0].Id;
+            RefreshProjectList(targetId);
+            Persist();
         }
 
         private void Persist()
@@ -938,6 +1517,7 @@ namespace ToolArmory
                 App.TrayService?.OnProjectsUpdated();
             }
             catch { }
+            _undo?.Record();
         }
     }
 }
