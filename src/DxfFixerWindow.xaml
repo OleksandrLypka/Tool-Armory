@@ -1,0 +1,202 @@
+<Window x:Class="ToolArmory.DxfFixerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc win.dxffixer.title}"
+        Icon="pack://application:,,,/Resources/ToolArmory.ico"
+        Height="820" Width="1320" MinWidth="1020" MinHeight="640"
+        WindowStartupLocation="CenterScreen" Background="#F8FAFC"
+        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- TOP ACTION BAR -->
+        <Border Grid.Row="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,10">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Button Click="OpenDxf_Click" Content="{local:Loc dxffix.btn.open}" Padding="11,6" Margin="0,0,6,0"
+                            Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Cursor="Hand" />
+                    <Button Click="LoadBrokenSample_Click" Content="{local:Loc dxffix.btn.sample}" Padding="10,6" Margin="0,0,6,0"
+                            Background="#FEF3C7" BorderBrush="#F59E0B" Foreground="#92400E" FontWeight="SemiBold" Cursor="Hand"
+                            ToolTip="{local:Loc dxffix.btn.sample.tip}" />
+                    <Button Click="Analyze_Click" Content="{local:Loc dxffix.btn.analyze}" Padding="10,6" Margin="0,0,6,0"
+                            Background="#F1F5F9" BorderBrush="#CBD5E1" FontWeight="SemiBold" Cursor="Hand" />
+                    <Button Click="AutoFix_Click" Content="{local:Loc dxffix.btn.fix}" Padding="13,6" Margin="0,0,6,0"
+                            Background="#16A34A" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" />
+                    <Button x:Name="ResetOriginalBtn" Click="ResetOriginal_Click" Content="{local:Loc dxffix.btn.reset}" Padding="9,6" Margin="0,0,6,0"
+                            Background="White" BorderBrush="#CBD5E1" Cursor="Hand" IsEnabled="False" />
+                    <Button Click="SaveFixed_Click" Content="{local:Loc dxffix.btn.save}" Padding="12,6"
+                            Background="#2563EB" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" />
+                </WrapPanel>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{local:Loc dxffix.hdr.title}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" />
+                    <TextBlock x:Name="FileInfoText" Text="{local:Loc dxffix.drop_hint}" FontSize="11.5" Foreground="#64748B" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- MAIN WORKSPACE -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="465" MinWidth="380" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" MinWidth="440" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT: SETTINGS + DIAGNOSTICS -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Fix Options & Tolerances -->
+                <Border Grid.Row="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock Text="{local:Loc dxffix.sec.options}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
+
+                        <UniformGrid Columns="2" Margin="0,0,0,6">
+                            <Grid Margin="0,0,8,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="68" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc dxffix.opt.stitch_tol}" VerticalAlignment="Center" FontSize="11.5" Foreground="#334155" />
+                                <TextBox x:Name="StitchTolBox" Grid.Column="1" Text="0.25" Padding="4,2" HorizontalContentAlignment="Center" LostFocus="OptionBox_LostFocus" />
+                            </Grid>
+                            <Grid Margin="4,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="68" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc dxffix.opt.micro_tol}" VerticalAlignment="Center" FontSize="11.5" Foreground="#334155" />
+                                <TextBox x:Name="MicroTolBox" Grid.Column="1" Text="0.05" Padding="4,2" HorizontalContentAlignment="Center" LostFocus="OptionBox_LostFocus" />
+                            </Grid>
+                            <Grid Margin="0,0,8,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="68" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc dxffix.opt.dup_tol}" VerticalAlignment="Center" FontSize="11.5" Foreground="#334155" />
+                                <TextBox x:Name="DupTolBox" Grid.Column="1" Text="0.02" Padding="4,2" HorizontalContentAlignment="Center" LostFocus="OptionBox_LostFocus" />
+                            </Grid>
+                            <Grid Margin="4,0,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="68" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc dxffix.opt.trim_tol}" VerticalAlignment="Center" FontSize="11.5" Foreground="#334155" />
+                                <TextBox x:Name="TrimTolBox" Grid.Column="1" Text="1.0" Padding="4,2" HorizontalContentAlignment="Center" LostFocus="OptionBox_LostFocus" />
+                            </Grid>
+                        </UniformGrid>
+
+                        <UniformGrid Columns="2" Margin="0,2,0,0">
+                            <CheckBox x:Name="StitchCheck" Content="{local:Loc dxffix.opt.stitch}" IsChecked="True" FontSize="11.5" Margin="0,2,4,2" Checked="OptionCheck_Changed" Unchecked="OptionCheck_Changed" />
+                            <CheckBox x:Name="RemoveDupCheck" Content="{local:Loc dxffix.opt.dedup}" IsChecked="True" FontSize="11.5" Margin="4,2,0,2" Checked="OptionCheck_Changed" Unchecked="OptionCheck_Changed" />
+                            <CheckBox x:Name="RemoveMicroCheck" Content="{local:Loc dxffix.opt.micro}" IsChecked="True" FontSize="11.5" Margin="0,2,4,2" Checked="OptionCheck_Changed" Unchecked="OptionCheck_Changed" />
+                            <CheckBox x:Name="TrimOvershootCheck" Content="{local:Loc dxffix.opt.trim}" IsChecked="True" FontSize="11.5" Margin="4,2,0,2" Checked="OptionCheck_Changed" Unchecked="OptionCheck_Changed" />
+                            <CheckBox x:Name="RemoveTextCheck" Content="{local:Loc dxffix.opt.rmtext}" IsChecked="False" FontSize="11.5" Margin="0,2,4,2" Checked="OptionCheck_Changed" Unchecked="OptionCheck_Changed" />
+                            <CheckBox x:Name="MoveOriginCheck" Content="{local:Loc dxffix.opt.origin}" IsChecked="False" FontSize="11.5" Margin="4,2,0,2" Checked="OptionCheck_Changed" Unchecked="OptionCheck_Changed" />
+                        </UniformGrid>
+
+                        <!-- Hole Engraving (All Holes -> Ø1 mm) -->
+                        <Border Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="6" Padding="8,7" Margin="0,8,0,0">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,5">
+                                    <Button DockPanel.Dock="Right" Click="ConvertHolesTo1Mm_Click" Content="{local:Loc dxffix.holes.btn}"
+                                            Padding="10,4" Background="#D97706" Foreground="White" FontWeight="Bold" FontSize="11.5" BorderThickness="0" Cursor="Hand" />
+                                    <TextBlock Text="{local:Loc dxffix.holes.hdr}" FontSize="12" FontWeight="Bold" Foreground="#92400E" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <UniformGrid Columns="3" Margin="0,0,0,4">
+                                    <Grid Margin="0,0,6,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="46" /></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{local:Loc dxffix.holes.target}" VerticalAlignment="Center" FontSize="11" Foreground="#78350F" />
+                                        <TextBox x:Name="HoleTargetDiaBox" Grid.Column="1" Text="1.0" Padding="3,2" HorizontalContentAlignment="Center" LostFocus="OptionBox_LostFocus" />
+                                    </Grid>
+                                    <Grid Margin="3,0,3,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="46" /></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{local:Loc dxffix.holes.max}" VerticalAlignment="Center" FontSize="11" Foreground="#78350F" />
+                                        <TextBox x:Name="HoleMaxDiaBox" Grid.Column="1" Text="40" Padding="3,2" HorizontalContentAlignment="Center" LostFocus="OptionBox_LostFocus" />
+                                    </Grid>
+                                    <Grid Margin="6,0,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="54" /></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{local:Loc dxffix.holes.layer}" VerticalAlignment="Center" FontSize="11" Foreground="#78350F" />
+                                        <TextBox x:Name="HoleLayerBox" Grid.Column="1" Text="GRAV" Padding="3,2" HorizontalContentAlignment="Center" LostFocus="OptionBox_LostFocus" />
+                                    </Grid>
+                                </UniformGrid>
+                                <CheckBox x:Name="MergeCountersinkCheck" Content="{local:Loc dxffix.holes.merge_cs}" IsChecked="True"
+                                          FontSize="11" Foreground="#78350F" Checked="OptionCheck_Changed" Unchecked="OptionCheck_Changed" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Status Banner -->
+                <Border x:Name="StatusBanner" Grid.Row="1" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock x:Name="StatusHeadlineText" Text="{local:Loc dxffix.status.empty}" FontSize="13" FontWeight="Bold" Foreground="#334155" TextWrapping="Wrap" />
+                        <TextBlock x:Name="StatusDetailText" FontSize="11.5" Foreground="#475569" TextWrapping="Wrap" Margin="0,3,0,0" Visibility="Collapsed" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Issues List -->
+                <Border Grid.Row="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                            <ComboBox x:Name="IssueFilterCombo" DockPanel.Dock="Right" Width="155" Padding="6,2" SelectedIndex="0" SelectionChanged="IssueFilter_Changed">
+                                <ComboBoxItem Content="{local:Loc dxffix.filter.all}" />
+                                <ComboBoxItem Content="{local:Loc dxffix.filter.open}" />
+                                <ComboBoxItem Content="{local:Loc dxffix.filter.intersect}" />
+                                <ComboBoxItem Content="{local:Loc dxffix.filter.dup}" />
+                            </ComboBox>
+                            <TextBlock Text="{local:Loc dxffix.sec.issues}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
+                        </DockPanel>
+
+                        <DataGrid x:Name="IssuesGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="#E2E8F0" BorderThickness="1"
+                                  SelectionMode="Single" SelectionChanged="IssuesGrid_SelectionChanged">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="" Binding="{Binding Icon}" Width="30" />
+                                <DataGridTextColumn Header="{local:Loc dxffix.col.type}" Binding="{Binding KindText}" Width="115" FontWeight="SemiBold" />
+                                <DataGridTextColumn Header="{local:Loc ui.x195}" Binding="{Binding CoordsText}" Width="105" />
+                                <DataGridTextColumn Header="{local:Loc dxffix.col.desc}" Binding="{Binding Description}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" Background="Transparent" />
+
+            <!-- RIGHT: INTERACTIVE 2D PREVIEW WITH PROBLEM MARKERS -->
+            <Border Grid.Column="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="#F1F5F9" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Click="FitView_Click" Content="{local:Loc dxffix.btn.fit}" Padding="8,3" Margin="0,0,8,0" Background="White" BorderBrush="#CBD5E1" Cursor="Hand" />
+                                <CheckBox x:Name="ShowMarkersCheck" Content="{local:Loc dxffix.chk.markers}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" Checked="RedrawOption_Changed" Unchecked="RedrawOption_Changed" />
+                                <CheckBox x:Name="ShowGridCheck" Content="{local:Loc dxffix.chk.grid}" IsChecked="True" VerticalAlignment="Center" Checked="RedrawOption_Changed" Unchecked="RedrawOption_Changed" />
+                            </StackPanel>
+                            <TextBlock x:Name="BoundsInfoText" Text="—" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Live Legend Bar -->
+                    <Border DockPanel.Dock="Bottom" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="5" Padding="8,5" Margin="0,8,0,0">
+                        <WrapPanel>
+                            <TextBlock x:Name="LegendOpenText" Margin="0,0,14,0" FontSize="11.5" FontWeight="SemiBold" Foreground="#DC2626" />
+                            <TextBlock x:Name="LegendIntText" Margin="0,0,14,0" FontSize="11.5" FontWeight="SemiBold" Foreground="#EA580C" />
+                            <TextBlock x:Name="LegendDupText" Margin="0,0,14,0" FontSize="11.5" FontWeight="SemiBold" Foreground="#CA8A04" />
+                            <TextBlock x:Name="LegendMicroText" Margin="0,0,14,0" FontSize="11.5" FontWeight="SemiBold" Foreground="#475569" />
+                            <TextBlock x:Name="LegendHintText" Text="{local:Loc dxffix.legend.hint}" FontSize="11" Foreground="#64748B" />
+                        </WrapPanel>
+                    </Border>
+
+                    <Grid x:Name="CanvasContainer" Background="#0B1220" ClipToBounds="True"
+                          MouseWheel="Canvas_MouseWheel" MouseDown="Canvas_MouseDown" MouseMove="Canvas_MouseMove" MouseUp="Canvas_MouseUp" Cursor="Hand">
+                        <Canvas x:Name="PreviewCanvas" ClipToBounds="True" />
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

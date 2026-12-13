@@ -1,0 +1,87 @@
+<Window x:Class="ToolArmory.DxfStudioWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc win.dxfstudio.title}"
+        Icon="pack://application:,,,/Resources/ToolArmory.ico"
+        Height="820" Width="1300" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterScreen" Background="#F8FAFC">
+    <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="520" MinWidth="380" />
+            <ColumnDefinition Width="10" />
+            <ColumnDefinition Width="*" MinWidth="420" />
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT: AI EZDXF CODE EDITOR -->
+        <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="0,0,0,8">
+                    <TextBlock Text="{local:Loc ui.x697}"
+                               FontSize="14" FontWeight="Bold" Foreground="#0F172A" TextWrapping="Wrap" Margin="0,0,0,6" />
+                    <WrapPanel>
+                        <ComboBox x:Name="SampleCombo" Width="210" Padding="6,4" Margin="0,0,6,4" SelectionChanged="SampleCombo_Changed">
+                            <ComboBoxItem Content="{local:Loc ui.x696}" IsSelected="True" />
+                            <ComboBoxItem Content="{local:Loc ui.x706}" />
+                            <ComboBoxItem Content="{local:Loc ui.x082}" />
+                        </ComboBox>
+                        <Button Click="CopyPrompt_Click" Content="{local:Loc ui.x731}" Padding="9,4" Margin="0,0,6,4"
+                                Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Cursor="Hand"
+                                ToolTip="{local:Loc ui.x617}" />
+                        <Button Click="OpenDxfPreview_Click" Content="{local:Loc ui.x714}" Padding="9,4" Margin="0,0,0,4" Cursor="Hand" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <WrapPanel Grid.Row="1" Margin="0,0,0,6">
+                    <Button Click="RunCode_Click" Content="{local:Loc ui.x016}" Padding="12,6" Margin="0,0,6,4"
+                            Background="#16A34A" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" />
+                    <Button Click="SaveDxf_Click" Content="{local:Loc dxffix.btn.save}" Padding="12,6" Margin="0,0,6,4"
+                            Background="#2563EB" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" />
+                    <Button Click="OpenInFixer_Click" Content="{local:Loc dxffix.btn.open_from_studio}" Padding="10,6" Margin="0,0,6,4"
+                            Background="#FEF2F2" BorderBrush="#FCA5A5" Foreground="#991B1B" FontWeight="SemiBold" Cursor="Hand" />
+                    <Button Click="PasteAndRun_Click" Content="{local:Loc ui.x721}" Padding="9,6" Margin="0,0,0,4"
+                            Background="#F1F5F9" BorderBrush="#CBD5E1" Cursor="Hand" />
+                </WrapPanel>
+
+                <TextBox x:Name="CodeBox" Grid.Row="2" AcceptsReturn="True" AcceptsTab="True"
+                         FontFamily="Consolas" FontSize="12" Padding="8"
+                         Background="#0F172A" Foreground="#E2E8F0" CaretBrush="White"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                         KeyDown="CodeBox_KeyDown" />
+
+                <Border Grid.Row="3" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="5" Padding="8,6" Margin="0,8,0,0">
+                    <TextBlock x:Name="StatusText" Text="{local:Loc ui.x296}" FontSize="11.5" Foreground="#334155" TextWrapping="Wrap" />
+                </Border>
+            </Grid>
+        </Border>
+
+        <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" Background="Transparent" />
+
+        <!-- RIGHT: INTERACTIVE DXF 2D PREVIEW -->
+        <Border Grid.Column="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Background="#F1F5F9" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Click="FitView_Click" Content="{local:Loc weld.fit_view}" Padding="8,3" Margin="0,0,6,0" Background="White" BorderBrush="#CBD5E1" Cursor="Hand" />
+                            <CheckBox x:Name="ShowGridCheck" Content="{local:Loc ui.x612}" IsChecked="True" VerticalAlignment="Center" Checked="RedrawOption_Changed" Unchecked="RedrawOption_Changed" />
+                        </StackPanel>
+                        <TextBlock x:Name="BoundsInfoText" Text="{local:Loc ui.x282}" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+
+                <Grid x:Name="CanvasContainer" Background="#0B1220" ClipToBounds="True"
+                      MouseWheel="Canvas_MouseWheel" MouseDown="Canvas_MouseDown" MouseMove="Canvas_MouseMove" MouseUp="Canvas_MouseUp" Cursor="Hand">
+                    <Canvas x:Name="PreviewCanvas" ClipToBounds="True" />
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
