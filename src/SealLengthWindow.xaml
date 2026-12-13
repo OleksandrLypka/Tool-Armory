@@ -37,11 +37,11 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="W (мм):" FontWeight="SemiBold" Margin="0,0,0,3" />
+                            <TextBlock Text="{local:Loc ui.x194}" FontWeight="SemiBold" Margin="0,0,0,3" />
                             <TextBox x:Name="WidthBox" Text="624" Padding="6,4" TextChanged="InputChanged" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="H (мм):" FontWeight="SemiBold" Margin="0,0,0,3" />
+                            <TextBlock Text="{local:Loc ui.x170}" FontWeight="SemiBold" Margin="0,0,0,3" />
                             <TextBox x:Name="HeightBox" Text="1728" Padding="6,4" TextChanged="InputChanged" />
                         </StackPanel>
                         <StackPanel Grid.Column="4">
@@ -67,22 +67,30 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0" Grid.Column="0">
-                            <TextBlock Text="R₁ (верх-лів):" FontSize="11" Foreground="#64748B" />
+                            <TextBlock Text="{local:Loc ui.x184}" FontSize="11" Foreground="#64748B" />
                             <TextBox x:Name="R1Box" Text="5" Padding="6,4" TextChanged="InputChanged" />
                         </StackPanel>
                         <StackPanel Grid.Row="0" Grid.Column="2">
-                            <TextBlock Text="R₂ (верх-прав):" FontSize="11" Foreground="#64748B" />
+                            <TextBlock Text="{local:Loc ui.x185}" FontSize="11" Foreground="#64748B" />
                             <TextBox x:Name="R2Box" Text="5" Padding="6,4" TextChanged="InputChanged" />
                         </StackPanel>
                         <StackPanel Grid.Row="2" Grid.Column="0">
-                            <TextBlock Text="R₃ (низ-лів):" FontSize="11" Foreground="#64748B" />
+                            <TextBlock Text="{local:Loc ui.x186}" FontSize="11" Foreground="#64748B" />
                             <TextBox x:Name="R3Box" Text="10" Padding="6,4" TextChanged="InputChanged" />
                         </StackPanel>
                         <StackPanel Grid.Row="2" Grid.Column="2">
-                            <TextBlock Text="R₄ (низ-прав):" FontSize="11" Foreground="#64748B" />
+                            <TextBlock Text="{local:Loc ui.x187}" FontSize="11" Foreground="#64748B" />
                             <TextBox x:Name="R4Box" Text="10" Padding="6,4" TextChanged="InputChanged" />
                         </StackPanel>
                     </Grid>
+
+                    <TextBlock Text="{local:Loc seal.reserve_mode}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <RadioButton x:Name="ReservePctRadio" Content="{local:Loc seal.reserve_mode.pct}" GroupName="SealReserveMode"
+                                     IsChecked="True" Margin="0,0,14,0" Checked="ReserveMode_Changed" />
+                        <RadioButton x:Name="ReserveMmRadio" Content="{local:Loc seal.reserve_mode.mm}" GroupName="SealReserveMode"
+                                     Checked="ReserveMode_Changed" />
+                    </StackPanel>
 
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -90,13 +98,13 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
+                        <StackPanel x:Name="ReservePctPanel" Grid.Column="0">
                             <TextBlock Text="{local:Loc seal.reserve_pct}" FontSize="11" Foreground="#64748B" />
                             <TextBox x:Name="ReservePctBox" Text="2" Padding="6,4" TextChanged="InputChanged" />
                         </StackPanel>
-                        <StackPanel Grid.Column="2">
+                        <StackPanel x:Name="ReserveMmPanel" Grid.Column="2" IsEnabled="False" Opacity="0.45">
                             <TextBlock Text="{local:Loc seal.extra_mm}" FontSize="11" Foreground="#64748B" />
-                            <TextBox x:Name="ExtraMmBox" Text="0" Padding="6,4" TextChanged="InputChanged" />
+                            <TextBox x:Name="ExtraMmBox" Text="50" Padding="6,4" TextChanged="InputChanged" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>

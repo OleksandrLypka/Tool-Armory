@@ -1,0 +1,264 @@
+<Window x:Class="ToolArmory.ThreadReferenceWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc win.threads.title}"
+        Icon="pack://application:,,,/Resources/ToolArmory.ico"
+        Height="760" Width="1220" MinWidth="960" MinHeight="620"
+        WindowStartupLocation="CenterScreen" Background="#F8FAFC">
+    <Grid Margin="10">
+        <TabControl x:Name="RefTabs" SelectionChanged="RefTabs_SelectionChanged">
+            <!-- ==================== TAB 1: THREADS, RIVET NUTS & PEM ==================== -->
+            <TabItem Header="{local:Loc ui.x773}">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <WrapPanel Grid.Row="0" Margin="0,0,0,8" VerticalAlignment="Center">
+                        <TextBlock Text="{local:Loc ui.x553}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0" />
+                        <TextBox x:Name="ThreadSearchBox" Width="210" Padding="6,4" Margin="0,0,12,0" TextChanged="ThreadFilter_Changed" ToolTip="{local:Loc ui.x482}" />
+                        <TextBlock Text="{local:Loc ui.x643}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0" />
+                        <ComboBox x:Name="ThreadGroupCombo" Width="230" Padding="6,4" SelectedIndex="0" Margin="0,0,12,0" SelectionChanged="ThreadFilter_Changed">
+                            <ComboBoxItem Content="{local:Loc ui.x662}" Tag="" />
+                            <ComboBoxItem Content="{local:Loc ui.x449}" Tag="Метрична (основний крок)" />
+                            <ComboBoxItem Content="{local:Loc ui.x448}" Tag="Метрична (дрібний крок)" />
+                            <ComboBoxItem Content="{local:Loc ui.x660}" Tag="Трубна циліндрична G (BSP)" />
+                            <ComboBoxItem Content="{local:Loc ui.x377}" Tag="Кабельна PG (DIN 40430)" />
+                        </ComboBox>
+                        <Button Click="CopyThreadRow_Click" Content="{local:Loc ui.x726}" Padding="10,4" Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" />
+                    </WrapPanel>
+
+                    <DataGrid x:Name="ThreadsGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="#CBD5E1" BorderThickness="1"
+                              SelectionChanged="ThreadsGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{local:Loc ui.x587}" Binding="{Binding Designation}" Width="95" FontWeight="Bold" />
+                            <DataGridTextColumn Header="{local:Loc ui.x369}" Binding="{Binding MajorDiaMm, StringFormat=0.###}" Width="88" />
+                            <DataGridTextColumn Header="{local:Loc ui.x410}" Binding="{Binding PitchText}" Width="115" />
+                            <DataGridTextColumn Header="{local:Loc ui.x607}" Binding="{Binding TapDrillMm}" Width="125" FontWeight="Bold" />
+                            <DataGridTextColumn Header="{local:Loc ui.x575}" Binding="{Binding ClearanceMm}" Width="195" />
+                            <DataGridTextColumn Header="{local:Loc ui.x511}" Binding="{Binding RivetNutHoleMm}" Width="155" />
+                            <DataGridTextColumn Header="{local:Loc ui.x182}" Binding="{Binding PemHoleMm}" Width="135" />
+                            <DataGridTextColumn Header="{local:Loc ui.x397}" Binding="{Binding WrenchS}" Width="75" />
+                            <DataGridTextColumn Header="{local:Loc ui.x620}" Binding="{Binding Standard}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Border Grid.Row="2" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,8,0,0">
+                        <TextBlock x:Name="ThreadDetailText" Text="{local:Loc ui.x497}"
+                                   FontSize="12" Foreground="#1E3A8A" TextWrapping="Wrap" />
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ==================== TAB 2: METAL WEIGHT & POWDER PAINT AREA ==================== -->
+            <TabItem Header="{local:Loc ui.x078}">
+                <Grid Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="420" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock Text="{local:Loc ui.x520}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+
+                                <TextBlock Text="{local:Loc ui.x224}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                <ComboBox x:Name="MetalProfileCombo" Padding="6,4" Margin="0,0,0,8" SelectedIndex="0" SelectionChanged="MetalCalc_Changed">
+                                    <ComboBoxItem Content="{local:Loc ui.x424}" />
+                                    <ComboBoxItem Content="{local:Loc ui.x659}" />
+                                    <ComboBoxItem Content="{local:Loc ui.x658}" />
+                                    <ComboBoxItem Content="{local:Loc ui.x422}" />
+                                    <ComboBoxItem Content="{local:Loc ui.x542}" />
+                                    <ComboBoxItem Content="{local:Loc ui.x414}" />
+                                </ComboBox>
+
+                                <TextBlock Text="{local:Loc ui.x439}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                <DockPanel Margin="0,0,0,10">
+                                    <Button DockPanel.Dock="Right" Content="✎" Width="28" Margin="4,0,0,0" Padding="0"
+                                            Click="EditMetalMatCatalog_Click" ToolTip="{local:Loc cat.btn.edit_tip}" />
+                                    <ComboBox x:Name="MetalMatCombo" DisplayMemberPath="Name" Padding="6,4" SelectionChanged="MetalCalc_Changed" />
+                                </DockPanel>
+
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="MetalDimALabel" Text="{local:Loc ui.x683}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="MetalDimABox" Grid.Column="1" Text="1000" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="MetalCalc_Changed" />
+                                </Grid>
+                                <Grid x:Name="MetalDimBRow" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="MetalDimBLabel" Text="{local:Loc ui.x241}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="MetalDimBBox" Grid.Column="1" Text="2000" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="MetalCalc_Changed" />
+                                </Grid>
+                                <Grid x:Name="MetalThickRow" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc ui.x654}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="MetalThickBox" Grid.Column="1" Text="1.5" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="MetalCalc_Changed" />
+                                </Grid>
+                                <Grid x:Name="MetalLenRow" Margin="0,0,0,6" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc ui.x319}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="MetalLenBox" Grid.Column="1" Text="1000" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="MetalCalc_Changed" />
+                                </Grid>
+
+                                <Grid Margin="0,4,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc ui.x383}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                    <TextBox x:Name="MetalQtyBox" Grid.Column="1" Text="1" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="MetalCalc_Changed" />
+                                </Grid>
+
+                                <CheckBox x:Name="PaintBothSidesCheck" Content="{local:Loc ui.x668}"
+                                          IsChecked="True" Margin="0,4,0,6" Checked="MetalCalc_Changed" Unchecked="MetalCalc_Changed" />
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc ui.x246}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="PaintRateBox" Grid.Column="1" Text="0.16" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="MetalCalc_Changed" />
+                                </Grid>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <Border Grid.Column="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="16">
+                        <StackPanel>
+                            <TextBlock Text="{local:Loc ui.x585}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,12" />
+                            <UniformGrid Columns="3" Margin="0,0,0,12">
+                                <Border Background="#EFF6FF" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,6,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{local:Loc ui.x434}" FontSize="11" Foreground="#1E40AF" />
+                                        <TextBlock x:Name="KpiMetalWeight" Text="—" FontSize="17" FontWeight="Bold" Foreground="#1D4ED8" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#F0FDF4" BorderBrush="#86EFAC" BorderThickness="1" CornerRadius="6" Padding="10" Margin="3,0,3,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{local:Loc ui.x526}" FontSize="11" Foreground="#166534" />
+                                        <TextBlock x:Name="KpiPaintArea" Text="—" FontSize="17" FontWeight="Bold" Foreground="#15803D" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#FEF3C7" BorderBrush="#FCD34D" BorderThickness="1" CornerRadius="6" Padding="10" Margin="6,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{local:Loc ui.x547}" FontSize="11" Foreground="#92400E" />
+                                        <TextBlock x:Name="KpiPaintKg" Text="—" FontSize="17" FontWeight="Bold" Foreground="#B45309" />
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+                            <TextBox x:Name="MetalResultBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                                     FontFamily="Consolas" FontSize="13" Background="#F8FAFC" BorderBrush="#CBD5E1" Padding="12" MinHeight="320" />
+                            <Button Click="CopyMetalResult_Click" Content="{local:Loc ui.x728}" Padding="10,6" Margin="0,10,0,0"
+                                    HorizontalAlignment="Left" Background="#2563EB" Foreground="White" FontWeight="SemiBold" BorderThickness="0" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ==================== TAB 3: CABLE GLANDS & STANDARD PANEL CUTOUTS ==================== -->
+            <TabItem Header="{local:Loc ui.x764}">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="0,0,0,8">
+                        <TextBlock Text="{local:Loc ui.x553}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0" />
+                        <TextBox x:Name="CutoutSearchBox" Width="260" Padding="6,4" Margin="0,0,10,0" TextChanged="CutoutFilter_Changed" ToolTip="{local:Loc ui.x483}" />
+                        <Button Click="CopyCutoutRow_Click" Content="{local:Loc ui.x725}" Padding="10,4" Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" />
+                    </WrapPanel>
+                    <DataGrid x:Name="CutoutsGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="#CBD5E1" BorderThickness="1">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{local:Loc ui.x379}" Binding="{Binding Category}" Width="175" />
+                            <DataGridTextColumn Header="{local:Loc ui.x334}" Binding="{Binding Name}" Width="260" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="{local:Loc ui.x593}" Binding="{Binding CutoutSize}" Width="230" FontWeight="Bold" />
+                            <DataGridTextColumn Header="{local:Loc ui.x454}" Binding="{Binding MinPitchMm}" Width="110" />
+                            <DataGridTextColumn Header="{local:Loc proj.col.note}" Binding="{Binding ExtraInfo}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <!-- ==================== TAB 4: MIN HOLE-TO-BEND DISTANCE ==================== -->
+            <TabItem Header="{local:Loc ui.x740}">
+                <Grid Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="420" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14">
+                        <StackPanel>
+                            <TextBlock Text="{local:Loc ui.x522}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+
+                            <TextBlock Text="{local:Loc ui.x444}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <ComboBox x:Name="HoleBendDieCombo" DisplayMemberPath="DisplayName" Padding="6,4" Margin="0,0,0,10" SelectionChanged="HoleBendDie_Changed" />
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="95" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ui.x651}" VerticalAlignment="Center" />
+                                <TextBox x:Name="HbThickBox" Grid.Column="1" Text="1.5" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="HoleBend_Changed" />
+                            </Grid>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="95" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ui.x686}" VerticalAlignment="Center" />
+                                <TextBox x:Name="HbDieVBox" Grid.Column="1" Text="16" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="HoleBend_Changed" />
+                            </Grid>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="95" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ui.x277}" VerticalAlignment="Center" />
+                                <TextBox x:Name="HbRadiusBox" Grid.Column="1" Text="2.7" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="HoleBend_Changed" />
+                            </Grid>
+                            <Grid Margin="0,6,0,6">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="95" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{local:Loc ui.x213}" VerticalAlignment="Center" FontWeight="Bold" Foreground="#1E40AF" />
+                                <TextBox x:Name="HbActualDistBox" Grid.Column="1" Text="8.0" Padding="5,3" HorizontalContentAlignment="Center" FontWeight="Bold" TextChanged="HoleBend_Changed" />
+                            </Grid>
+                            <CheckBox x:Name="HbIsSlotCheck" Content="{local:Loc ui.x674}"
+                                      Margin="0,6,0,0" Checked="HoleBend_Changed" Unchecked="HoleBend_Changed" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="16">
+                        <StackPanel>
+                            <Border x:Name="HbVerdictBorder" Background="#DCFCE7" BorderBrush="#22C55E" BorderThickness="1.5" CornerRadius="6" Padding="12,8" Margin="0,0,0,12">
+                                <TextBlock x:Name="HbVerdictText" Text="{local:Loc ui.x025}" FontSize="15" FontWeight="Bold" Foreground="#166534" TextWrapping="Wrap" />
+                            </Border>
+                            <TextBox x:Name="HbResultBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                                     FontFamily="Consolas" FontSize="13" Background="#F8FAFC" BorderBrush="#CBD5E1" Padding="12" MinHeight="280" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ==================== TAB 5: QUICK ISO 286 FITS TABLE ==================== -->
+            <TabItem Header="{local:Loc ui.x701}">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="0,0,0,8" VerticalAlignment="Center">
+                        <TextBlock Text="{local:Loc ui.x493}" VerticalAlignment="Center" FontWeight="Bold" Margin="0,0,8,0" />
+                        <TextBox x:Name="FitNominalBox" Width="90" Text="25" Padding="6,4" HorizontalContentAlignment="Center" FontWeight="Bold" Margin="0,0,12,0" TextChanged="FitNominal_Changed" />
+                        <TextBlock Text="{local:Loc ui.x508}"
+                                   VerticalAlignment="Center" FontSize="11.5" Foreground="#64748B" />
+                    </WrapPanel>
+                    <DataGrid x:Name="QuickFitsGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="#CBD5E1" BorderThickness="1">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{local:Loc ui.x549}" Binding="{Binding Fit}" Width="90" FontWeight="Bold" />
+                            <DataGridTextColumn Header="{local:Loc ui.x671}" Binding="{Binding Type}" Width="145" />
+                            <DataGridTextColumn Header="{local:Loc ui.x510}" Binding="{Binding HoleDevUm}" Width="105" />
+                            <DataGridTextColumn Header="{local:Loc ui.x208}" Binding="{Binding ShaftDevUm}" Width="105" />
+                            <DataGridTextColumn Header="{local:Loc ui.x345}" Binding="{Binding ClearanceUm}" Width="195" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="{local:Loc bolt.col.note}" Binding="{Binding Usage}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>

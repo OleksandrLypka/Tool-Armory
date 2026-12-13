@@ -10,15 +10,81 @@ namespace ToolArmory
 {
     public partial class SealLengthWindow : Window
     {
+        private bool _loading;
+
         public SealLengthWindow()
         {
             InitializeComponent();
+            LoadSavedState();
             Loaded += (_, _) => Recalculate();
+            Closing += (_, _) => SaveState();
+        }
+
+        private void LoadSavedState()
+        {
+            _loading = true;
+            try
+            {
+                var s = SettingsStore.Load();
+                ModeCombo.SelectedIndex = Math.Clamp(s.SealModeIndex, 0, 2);
+                WidthBox.Text = s.SealWidthMm.ToString("0.##", CultureInfo.InvariantCulture);
+                HeightBox.Text = s.SealHeightMm.ToString("0.##", CultureInfo.InvariantCulture);
+                StripWidthBox.Text = s.SealStripWidthMm.ToString("0.##", CultureInfo.InvariantCulture);
+                R1Box.Text = s.SealR1Mm.ToString("0.##", CultureInfo.InvariantCulture);
+                R2Box.Text = s.SealR2Mm.ToString("0.##", CultureInfo.InvariantCulture);
+                R3Box.Text = s.SealR3Mm.ToString("0.##", CultureInfo.InvariantCulture);
+                R4Box.Text = s.SealR4Mm.ToString("0.##", CultureInfo.InvariantCulture);
+                ReservePctBox.Text = s.SealReservePct.ToString("0.##", CultureInfo.InvariantCulture);
+                ExtraMmBox.Text = s.SealReserveMm.ToString("0.##", CultureInfo.InvariantCulture);
+
+                bool useMm = s.SealReserveMode == 1;
+                ReservePctRadio.IsChecked = !useMm;
+                ReserveMmRadio.IsChecked = useMm;
+                UpdateReserveModeUi();
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+
+        private void SaveState()
+        {
+            SettingsStore.Update(s =>
+            {
+                s.SealModeIndex = Math.Max(0, ModeCombo.SelectedIndex);
+                s.SealWidthMm = ParseVal(WidthBox, 624);
+                s.SealHeightMm = ParseVal(HeightBox, 1728);
+                s.SealStripWidthMm = ParseVal(StripWidthBox, 15);
+                s.SealR1Mm = ParseVal(R1Box, 5);
+                s.SealR2Mm = ParseVal(R2Box, 5);
+                s.SealR3Mm = ParseVal(R3Box, 10);
+                s.SealR4Mm = ParseVal(R4Box, 10);
+                s.SealReserveMode = ReserveMmRadio.IsChecked == true ? 1 : 0;
+                s.SealReservePct = ParseVal(ReservePctBox, 2);
+                s.SealReserveMm = ParseVal(ExtraMmBox, 50);
+            });
+        }
+
+        private void UpdateReserveModeUi()
+        {
+            if (ReservePctPanel == null || ReserveMmPanel == null) return;
+            bool usePct = ReservePctRadio.IsChecked == true;
+            ReservePctPanel.IsEnabled = usePct;
+            ReservePctPanel.Opacity = usePct ? 1.0 : 0.45;
+            ReserveMmPanel.IsEnabled = !usePct;
+            ReserveMmPanel.Opacity = !usePct ? 1.0 : 0.45;
+        }
+
+        private void ReserveMode_Changed(object sender, RoutedEventArgs e)
+        {
+            UpdateReserveModeUi();
+            if (!_loading && IsLoaded) Recalculate();
         }
 
         private void InputChanged(object sender, EventArgs e)
         {
-            if (IsLoaded) Recalculate();
+            if (!_loading && IsLoaded) Recalculate();
         }
 
         private void PreviewCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -101,15 +167,20 @@ namespace ToolArmory
             double lCenter = CalcContourPerimeter(wMid, hMid, r1Mid, r2Mid, r3Mid, r4Mid);
             double lInner = CalcContourPerimeter(wIn, hIn, r1In, r2In, r3In, r4In);
 
-            double lOrder = lCenter * (1.0 + resPct / 100.0) + extraMm;
+            bool usePct = ReservePctRadio?.IsChecked == true;
+            double reserveAddMm = usePct ? lCenter * (resPct / 100.0) : extraMm;
+            double lOrder = lCenter + reserveAddMm;
+            string reserveDesc = usePct
+                ? Loc.T("cs.x0045", $"{resPct:0.#}", $"{reserveAddMm:0.#}")
+                : Loc.T("cs.x0044", $"{extraMm:0.#}");
 
             var sb = new StringBuilder();
-            sb.AppendLine($"L (зовнішній контур) = {lOuter:0.#} мм  ({lOuter / 1000.0:0.###} м)");
-            sb.AppendLine($"L (середня лінія)    = {lCenter:0.#} мм  ({lCenter / 1000.0:0.###} м)");
-            sb.AppendLine($"L (внутрішній край)  = {lInner:0.#} мм  ({lInner / 1000.0:0.###} м)");
+            sb.AppendLine(Loc.T("cs.x0140", $"{lOuter:0.#}", $"{lOuter / 1000.0:0.###}"));
+            sb.AppendLine(Loc.T("cs.x0141", $"{lCenter:0.#}", $"{lCenter / 1000.0:0.###}"));
+            sb.AppendLine(Loc.T("cs.x0139", $"{lInner:0.#}", $"{lInner / 1000.0:0.###}"));
             sb.AppendLine($"────────────────────────────────────────");
-            sb.AppendLine($"L до замовлення (+{resPct:0.#}% + {extraMm:0.#} мм):");
-            sb.AppendLine($"  => {Math.Ceiling(lOrder):0} мм  ({lOrder / 1000.0:0.###} м)");
+            sb.AppendLine(Loc.T("cs.x0143", reserveDesc));
+            sb.AppendLine(Loc.T("cs.x0013", $"{Math.Ceiling(lOrder):0}", $"{lOrder / 1000.0:0.###}"));
             ResultBox.Text = sb.ToString();
 
             DrawSketch(wOut, hOut, b, r1Out, r2Out, r3Out, r4Out, lCenter);
@@ -171,7 +242,7 @@ namespace ToolArmory
             AddLabel($"b = {b:0.#}", x0 + 10, y0 + strokePx + 6, "#0369A1", bold: false);
             AddLabel($"R₁={r1:0.#}  R₂={r2:0.#}", x0 + 8, y0 + rh - 42, "#475569", bold: false);
             AddLabel($"R₃={r3:0.#}  R₄={r4:0.#}", x0 + 8, y0 + rh - 24, "#475569", bold: false);
-            AddLabel($"L сер = {lCenter:0.#} мм", x0 + rw / 2 - 58, y0 + rh / 2 - 10, "#1E3A8A", bold: true);
+            AddLabel(Loc.T("cs.x0144", $"{lCenter:0.#}"), x0 + rw / 2 - 58, y0 + rh / 2 - 10, "#1E3A8A", bold: true);
         }
 
         private void AddLabel(string text, double x, double y, string hexColor, bool bold)

@@ -1,0 +1,221 @@
+<Window x:Class="ToolArmory.StairsRailingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc win.stairs.title}"
+        Icon="pack://application:,,,/Resources/ToolArmory.ico"
+        Height="800" Width="1280" MinWidth="980" MinHeight="640"
+        WindowStartupLocation="CenterScreen" Background="#F8FAFC">
+    <Grid Margin="10">
+        <TabControl x:Name="MainTabs">
+            <!-- ==================== TAB 1: STAIRS ==================== -->
+            <TabItem Header="{local:Loc stairs.tab.stairs}">
+                <Grid Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="420" MinWidth="360" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="*" MinWidth="440" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left: Inputs + Results -->
+                    <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock Text="{local:Loc stairs.sec.dims}" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
+
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc stairs.lbl.H}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="StairsHBox" Grid.Column="1" Text="2800" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="StairsInput_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc stairs.lbl.L}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="StairsLBox" Grid.Column="1" Text="3600" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="StairsInput_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc stairs.lbl.W}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="StairsWBox" Grid.Column="1" Text="1000" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="StairsInput_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="65" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc stairs.lbl.N}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                    <TextBox x:Name="StairsNBox" Grid.Column="1" Text="16" Padding="5,3" Margin="0,0,6,0" HorizontalContentAlignment="Center" TextChanged="StairsInput_Changed" />
+                                    <Button Grid.Column="2" Click="AutoSteps_Click" Content="{local:Loc stairs.btn.auto}" Padding="8,3"
+                                            Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Cursor="Hand" />
+                                </Grid>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc stairs.lbl.overhang}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="StairsOverhangBox" Grid.Column="1" Text="30" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="StairsInput_Changed" />
+                                </Grid>
+                                <CheckBox x:Name="TopFlushCheck" Content="{local:Loc stairs.lbl.topflush}" IsChecked="True" Margin="0,2,0,8"
+                                          Checked="StairsInput_Changed" Unchecked="StairsInput_Changed" />
+
+                                <TextBlock Text="{local:Loc stairs.sec.mat}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" Margin="0,4,0,6" />
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="168" /><ColumnDefinition Width="30" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc stairs.lbl.stringer}" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="StringerProfileCombo" Grid.Column="1" DisplayMemberPath="Name" Padding="5,3" SelectionChanged="StairsInput_Changed" />
+                                    <Button Grid.Column="2" Content="✎" Margin="4,0,0,0" Padding="0" Tag="stairs_stringers" Click="EditCatalog_Click" ToolTip="{local:Loc cat.btn.edit_tip}" />
+                                </Grid>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc stairs.lbl.stringer_cnt}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="StringerCntBox" Grid.Column="1" Text="2" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="StairsInput_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="168" /><ColumnDefinition Width="30" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc stairs.lbl.tread_mat}" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="TreadMatCombo" Grid.Column="1" DisplayMemberPath="Name" Padding="5,3" SelectionChanged="StairsInput_Changed" />
+                                    <Button Grid.Column="2" Content="✎" Margin="4,0,0,0" Padding="0" Tag="stairs_treads" Click="EditCatalog_Click" ToolTip="{local:Loc cat.btn.edit_tip}" />
+                                </Grid>
+
+                                <!-- Verdict Banner -->
+                                <Border x:Name="StairsVerdictBorder" Background="#F0FDF4" BorderBrush="#86EFAC" BorderThickness="1" CornerRadius="6" Padding="9,7" Margin="0,0,0,8">
+                                    <TextBlock x:Name="StairsVerdictText" FontWeight="Bold" FontSize="12" TextWrapping="Wrap" />
+                                </Border>
+
+                                <!-- Detailed Result Box -->
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+                                    <TextBlock x:Name="StairsResultText" FontFamily="Consolas" FontSize="11.5" Foreground="#0F172A" TextWrapping="Wrap" LineHeight="18" />
+                                </Border>
+
+                                <WrapPanel>
+                                    <Button Click="SendStairsToRailing_Click" Content="{local:Loc stairs.btn.to_rail}" Padding="10,6" Margin="0,0,6,4"
+                                            Background="#16A34A" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" />
+                                    <Button Click="CopyStairs_Click" Content="{local:Loc common.copy_result}" Padding="10,6" Margin="0,0,0,4"
+                                            Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Cursor="Hand" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" Background="Transparent" />
+
+                    <!-- Right: Live 2D Side Elevation -->
+                    <Border Grid.Column="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{local:Loc stairs.canvas.hdr}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
+                            <Grid x:Name="StairsCanvasHost" Background="#0B1220" ClipToBounds="True">
+                                <Canvas x:Name="StairsCanvas" ClipToBounds="True" />
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ==================== TAB 2: RAILING / BALUSTRADE ==================== -->
+            <TabItem Header="{local:Loc stairs.tab.railing}">
+                <Grid Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="420" MinWidth="360" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="*" MinWidth="440" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left: Railing Inputs + Cut List -->
+                    <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock Text="{local:Loc rail.sec.dims}" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
+
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="180" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc rail.lbl.mode}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                    <ComboBox x:Name="RailModeCombo" Grid.Column="1" Padding="5,3" SelectedIndex="0" SelectionChanged="RailInput_Changed">
+                                        <ComboBoxItem Content="{local:Loc rail.mode.straight}" />
+                                        <ComboBoxItem Content="{local:Loc rail.mode.sloped}" />
+                                    </ComboBox>
+                                </Grid>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc rail.lbl.L}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="RailLBox" Grid.Column="1" Text="3600" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="RailInput_Changed" />
+                                </Grid>
+                                <Grid x:Name="RailAngleRow" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc rail.lbl.angle}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="RailAngleBox" Grid.Column="1" Text="35" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="RailInput_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc rail.lbl.H}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="RailHBox" Grid.Column="1" Text="1000" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="RailInput_Changed" />
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc rail.lbl.post_step}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="RailPostStepBox" Grid.Column="1" Text="1100" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="RailInput_Changed" />
+                                </Grid>
+
+                                <TextBlock Text="{local:Loc rail.sec.infill}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" Margin="0,2,0,6" />
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="180" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc rail.lbl.infill}" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="RailInfillCombo" Grid.Column="1" Padding="5,3" SelectedIndex="0" SelectionChanged="RailInput_Changed">
+                                        <ComboBoxItem Content="{local:Loc rail.infill.balusters}" />
+                                        <ComboBoxItem Content="{local:Loc rail.infill.horizontal}" />
+                                        <ComboBoxItem Content="{local:Loc rail.infill.glass}" />
+                                    </ComboBox>
+                                </Grid>
+
+                                <Grid x:Name="BalusterGapRow" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc rail.lbl.maxgap}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="RailMaxGapBox" Grid.Column="1" Text="110" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="RailInput_Changed" />
+                                </Grid>
+                                <Grid x:Name="HorizRowsRow" Margin="0,0,0,6" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc rail.lbl.hrows}" VerticalAlignment="Center" />
+                                    <TextBox x:Name="RailHorizRowsBox" Grid.Column="1" Text="3" Padding="5,3" HorizontalContentAlignment="Center" TextChanged="RailInput_Changed" />
+                                </Grid>
+
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="168" /><ColumnDefinition Width="30" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc rail.lbl.handrail}" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="RailHandrailCombo" Grid.Column="1" DisplayMemberPath="Name" Padding="5,3" SelectionChanged="RailInput_Changed" />
+                                    <Button Grid.Column="2" Content="✎" Margin="4,0,0,0" Padding="0" Tag="rail_handrails" Click="EditCatalog_Click" ToolTip="{local:Loc cat.btn.edit_tip}" />
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="168" /><ColumnDefinition Width="30" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{local:Loc rail.lbl.post}" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="RailPostCombo" Grid.Column="1" DisplayMemberPath="Name" Padding="5,3" SelectionChanged="RailInput_Changed" />
+                                    <Button Grid.Column="2" Content="✎" Margin="4,0,0,0" Padding="0" Tag="rail_posts" Click="EditCatalog_Click" ToolTip="{local:Loc cat.btn.edit_tip}" />
+                                </Grid>
+
+                                <Border x:Name="RailWarnBorder" Background="#FEF2F2" BorderBrush="#FCA5A5" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,0,8" Visibility="Collapsed">
+                                    <TextBlock x:Name="RailWarnText" FontWeight="SemiBold" FontSize="11.5" Foreground="#991B1B" TextWrapping="Wrap" />
+                                </Border>
+
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+                                    <TextBlock x:Name="RailResultText" FontFamily="Consolas" FontSize="11.5" Foreground="#0F172A" TextWrapping="Wrap" LineHeight="18" />
+                                </Border>
+
+                                <Button Click="CopyRailing_Click" Content="{local:Loc common.copy_result}" Padding="10,6" HorizontalAlignment="Left"
+                                        Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold" Cursor="Hand" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" Background="Transparent" />
+
+                    <!-- Right: Live 2D Railing Elevation -->
+                    <Border Grid.Column="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{local:Loc rail.canvas.hdr}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
+                            <Grid x:Name="RailCanvasHost" Background="#0B1220" ClipToBounds="True">
+                                <Canvas x:Name="RailCanvas" ClipToBounds="True" />
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>
