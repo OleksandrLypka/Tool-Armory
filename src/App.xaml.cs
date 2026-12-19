@@ -35,6 +35,7 @@ namespace ToolArmory
             DispatcherUnhandledException += OnUnhandledException;
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnAnyWindowLoaded));
             MathExpressionHelper.RegisterGlobalTextBoxHook();
+            KeyboardLayoutHelper.RegisterGlobalTextBoxHook();
         }
 
         protected override void OnStartup(StartupEventArgs e)

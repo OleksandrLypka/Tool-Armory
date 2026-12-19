@@ -51,7 +51,8 @@ namespace ToolArmory
                 ("Ctrl + F", Loc.T("hk.d.find")),
                 ("Alt + Home", Loc.T("hk.d.home")),
                 ("Ctrl + C", Loc.T("hk.d.copy")),
-                ("2200-750 + Enter/Tab", Loc.T("hk.d.inline_math"))
+                ("2200-750 + Enter/Tab", Loc.T("hk.d.inline_math")),
+                ("Ctrl + Shift + L  /  Pause", Loc.T("hk.d.layout_fix"))
             });
 
             AddGroup(Loc.T("hk.grp.wardrobe"), new[]
