@@ -40,6 +40,9 @@ namespace ToolArmory
             ColPropAction.ItemsSource = new List<EnumOption<PropertyActionType>>
             {
                 new() { Value = PropertyActionType.SetOrAdd, Label = Loc.T("swmacro.action.set") },
+                new() { Value = PropertyActionType.SetIfEmpty, Label = Loc.T("swmacro.action.setifempty") },
+                new() { Value = PropertyActionType.MoveToConfigs, Label = Loc.T("swmacro.action.movetoconfigs") },
+                new() { Value = PropertyActionType.MoveToCustom, Label = Loc.T("swmacro.action.movetocustom") },
                 new() { Value = PropertyActionType.Delete, Label = Loc.T("swmacro.action.delete") },
                 new() { Value = PropertyActionType.Rename, Label = Loc.T("swmacro.action.rename") }
             };
@@ -48,6 +51,7 @@ namespace ToolArmory
             {
                 new() { Value = PropertyScopeType.CustomOnly, Label = Loc.T("swmacro.scope.custom") },
                 new() { Value = PropertyScopeType.AllConfigurations, Label = Loc.T("swmacro.scope.configs") },
+                new() { Value = PropertyScopeType.ActiveConfigurationOnly, Label = Loc.T("swmacro.scope.activeconfig") },
                 new() { Value = PropertyScopeType.BothCustomAndConfigs, Label = Loc.T("swmacro.scope.both") }
             };
 
@@ -131,6 +135,8 @@ namespace ToolArmory
             HoleWzdFilterBox.Text = s.MacroHoleWzdFilter ?? "";
             HoleWzdCutCheck.IsChecked = s.MacroHoleWzdMakeCut;
             HoleWzdReturnOrigCheck.IsChecked = s.MacroHoleWzdReturnOrig;
+            PropOverwriteTargetCheck.IsChecked = s.MacroPropOverwriteTarget;
+            PropCreateMissingCheck.IsChecked = s.MacroPropCreateMissing;
         }
 
         private void SaveRememberedMacroFields()
@@ -165,6 +171,8 @@ namespace ToolArmory
                 s.MacroHoleWzdFilter = HoleWzdFilterBox.Text?.Trim() ?? "";
                 s.MacroHoleWzdMakeCut = HoleWzdCutCheck.IsChecked == true;
                 s.MacroHoleWzdReturnOrig = HoleWzdReturnOrigCheck.IsChecked == true;
+                s.MacroPropOverwriteTarget = PropOverwriteTargetCheck.IsChecked == true;
+                s.MacroPropCreateMissing = PropCreateMissingCheck.IsChecked == true;
             });
         }
 
@@ -441,7 +449,8 @@ namespace ToolArmory
                 Action = r.Action,
                 Scope = r.Scope,
                 PropertyName = r.PropertyName ?? "",
-                PropertyValue = r.PropertyValue ?? ""
+                PropertyValue = r.PropertyValue ?? "",
+                OverwriteTarget = r.OverwriteTarget
             }).ToList();
 
         private void LoadRulesIntoGrid(IEnumerable<PropertyRuleItem> rules)
@@ -454,7 +463,8 @@ namespace ToolArmory
                     Action = r.Action,
                     Scope = r.Scope,
                     PropertyName = r.PropertyName ?? "",
-                    PropertyValue = r.PropertyValue ?? ""
+                    PropertyValue = r.PropertyValue ?? "",
+                    OverwriteTarget = r.OverwriteTarget
                 });
             }
         }
@@ -1366,7 +1376,8 @@ namespace ToolArmory
                 Action = r.Action,
                 Scope = r.Scope,
                 PropertyName = r.PropertyName,
-                PropertyValue = r.PropertyValue
+                PropertyValue = r.PropertyValue,
+                OverwriteTarget = r.OverwriteTarget
             }).ToList();
 
             string fmt = (ExportFormatCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "PDF";
@@ -1375,6 +1386,8 @@ namespace ToolArmory
                 LaunchSwIfNotRunning = LaunchSwCheck.IsChecked == true,
                 SaveModifiedDocs = SaveDocsCheck.IsChecked == true,
                 CloseOpenedDocs = CloseDocsCheck.IsChecked == true,
+                OverwritePropertyTargets = PropOverwriteTargetCheck.IsChecked == true,
+                CreateMissingOnMigration = PropCreateMissingCheck.IsChecked == true,
                 ExportOptions = new BatchExportOptions
                 {
                     Format = fmt,
@@ -1499,6 +1512,89 @@ namespace ToolArmory
                 : null;
         }
 
+        private async void DryRunProperties_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            SaveRememberedMacroFields();
+
+            var selectedItems = _queue.Where(x => x.IsSelected).ToList();
+            if (selectedItems.Count == 0)
+            {
+                MessageBox.Show(this, Loc.T("swmacro.err.noqueue"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (_propertyRules.Count == 0)
+            {
+                MessageBox.Show(this, Loc.T("swmacro.err.norules"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var rulesSnapshot = CloneCurrentPropertyRules();
+            var runOpts = new MacroRunOptions
+            {
+                LaunchSwIfNotRunning = LaunchSwCheck.IsChecked == true,
+                SaveModifiedDocs = false,
+                CloseOpenedDocs = CloseDocsCheck.IsChecked == true,
+                OverwritePropertyTargets = PropOverwriteTargetCheck.IsChecked == true,
+                CreateMissingOnMigration = PropCreateMissingCheck.IsChecked == true
+            };
+
+            SetBusy(true);
+            RunProgressBar.Value = 0;
+            RunProgressBar.Maximum = Math.Max(1, selectedItems.Count);
+            RunSummaryText.Text = Loc.T("swmacro.dryrun.running");
+            LogBox.Clear();
+            _cts = new CancellationTokenSource();
+
+            List<PropertyDryRunEntry> previewEntries = null;
+            try
+            {
+                previewEntries = await Task.Run(() => SolidWorksMacroRunner.RunPropertiesDryRun(
+                    selectedItems,
+                    rulesSnapshot,
+                    runOpts,
+                    onLog: msg => Dispatcher.Invoke(() => AppendLog(msg)),
+                    onProgress: (done, total) => Dispatcher.Invoke(() =>
+                    {
+                        RunProgressBar.Maximum = Math.Max(1, total);
+                        RunProgressBar.Value = done;
+                        RunSummaryText.Text = $"{done} / {total}";
+                    }),
+                    _cts.Token));
+
+                RunSummaryText.Text = string.Format(Loc.T("swmacro.dryrun.done"), previewEntries.Count);
+            }
+            catch (OperationCanceledException)
+            {
+                AppendLog("[STOP] Dry-Run cancelled by user.");
+            }
+            catch (Exception ex)
+            {
+                AppendLog($"[FATAL] {ex.Message}");
+                MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                SetBusy(false);
+                _cts?.Dispose();
+                _cts = null;
+            }
+
+            if (previewEntries == null) return;
+
+            if (previewEntries.Count == 0)
+            {
+                MessageBox.Show(this, Loc.T("swmacro.dryrun.nochanges"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var dlg = new PropertyDryRunWindow(previewEntries) { Owner = this };
+            if (dlg.ShowDialog() == true)
+            {
+                RunBatch_Click(sender, e);
+            }
+        }
+
         private void StopBatch_Click(object sender, RoutedEventArgs e)
         {
             _cts?.Cancel();
@@ -1508,6 +1604,7 @@ namespace ToolArmory
         {
             _isBusy = busy;
             RunButton.IsEnabled = !busy;
+            PropDryRunBtn.IsEnabled = !busy;
             StopButton.IsEnabled = busy;
             MacroListBox.IsEnabled = !busy;
         }

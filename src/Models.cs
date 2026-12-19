@@ -73,6 +73,13 @@ namespace ToolArmory
         public string Checker { get; init; }
         public string Date { get; init; }
         public string Quantity { get; init; }
+        public string TitleSynonym { get; init; }
+        public string Format { get; init; }
+        public string Section { get; init; }
+        public string DocCode { get; init; }
+        public string AuthorMigration { get; init; }
+        public string Organization { get; init; }
+        public string Litera { get; init; }
 
         public static SwPropertyDictionary Current => Get(SettingsStore.Load().SwPropertyLanguage);
 
@@ -87,7 +94,14 @@ namespace ToolArmory
                 Author = "DrawnBy",
                 Checker = "CheckedBy",
                 Date = "Date",
-                Quantity = "Quantity"
+                Quantity = "Quantity",
+                TitleSynonym = "Name",
+                Format = "Format",
+                Section = "Category",
+                DocCode = "DocumentCode",
+                AuthorMigration = "DrawnBy",
+                Organization = "Company",
+                Litera = "Revision"
             },
             AppLanguage.Pl => new SwPropertyDictionary
             {
@@ -98,7 +112,14 @@ namespace ToolArmory
                 Author = "Opracował",
                 Checker = "Sprawdził",
                 Date = "Data",
-                Quantity = "Ilość"
+                Quantity = "Ilość",
+                TitleSynonym = "Tytuł",
+                Format = "Format",
+                Section = "Dział",
+                DocCode = "Kod dokumentu",
+                AuthorMigration = "Opracował",
+                Organization = "Firma",
+                Litera = "Rewizja"
             },
             _ => new SwPropertyDictionary
             {
@@ -109,7 +130,14 @@ namespace ToolArmory
                 Author = "Розробник",
                 Checker = "Перевірив",
                 Date = "Дата",
-                Quantity = "Кількість"
+                Quantity = "Кількість",
+                TitleSynonym = "Назва",
+                Format = "Формат",
+                Section = "Розділ",
+                DocCode = "Код документа",
+                AuthorMigration = "Розробив",
+                Organization = "Організація",
+                Litera = "Літера"
             }
         };
     }
@@ -302,6 +330,12 @@ namespace ToolArmory
         public string MacroHoleWzdFilter { get; set; } = "";
         public bool MacroHoleWzdMakeCut { get; set; } = true;
         public bool MacroHoleWzdReturnOrig { get; set; } = false;
+
+        // SolidWorks batch property migration & preset seeding state
+        public bool MacroPropOverwriteTarget { get; set; } = false;
+        public bool MacroPropCreateMissing { get; set; } = false;
+        public bool HasSeededEskdNormPreset { get; set; } = false;
+        public bool HasSeededEskdInitPreset { get; set; } = false;
 
         // Stairs & Railing configurator persisted state
         public double StairsHeightMm { get; set; } = 2800.0;

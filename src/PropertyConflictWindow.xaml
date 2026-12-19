@@ -4,10 +4,13 @@
         xmlns:local="clr-namespace:ToolArmory"
         Title="{local:Loc win.propmerge.title}"
         Icon="pack://application:,,,/Resources/ToolArmory.ico"
-        Width="1120" Height="660"
-        MinWidth="860" MinHeight="500"
+        Width="1220" Height="680"
+        MinWidth="920" MinHeight="520"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC">
+        Background="{DynamicResource TaBgWindow}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -16,43 +19,47 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="#EFF6FF" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,8">
+        <Border Grid.Row="0" Background="{DynamicResource TaBgBadgeInfo}" BorderBrush="{DynamicResource TaBorderInfo}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,8">
             <DockPanel>
                 <Button x:Name="ScanButton" DockPanel.Dock="Right" Content="{local:Loc propmerge.scan}" Padding="12,6"
-                        Background="#2563EB" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Click="Scan_Click" />
+                        Style="{DynamicResource TaBtnPrimary}" Click="Scan_Click" />
                 <StackPanel>
-                    <TextBlock Text="{local:Loc propmerge.header}" FontWeight="Bold" FontSize="14" Foreground="#1E3A8A" />
-                    <TextBlock x:Name="StatusText" FontSize="12" Foreground="#334155" Margin="0,2,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{local:Loc propmerge.header}" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource TaTextInfo}" />
+                    <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource TaTextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap" />
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- Quick Audit & Cleanup Bar -->
-        <Border Grid.Row="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,0,8">
+        <!-- Quick Audit, Shadowing & Normalization Bar -->
+        <Border Grid.Row="1" Background="{DynamicResource TaBgCard}" BorderBrush="{DynamicResource TaBorder}" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,0,8">
             <WrapPanel VerticalAlignment="Center">
                 <CheckBox x:Name="ShowAllPropsCheck" Content="{local:Loc propmerge.show_all}" IsChecked="True"
                           VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,2,14,2"
                           Checked="FilterChanged" Unchecked="FilterChanged" />
-                <TextBlock Text="{local:Loc propmerge.quick_clean}" VerticalAlignment="Center" FontSize="11.5" Foreground="#64748B" Margin="0,2,6,2" />
-                <Button Content="{local:Loc propmerge.btn.del_empty}" Padding="8,3" Margin="0,2,6,2"
-                        Background="#FEF2F2" BorderBrush="#FECACA" Foreground="#B91C1C" FontWeight="SemiBold"
-                        Click="MarkEmptyBrokenDelete_Click" />
-                <Button Content="{local:Loc propmerge.btn.dup_keep_cfg}" Padding="8,3" Margin="0,2,6,2"
-                        Background="#FFFBEB" BorderBrush="#FDE68A" Foreground="#B45309" FontWeight="SemiBold"
+                <TextBlock Text="{local:Loc propmerge.quick_clean}" VerticalAlignment="Center" FontSize="11.5"
+                           Foreground="{DynamicResource TaTextMuted}" Margin="0,2,6,2" />
+                <Button Content="{local:Loc propmerge.btn.dup_keep_cfg}" Padding="8,4" Margin="0,2,6,2"
+                        Style="{DynamicResource TaBtnWarning}" ToolTip="{local:Loc propmerge.btn.dup_keep_cfg.tip}"
                         Click="MarkDupKeepConfig_Click" />
-                <Button Content="{local:Loc propmerge.btn.dup_keep_cust}" Padding="8,3" Margin="0,2,6,2"
-                        Background="#EFF6FF" BorderBrush="#BFDBFE" Foreground="#1D4ED8" FontWeight="SemiBold"
+                <Button Content="{local:Loc propmerge.btn.dup_keep_cust}" Padding="8,4" Margin="0,2,6,2"
+                        Style="{DynamicResource TaBtnInfo}" ToolTip="{local:Loc propmerge.btn.dup_keep_cust.tip}"
                         Click="MarkDupKeepCustom_Click" />
-                <Button Content="{local:Loc propmerge.btn.reset_actions}" Padding="8,3" Margin="0,2,0,2"
-                        Background="White" BorderBrush="#CBD5E1" Click="ResetAllSkip_Click" />
+                <Button Content="{local:Loc propmerge.btn.normalize_all}" Padding="8,4" Margin="0,2,6,2"
+                        Style="{DynamicResource TaBtnSuccess}" ToolTip="{local:Loc propmerge.btn.normalize_all.tip}"
+                        Click="NormalizeAllBySchema_Click" />
+                <Button Content="{local:Loc propmerge.btn.del_empty}" Padding="8,4" Margin="0,2,6,2"
+                        Style="{DynamicResource TaBtnDanger}" Click="MarkEmptyBrokenDelete_Click" />
+                <Button Content="{local:Loc propmerge.btn.reset_actions}" Padding="8,4" Margin="0,2,0,2"
+                        Click="ResetAllSkip_Click" />
             </WrapPanel>
         </Border>
 
         <DataGrid x:Name="ConflictsGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False"
+                  SelectionMode="Extended"
                   HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                  BorderBrush="#CBD5E1" BorderThickness="1" Background="White">
+                  BorderBrush="{DynamicResource TaBorder}" BorderThickness="1">
             <DataGrid.Columns>
-                <DataGridTemplateColumn Header="{local:Loc propmerge.col.issue}" Width="165" IsReadOnly="True">
+                <DataGridTemplateColumn Header="{local:Loc propmerge.col.issue}" Width="155" IsReadOnly="True">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <Border Background="{Binding IssueBg}" BorderBrush="{Binding IssueBorder}"
@@ -63,12 +70,25 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{local:Loc swmacro.props.col.scope}" Width="125" Binding="{Binding Scope}" IsReadOnly="True" />
-                <DataGridTextColumn Header="{local:Loc swmacro.props.col.name}" Width="150" Binding="{Binding PropertyName}" IsReadOnly="True" />
+                <DataGridTemplateColumn Header="{local:Loc propmerge.col.shadow}" Width="175" IsReadOnly="True">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border Background="{Binding ShadowBg}" BorderBrush="{Binding ShadowBorder}"
+                                    BorderThickness="1" CornerRadius="3" Padding="6,2" Margin="2"
+                                    Visibility="{Binding ExistsInOtherScope, Converter={StaticResource BoolToVis}}"
+                                    ToolTip="{Binding ShadowTip}">
+                                <TextBlock Text="{Binding ShadowBadge}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{Binding ShadowFg}" TextTrimming="CharacterEllipsis" />
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="{local:Loc swmacro.props.col.scope}" Width="120" Binding="{Binding Scope}" IsReadOnly="True" />
+                <DataGridTextColumn Header="{local:Loc swmacro.props.col.name}" Width="145" Binding="{Binding PropertyName}" IsReadOnly="True" />
                 <DataGridTextColumn Header="{local:Loc propmerge.col.variants}" Width="*" Binding="{Binding VariantsSummary}" IsReadOnly="True" />
-                <DataGridTextColumn Header="{local:Loc propmerge.col.rename}" Width="140"
+                <DataGridTextColumn Header="{local:Loc propmerge.col.rename}" Width="130"
                                     Binding="{Binding RenameTo, UpdateSourceTrigger=PropertyChanged}" />
-                <DataGridTemplateColumn Header="{local:Loc propmerge.col.resolution}" Width="245">
+                <DataGridTemplateColumn Header="{local:Loc propmerge.col.resolution}" Width="235">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <ComboBox IsEditable="True"
@@ -86,8 +106,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="{local:Loc common.cancel}" Padding="14,6" Margin="0,0,8,0" IsCancel="True" />
                 <Button x:Name="ApplyButton" Content="{local:Loc propmerge.apply}" Padding="16,6"
-                        Background="#16A34A" Foreground="White" FontWeight="Bold" BorderThickness="0"
-                        IsEnabled="False" Click="Apply_Click" />
+                        Style="{DynamicResource TaBtnSuccess}" IsEnabled="False" Click="Apply_Click" />
             </StackPanel>
         </DockPanel>
     </Grid>

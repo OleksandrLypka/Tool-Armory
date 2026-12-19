@@ -34,14 +34,18 @@ namespace ToolArmory
     {
         SetOrAdd = 0,
         Delete = 1,
-        Rename = 2
+        Rename = 2,
+        SetIfEmpty = 3,
+        MoveToConfigs = 4,
+        MoveToCustom = 5
     }
 
     public enum PropertyScopeType
     {
         CustomOnly = 0,
         AllConfigurations = 1,
-        BothCustomAndConfigs = 2
+        BothCustomAndConfigs = 2,
+        ActiveConfigurationOnly = 3
     }
 
     public enum MacroParamType
@@ -128,6 +132,7 @@ namespace ToolArmory
         private PropertyScopeType _scope = PropertyScopeType.CustomOnly;
         private string _propertyName = "";
         private string _propertyValue = "";
+        private bool _overwriteTarget;
 
         public PropertyActionType Action
         {
@@ -153,9 +158,29 @@ namespace ToolArmory
             set { if (_propertyValue != value) { _propertyValue = value; OnPropertyChanged(); } }
         }
 
+        // Migration conflict policy: false (default) keeps non-empty target values intact
+        public bool OverwriteTarget
+        {
+            get => _overwriteTarget;
+            set { if (_overwriteTarget != value) { _overwriteTarget = value; OnPropertyChanged(); } }
+        }
+
         public event PropertyChangedEventHandler PropertyChanged;
         private void OnPropertyChanged([CallerMemberName] string name = null) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+
+    public class PropertyDryRunEntry
+    {
+        public string FileName { get; set; } = "";
+        public string FilePath { get; set; } = "";
+        public string Scope { get; set; } = "";
+        public string PropertyName { get; set; } = "";
+        public string BeforeValue { get; set; } = "";
+        public string AfterValue { get; set; } = "";
+        public string ActionLabel { get; set; } = "";
+        public string Note { get; set; } = "";
+        public bool IsWarning { get; set; }
     }
 
     public class PropertyRulePreset
@@ -293,6 +318,8 @@ namespace ToolArmory
         public bool SaveModifiedDocs { get; set; } = true;
         public bool CloseOpenedDocs { get; set; } = true;
         public bool SilentMode { get; set; } = true;
+        public bool OverwritePropertyTargets { get; set; } = false;
+        public bool CreateMissingOnMigration { get; set; } = false;
         public BatchExportOptions ExportOptions { get; set; } = new();
         public SheetMetalReplaceOptions SheetMetalOptions { get; set; } = new();
         public ReplaceSheetFormatOptions SheetFormatOptions { get; set; } = new();

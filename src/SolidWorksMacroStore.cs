@@ -389,11 +389,81 @@ namespace ToolArmory
 
         #region Property Rule Presets
 
+        public static PropertyRulePreset CreateEskdNormalizationPreset(SwPropertyDictionary d = null)
+        {
+            d ??= SwPropertyDictionary.Current;
+            return new PropertyRulePreset
+            {
+                Name = Loc.T("swmacro.props.preset.eskd_norm"),
+                IsBuiltIn = true,
+                Rules = new List<PropertyRuleItem>
+                {
+                    new() { Action = PropertyActionType.MoveToConfigs, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.TitleSynonym, PropertyValue = d.Title },
+                    new() { Action = PropertyActionType.MoveToConfigs, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Title, PropertyValue = "" },
+                    new() { Action = PropertyActionType.MoveToConfigs, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Code, PropertyValue = "" },
+                    new() { Action = PropertyActionType.MoveToConfigs, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Format, PropertyValue = "" },
+                    new() { Action = PropertyActionType.MoveToConfigs, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Weight, PropertyValue = "" },
+                    new() { Action = PropertyActionType.MoveToConfigs, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Material, PropertyValue = "" },
+                    new() { Action = PropertyActionType.MoveToConfigs, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Section, PropertyValue = "" },
+                    new() { Action = PropertyActionType.MoveToCustom, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.DocCode, PropertyValue = "" },
+                    new() { Action = PropertyActionType.MoveToCustom, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.AuthorMigration, PropertyValue = "" },
+                    new() { Action = PropertyActionType.MoveToCustom, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Checker, PropertyValue = "" },
+                    new() { Action = PropertyActionType.MoveToCustom, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Organization, PropertyValue = "" },
+                    new() { Action = PropertyActionType.MoveToCustom, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Litera, PropertyValue = "" }
+                }
+            };
+        }
+
+        public static PropertyRulePreset CreateEskdEmptyDocInitPreset(SwPropertyDictionary d = null)
+        {
+            d ??= SwPropertyDictionary.Current;
+            return new PropertyRulePreset
+            {
+                Name = Loc.T("swmacro.props.preset.eskd_init"),
+                IsBuiltIn = true,
+                Rules = new List<PropertyRuleItem>
+                {
+                    new() { Action = PropertyActionType.SetIfEmpty, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Code, PropertyValue = "{SwFileName}" },
+                    new() { Action = PropertyActionType.SetIfEmpty, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Title, PropertyValue = "{SwFileName}" },
+                    new() { Action = PropertyActionType.SetIfEmpty, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Format, PropertyValue = "" },
+                    new() { Action = PropertyActionType.SetIfEmpty, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Material, PropertyValue = "{SwMaterialFormula}" },
+                    new() { Action = PropertyActionType.SetIfEmpty, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Weight, PropertyValue = "{SwMassFormula}" },
+                    new() { Action = PropertyActionType.SetIfEmpty, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Section, PropertyValue = "" },
+                    new() { Action = PropertyActionType.SetIfEmpty, Scope = PropertyScopeType.CustomOnly, PropertyName = d.DocCode, PropertyValue = "" },
+                    new() { Action = PropertyActionType.SetIfEmpty, Scope = PropertyScopeType.CustomOnly, PropertyName = d.AuthorMigration, PropertyValue = "" },
+                    new() { Action = PropertyActionType.SetIfEmpty, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Checker, PropertyValue = "" },
+                    new() { Action = PropertyActionType.SetIfEmpty, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Organization, PropertyValue = "" },
+                    new() { Action = PropertyActionType.SetIfEmpty, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Litera, PropertyValue = "" },
+                    new() { Action = PropertyActionType.SetIfEmpty, Scope = PropertyScopeType.CustomOnly, PropertyName = d.Date, PropertyValue = "{Date}" }
+                }
+            };
+        }
+
+        public static (HashSet<string> ConfigProps, Dictionary<string, string> ConfigRenames, HashSet<string> CustomProps) GetNormalizationSchema(SwPropertyDictionary d = null)
+        {
+            d ??= SwPropertyDictionary.Current;
+            var configProps = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                d.Title, d.Code, d.Format, d.Weight, d.Material, d.Section
+            };
+            var configRenames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrWhiteSpace(d.TitleSynonym) && !d.TitleSynonym.Equals(d.Title, StringComparison.OrdinalIgnoreCase))
+                configRenames[d.TitleSynonym] = d.Title;
+
+            var customProps = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                d.DocCode, d.AuthorMigration, d.Author, d.Checker, d.Organization, d.Litera
+            };
+            return (configProps, configRenames, customProps);
+        }
+
         public static List<PropertyRulePreset> GetBuiltInPropertyPresets()
         {
             var d = SwPropertyDictionary.Current;
             return new List<PropertyRulePreset>
             {
+                CreateEskdNormalizationPreset(d),
+                CreateEskdEmptyDocInitPreset(d),
                 new PropertyRulePreset
                 {
                     Name = Loc.T("swmacro.props.preset.eskd"),
@@ -447,7 +517,15 @@ namespace ToolArmory
             try
             {
                 if (!File.Exists(PropertyPresetsPath))
-                    return GetBuiltInPropertyPresets();
+                {
+                    var defaults = GetBuiltInPropertyPresets();
+                    SettingsStore.Update(s =>
+                    {
+                        s.HasSeededEskdNormPreset = true;
+                        s.HasSeededEskdInitPreset = true;
+                    });
+                    return defaults;
+                }
                 string json = File.ReadAllText(PropertyPresetsPath, Encoding.UTF8);
                 var list = JsonSerializer.Deserialize<List<PropertyRulePreset>>(json);
                 var clean = list?.Where(p => p != null && !string.IsNullOrWhiteSpace(p.Name)).ToList() ?? new List<PropertyRulePreset>();
@@ -456,6 +534,40 @@ namespace ToolArmory
                     p.IsBuiltIn = false;
                     p.Rules ??= new List<PropertyRuleItem>();
                 }
+
+                // One-time seeding of new built-in ESKD presets for existing users without overwriting their custom presets
+                var settings = SettingsStore.Load();
+                bool changed = false;
+                if (!settings.HasSeededEskdNormPreset)
+                {
+                    var normPreset = CreateEskdNormalizationPreset();
+                    normPreset.IsBuiltIn = false;
+                    if (!clean.Any(p => p.Name.Equals(normPreset.Name, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        clean.Insert(0, normPreset);
+                        changed = true;
+                    }
+                }
+                if (!settings.HasSeededEskdInitPreset)
+                {
+                    var initPreset = CreateEskdEmptyDocInitPreset();
+                    initPreset.IsBuiltIn = false;
+                    if (!clean.Any(p => p.Name.Equals(initPreset.Name, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        clean.Insert(Math.Min(1, clean.Count), initPreset);
+                        changed = true;
+                    }
+                }
+                if (!settings.HasSeededEskdNormPreset || !settings.HasSeededEskdInitPreset)
+                {
+                    if (changed) SaveUserPropertyPresets(clean);
+                    SettingsStore.Update(s =>
+                    {
+                        s.HasSeededEskdNormPreset = true;
+                        s.HasSeededEskdInitPreset = true;
+                    });
+                }
+
                 return clean;
             }
             catch
@@ -479,6 +591,11 @@ namespace ToolArmory
         {
             var defs = GetBuiltInPropertyPresets();
             SaveUserPropertyPresets(defs);
+            SettingsStore.Update(s =>
+            {
+                s.HasSeededEskdNormPreset = true;
+                s.HasSeededEskdInitPreset = true;
+            });
             return defs;
         }
 

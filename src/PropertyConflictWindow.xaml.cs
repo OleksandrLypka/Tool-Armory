@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Media;
 
 namespace ToolArmory
 {
@@ -57,32 +58,52 @@ namespace ToolArmory
                 _ => Loc.T("propmerge.issue.ok")
             };
 
-            public string IssueBg => IssueKind switch
+            public Brush IssueBg => IssueKind switch
             {
-                PropertyIssueKind.CrossScopeConflict => "#FEE2E2",
-                PropertyIssueKind.EmptyOrBroken => "#FEF2F2",
-                PropertyIssueKind.CrossScopeDuplicate => "#FEF3C7",
-                PropertyIssueKind.ValueConflictAcrossFiles => "#FEF3C7",
-                _ => "#EFF6FF"
+                PropertyIssueKind.CrossScopeConflict => ThemeManager.AdaptiveBrush("#FEE2E2", "#450A0A"),
+                PropertyIssueKind.EmptyOrBroken => ThemeManager.AdaptiveBrush("#FEF2F2", "#450A0A"),
+                PropertyIssueKind.CrossScopeDuplicate => ThemeManager.AdaptiveBrush("#FEF3C7", "#422006"),
+                PropertyIssueKind.ValueConflictAcrossFiles => ThemeManager.AdaptiveBrush("#FEF3C7", "#422006"),
+                _ => ThemeManager.AdaptiveBrush("#EFF6FF", "#172554")
             };
 
-            public string IssueFg => IssueKind switch
+            public Brush IssueFg => IssueKind switch
             {
-                PropertyIssueKind.CrossScopeConflict => "#B91C1C",
-                PropertyIssueKind.EmptyOrBroken => "#B91C1C",
-                PropertyIssueKind.CrossScopeDuplicate => "#B45309",
-                PropertyIssueKind.ValueConflictAcrossFiles => "#B45309",
-                _ => "#1D4ED8"
+                PropertyIssueKind.CrossScopeConflict => ThemeManager.AdaptiveBrush("#B91C1C", "#FCA5A5"),
+                PropertyIssueKind.EmptyOrBroken => ThemeManager.AdaptiveBrush("#B91C1C", "#FCA5A5"),
+                PropertyIssueKind.CrossScopeDuplicate => ThemeManager.AdaptiveBrush("#B45309", "#FCD34D"),
+                PropertyIssueKind.ValueConflictAcrossFiles => ThemeManager.AdaptiveBrush("#B45309", "#FCD34D"),
+                _ => ThemeManager.AdaptiveBrush("#1D4ED8", "#93C5FD")
             };
 
-            public string IssueBorder => IssueKind switch
+            public Brush IssueBorder => IssueKind switch
             {
-                PropertyIssueKind.CrossScopeConflict => "#FECACA",
-                PropertyIssueKind.EmptyOrBroken => "#FECACA",
-                PropertyIssueKind.CrossScopeDuplicate => "#FDE68A",
-                PropertyIssueKind.ValueConflictAcrossFiles => "#FDE68A",
-                _ => "#BFDBFE"
+                PropertyIssueKind.CrossScopeConflict => ThemeManager.AdaptiveBrush("#FECACA", "#991B1B"),
+                PropertyIssueKind.EmptyOrBroken => ThemeManager.AdaptiveBrush("#FECACA", "#991B1B"),
+                PropertyIssueKind.CrossScopeDuplicate => ThemeManager.AdaptiveBrush("#FDE68A", "#92400E"),
+                PropertyIssueKind.ValueConflictAcrossFiles => ThemeManager.AdaptiveBrush("#FDE68A", "#92400E"),
+                _ => ThemeManager.AdaptiveBrush("#BFDBFE", "#1E40AF")
             };
+
+            public string ShadowBadge => !ExistsInOtherScope
+                ? ""
+                : (IsCustomScope ? Loc.T("propmerge.shadow.ignored") : Loc.T("propmerge.shadow.active"));
+
+            public string ShadowTip => !ExistsInOtherScope
+                ? ""
+                : (IsCustomScope ? Loc.T("propmerge.shadow.ignored.tip") : Loc.T("propmerge.shadow.active.tip"));
+
+            public Brush ShadowBg => IsCustomScope
+                ? ThemeManager.AdaptiveBrush("#FEF3C7", "#451A03")
+                : ThemeManager.AdaptiveBrush("#DCFCE7", "#052E16");
+
+            public Brush ShadowFg => IsCustomScope
+                ? ThemeManager.AdaptiveBrush("#92400E", "#FDBA74")
+                : ThemeManager.AdaptiveBrush("#166534", "#86EFAC");
+
+            public Brush ShadowBorder => IsCustomScope
+                ? ThemeManager.AdaptiveBrush("#F59E0B", "#B45309")
+                : ThemeManager.AdaptiveBrush("#86EFAC", "#15803D");
 
             public event PropertyChangedEventHandler PropertyChanged;
             private void OnPropertyChanged([CallerMemberName] string name = null) =>
@@ -313,8 +334,10 @@ namespace ToolArmory
 
         private void MarkEmptyBrokenDelete_Click(object sender, RoutedEventArgs e)
         {
+            var selected = ConflictsGrid.SelectedItems.OfType<ConflictRow>().ToList();
+            var pool = selected.Count > 0 ? selected : _allRows;
             int count = 0;
-            foreach (var r in _allRows.Where(x => x.IsEmptyOrBroken))
+            foreach (var r in pool.Where(x => x.IsEmptyOrBroken))
             {
                 r.ChosenValue = _deleteToken;
                 count++;
@@ -324,24 +347,123 @@ namespace ToolArmory
 
         private void MarkDupKeepConfig_Click(object sender, RoutedEventArgs e)
         {
+            var selected = ConflictsGrid.SelectedItems.OfType<ConflictRow>().ToList();
             int count = 0;
-            foreach (var r in _allRows.Where(x => x.ExistsInOtherScope && x.IsCustomScope))
+
+            if (selected.Count > 0)
             {
-                r.ChosenValue = _deleteToken;
-                count++;
+                foreach (var r in selected)
+                {
+                    if (r.IsCustomScope)
+                    {
+                        r.ChosenValue = _moveToCfgToken;
+                        count++;
+                    }
+                    else
+                    {
+                        var customTwin = _allRows.FirstOrDefault(x =>
+                            x.IsCustomScope && string.Equals(x.PropertyName, r.PropertyName, StringComparison.OrdinalIgnoreCase));
+                        if (customTwin != null)
+                        {
+                            customTwin.ChosenValue = _moveToCfgToken;
+                            r.ChosenValue = _skipToken;
+                            count++;
+                        }
+                    }
+                }
             }
+            else
+            {
+                foreach (var r in _allRows.Where(x => x.ExistsInOtherScope && x.IsCustomScope))
+                {
+                    // Safe MoveToConfigs copies raw value from Custom if config is empty, then removes shadowed Custom copy
+                    r.ChosenValue = _moveToCfgToken;
+                    count++;
+                }
+            }
+
             StatusText.Text = string.Format(Loc.T("propmerge.marked_count"), count);
         }
 
         private void MarkDupKeepCustom_Click(object sender, RoutedEventArgs e)
         {
+            var selected = ConflictsGrid.SelectedItems.OfType<ConflictRow>().ToList();
             int count = 0;
-            foreach (var r in _allRows.Where(x => x.ExistsInOtherScope && !x.IsCustomScope))
+
+            if (selected.Count > 0)
             {
-                r.ChosenValue = _deleteToken;
-                count++;
+                foreach (var r in selected)
+                {
+                    if (!r.IsCustomScope)
+                    {
+                        r.ChosenValue = _moveToCustToken;
+                        count++;
+                    }
+                    else
+                    {
+                        var cfgTwin = _allRows.FirstOrDefault(x =>
+                            !x.IsCustomScope && string.Equals(x.PropertyName, r.PropertyName, StringComparison.OrdinalIgnoreCase));
+                        if (cfgTwin != null)
+                        {
+                            cfgTwin.ChosenValue = _moveToCustToken;
+                            r.ChosenValue = _skipToken;
+                            count++;
+                        }
+                    }
+                }
             }
+            else
+            {
+                foreach (var r in _allRows.Where(x => x.ExistsInOtherScope && !x.IsCustomScope))
+                {
+                    r.ChosenValue = _moveToCustToken;
+                    count++;
+                }
+            }
+
             StatusText.Text = string.Format(Loc.T("propmerge.marked_count"), count);
+        }
+
+        private void NormalizeAllBySchema_Click(object sender, RoutedEventArgs e)
+        {
+            var (configProps, configRenames, customProps) = SolidWorksMacroStore.GetNormalizationSchema();
+            int count = 0;
+
+            foreach (var r in _allRows)
+            {
+                if (configRenames.TryGetValue(r.PropertyName, out string canonicalName))
+                {
+                    r.RenameTo = canonicalName;
+                    r.ChosenValue = r.IsCustomScope ? _moveToCfgToken : _skipToken;
+                    count++;
+                }
+                else if (configProps.Contains(r.PropertyName))
+                {
+                    if (r.IsCustomScope)
+                    {
+                        r.ChosenValue = _moveToCfgToken;
+                        count++;
+                    }
+                    else if (!string.Equals(r.ChosenValue, _skipToken, StringComparison.Ordinal))
+                    {
+                        r.ChosenValue = _skipToken;
+                    }
+                }
+                else if (customProps.Contains(r.PropertyName))
+                {
+                    if (!r.IsCustomScope)
+                    {
+                        r.ChosenValue = _moveToCustToken;
+                        count++;
+                    }
+                    else if (!string.Equals(r.ChosenValue, _skipToken, StringComparison.Ordinal))
+                    {
+                        r.ChosenValue = _skipToken;
+                    }
+                }
+            }
+
+            StatusText.Text = string.Format(Loc.T("propmerge.normalized_count"), count);
         }
 
         private void ResetAllSkip_Click(object sender, RoutedEventArgs e)
@@ -356,10 +478,11 @@ namespace ToolArmory
         private async void Apply_Click(object sender, RoutedEventArgs e)
         {
             var rules = new List<PropertyRuleItem>();
+            var addedMigrations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
             foreach (var c in _allRows)
             {
                 var scope = c.IsCustomScope ? PropertyScopeType.CustomOnly : PropertyScopeType.AllConfigurations;
-                var otherScope = c.IsCustomScope ? PropertyScopeType.AllConfigurations : PropertyScopeType.CustomOnly;
                 string targetName = c.RenameTo?.Trim();
                 bool hasRename = !string.IsNullOrWhiteSpace(targetName)
                     && !string.Equals(targetName, c.PropertyName, StringComparison.OrdinalIgnoreCase);
@@ -375,23 +498,37 @@ namespace ToolArmory
                     continue;
                 }
 
-                if (string.Equals(c.ChosenValue, _moveToCfgToken, StringComparison.Ordinal) ||
-                    string.Equals(c.ChosenValue, _moveToCustToken, StringComparison.Ordinal))
+                if (string.Equals(c.ChosenValue, _moveToCfgToken, StringComparison.Ordinal))
                 {
-                    string finalName = hasRename ? targetName : c.PropertyName;
-                    rules.Add(new PropertyRuleItem
+                    string sig = $"MoveToConfigs|{c.PropertyName}|{(hasRename ? targetName : "")}";
+                    if (addedMigrations.Add(sig))
                     {
-                        Action = PropertyActionType.SetOrAdd,
-                        Scope = otherScope,
-                        PropertyName = finalName,
-                        PropertyValue = c.PrimaryValue ?? ""
-                    });
-                    rules.Add(new PropertyRuleItem
+                        rules.Add(new PropertyRuleItem
+                        {
+                            Action = PropertyActionType.MoveToConfigs,
+                            Scope = PropertyScopeType.AllConfigurations,
+                            PropertyName = c.PropertyName,
+                            PropertyValue = hasRename ? targetName : "",
+                            OverwriteTarget = false
+                        });
+                    }
+                    continue;
+                }
+
+                if (string.Equals(c.ChosenValue, _moveToCustToken, StringComparison.Ordinal))
+                {
+                    string sig = $"MoveToCustom|{c.PropertyName}|{(hasRename ? targetName : "")}";
+                    if (addedMigrations.Add(sig))
                     {
-                        Action = PropertyActionType.Delete,
-                        Scope = scope,
-                        PropertyName = c.PropertyName
-                    });
+                        rules.Add(new PropertyRuleItem
+                        {
+                            Action = PropertyActionType.MoveToCustom,
+                            Scope = PropertyScopeType.AllConfigurations,
+                            PropertyName = c.PropertyName,
+                            PropertyValue = hasRename ? targetName : "",
+                            OverwriteTarget = false
+                        });
+                    }
                     continue;
                 }
 

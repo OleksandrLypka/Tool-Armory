@@ -95,8 +95,11 @@
                                     Click="RemovePropertyRule_Click" />
                             <Button Content="{local:Loc swmacro.props.readsample}" Padding="9,5" Margin="0,0,6,4"
                                     Click="ReadSampleProperties_Click" />
-                            <Button Content="{local:Loc swmacro.props.merge}" Padding="9,5" Margin="0,0,12,4"
+                            <Button Content="{local:Loc swmacro.props.merge}" Padding="9,5" Margin="0,0,6,4"
                                     Background="#FEF3C7" BorderBrush="#F59E0B" Click="OpenPropMerge_Click" />
+                            <Button x:Name="PropDryRunBtn" Content="{local:Loc swmacro.props.dryrun}" Padding="9,5" Margin="0,0,12,4"
+                                    Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold"
+                                    ToolTip="{local:Loc swmacro.props.dryrun.tip}" Click="DryRunProperties_Click" />
                             <TextBlock Text="{local:Loc swmacro.props.presets}" VerticalAlignment="Center" Foreground="#64748B" Margin="0,0,6,4" />
                             <Button x:Name="QuickMatBtn" Content="Material" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Material|&quot;SW-Material&quot;" />
                             <Button x:Name="QuickMassBtn" Content="Mass" Padding="7,4" Margin="0,0,4,4" Click="QuickProp_Click" Tag="Weight|&quot;SW-Mass&quot;" />
@@ -128,19 +131,33 @@
                                   Height="155" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   BorderBrush="#CBD5E1" BorderThickness="1">
                             <DataGrid.Columns>
-                                <DataGridComboBoxColumn x:Name="ColPropAction" Header="{local:Loc swmacro.props.col.action}" Width="145"
+                                <DataGridComboBoxColumn x:Name="ColPropAction" Header="{local:Loc swmacro.props.col.action}" Width="185"
                                                         SelectedValueBinding="{Binding Action, UpdateSourceTrigger=PropertyChanged}"
                                                         SelectedValuePath="Value" DisplayMemberPath="Label" />
-                                <DataGridComboBoxColumn x:Name="ColPropScope" Header="{local:Loc swmacro.props.col.scope}" Width="165"
+                                <DataGridComboBoxColumn x:Name="ColPropScope" Header="{local:Loc swmacro.props.col.scope}" Width="175"
                                                         SelectedValueBinding="{Binding Scope, UpdateSourceTrigger=PropertyChanged}"
                                                         SelectedValuePath="Value" DisplayMemberPath="Label" />
-                                <DataGridTextColumn Header="{local:Loc swmacro.props.col.name}" Width="180"
+                                <DataGridTextColumn Header="{local:Loc swmacro.props.col.name}" Width="170"
                                                     Binding="{Binding PropertyName, UpdateSourceTrigger=PropertyChanged}" />
                                 <DataGridTextColumn Header="{local:Loc swmacro.props.col.value}" Width="*"
                                                     Binding="{Binding PropertyValue, UpdateSourceTrigger=PropertyChanged}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <TextBlock Text="{local:Loc swmacro.props.hint}" FontSize="11" Foreground="#64748B" Margin="0,5,0,0" TextWrapping="Wrap" />
+                        <DockPanel Margin="0,5,0,0">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                <CheckBox x:Name="PropCreateMissingCheck" VerticalAlignment="Center" Margin="0,0,12,0"
+                                          Content="{local:Loc swmacro.props.create_missing}"
+                                          ToolTip="{local:Loc swmacro.props.create_missing.tip}"
+                                          IsChecked="False" />
+                                <CheckBox x:Name="PropOverwriteTargetCheck" VerticalAlignment="Center"
+                                          Content="{local:Loc swmacro.props.overwrite_target}"
+                                          ToolTip="{local:Loc swmacro.props.overwrite_target.tip}"
+                                          IsChecked="False" />
+                            </StackPanel>
+                            <TextBlock Text="{local:Loc swmacro.props.hint}" FontSize="11" Foreground="#64748B"
+                                       TextWrapping="Wrap" VerticalAlignment="Center"
+                                       ToolTip="{local:Loc swmacro.props.hint.tip}" />
+                        </DockPanel>
                     </StackPanel>
 
                     <!-- Config Panel: Export PDF/STEP/IGES -->

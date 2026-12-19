@@ -251,9 +251,11 @@ namespace ToolArmory
                     switch (macro.Kind)
                     {
                         case MacroKind.BuiltInProperties:
-                            ApplyPropertyRules(doc, item.FilePath, propertyRules, onLog);
-                            if (options.SaveModifiedDocs)
+                            int propChanges = ApplyPropertyRules(doc, docType, item.FilePath, propertyRules, options, onLog);
+                            if (propChanges > 0 && options.SaveModifiedDocs)
                                 SaveDocSilent(doc);
+                            else if (propChanges == 0)
+                                onLog?.Invoke($"    -> {item.FileName}: no property changes needed");
                             break;
 
                         case MacroKind.BuiltInRebuildSave:
@@ -358,6 +360,75 @@ namespace ToolArmory
             return result;
         }
 
+        /// <summary>
+        /// Simulates property rules across queued documents without modifying or saving any SolidWorks files.
+        /// </summary>
+        public static List<PropertyDryRunEntry> RunPropertiesDryRun(
+            IReadOnlyList<MacroQueueItem> items,
+            IReadOnlyList<PropertyRuleItem> propertyRules,
+            MacroRunOptions options,
+            Action<string> onLog,
+            Action<int, int> onProgress,
+            CancellationToken ct)
+        {
+            var entries = new List<PropertyDryRunEntry>();
+            if (items == null || items.Count == 0)
+                return entries;
+            if (propertyRules == null || propertyRules.Count == 0)
+                throw new InvalidOperationException(Loc.T("swmacro.err.norules"));
+
+            options ??= new MacroRunOptions();
+            object swApp = SolidWorksComHelper.GetOrLaunchSolidWorks(options.LaunchSwIfNotRunning);
+            onLog?.Invoke(Loc.T("swmacro.log.connected") + " [DRY-RUN]");
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                var item = items[i];
+                onProgress?.Invoke(i, items.Count);
+
+                int docType = GetDocTypeFromPath(item.FilePath);
+                if (docType == 0 || !File.Exists(item.FilePath))
+                {
+                    onLog?.Invoke($"[DRY-RUN SKIP] {item.FileName}");
+                    continue;
+                }
+
+                bool wasAlreadyOpen = false;
+                string title = "";
+                try
+                {
+                    wasAlreadyOpen = IsDocumentOpen(swApp, item.FilePath, out object doc, out title);
+                    if (doc == null)
+                    {
+                        doc = SolidWorksComHelper.OpenDoc6(swApp, item.FilePath, docType, out int openErr);
+                        if (doc == null)
+                        {
+                            onLog?.Invoke($"[DRY-RUN ERR] {item.FileName}: OpenDoc6 failed (code {openErr})");
+                            continue;
+                        }
+                        title = SolidWorksComHelper.CallString(doc, "GetTitle");
+                    }
+
+                    EvaluatePropertyRules(doc, docType, item.FilePath, propertyRules, options, dryRun: true, onLog, entries);
+                }
+                catch (Exception ex)
+                {
+                    onLog?.Invoke($"[DRY-RUN ERR] {item.FileName}: {ex.Message}");
+                }
+                finally
+                {
+                    if (!wasAlreadyOpen && options.CloseOpenedDocs && !string.IsNullOrWhiteSpace(title))
+                    {
+                        try { SolidWorksComHelper.Call(swApp, "CloseDoc", title); } catch { }
+                    }
+                }
+            }
+
+            onProgress?.Invoke(items.Count, items.Count);
+            return entries;
+        }
+
         private static bool IsExtensionSupported(MacroDefinition macro, int docType)
         {
             return docType switch
@@ -397,16 +468,174 @@ namespace ToolArmory
             return false;
         }
 
-        private static void ApplyPropertyRules(
+        private static int ApplyPropertyRules(
             object doc,
+            int docType,
             string filePath,
             IReadOnlyList<PropertyRuleItem> rules,
+            MacroRunOptions options,
             Action<string> onLog)
+        {
+            return EvaluatePropertyRules(doc, docType, filePath, rules, options, dryRun: false, onLog, dryRunEntries: null);
+        }
+
+        private static Dictionary<string, Dictionary<string, string>> SnapshotDocumentProperties(
+            object doc,
+            IReadOnlyList<string> configs)
+        {
+            var snapshot = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+            var scopes = new List<string> { "" };
+            if (configs != null)
+                scopes.AddRange(configs);
+
+            foreach (string scope in scopes.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var table = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                object propMgr = GetCustomPropertyManager(doc, scope);
+                if (propMgr != null)
+                {
+                    object namesObj = SolidWorksComHelper.Call(propMgr, "GetNames");
+                    if (namesObj is Array names)
+                    {
+                        foreach (object nObj in names)
+                        {
+                            string propName = nObj?.ToString();
+                            if (string.IsNullOrWhiteSpace(propName)) continue;
+                            if (TryGetPropertyRawAndResolved(propMgr, propName, out string raw, out _))
+                                table[propName] = raw ?? "";
+                        }
+                    }
+                }
+                snapshot[scope] = table;
+            }
+            return snapshot;
+        }
+
+        private static string FormatScopeLabel(string scope) =>
+            string.IsNullOrEmpty(scope) ? Loc.T("swmacro.scope.custom") : scope;
+
+        private static string FormatActionLabel(PropertyActionType action) => action switch
+        {
+            PropertyActionType.SetOrAdd => Loc.T("swmacro.action.set"),
+            PropertyActionType.Delete => Loc.T("swmacro.action.delete"),
+            PropertyActionType.Rename => Loc.T("swmacro.action.rename"),
+            PropertyActionType.SetIfEmpty => Loc.T("swmacro.action.setifempty"),
+            PropertyActionType.MoveToConfigs => Loc.T("swmacro.action.movetoconfigs"),
+            PropertyActionType.MoveToCustom => Loc.T("swmacro.action.movetocustom"),
+            _ => action.ToString()
+        };
+
+        private static int EvaluatePropertyRules(
+            object doc,
+            int docType,
+            string filePath,
+            IReadOnlyList<PropertyRuleItem> rules,
+            MacroRunOptions options,
+            bool dryRun,
+            Action<string> onLog,
+            List<PropertyDryRunEntry> dryRunEntries)
         {
             if (rules == null || rules.Count == 0)
                 throw new InvalidOperationException(Loc.T("swmacro.err.norules"));
 
-            var configs = GetConfigurationNames(doc);
+            string fileName = Path.GetFileName(filePath);
+            bool isDrawing = docType == SwDocDRAWING;
+            var configs = isDrawing ? new List<string>() : GetConfigurationNames(doc);
+            string activeConfig = isDrawing ? "" : GetActiveConfigurationName(doc, configs);
+
+            // Keep an in-memory mirror so dry-run and chained rules see sequential updates accurately
+            var state = SnapshotDocumentProperties(doc, configs);
+            int changes = 0;
+
+            bool TryRead(string scope, string name, out string raw)
+            {
+                raw = null;
+                if (!state.TryGetValue(scope ?? "", out var tbl)) return false;
+                return tbl.TryGetValue(name, out raw);
+            }
+
+            void WriteProp(string scope, string name, string newVal, string actionLabel, string note = "", bool isWarning = false)
+            {
+                string key = scope ?? "";
+                if (!state.TryGetValue(key, out var tbl))
+                {
+                    tbl = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    state[key] = tbl;
+                }
+                bool existed = tbl.TryGetValue(name, out string oldVal);
+                string beforeText = existed ? oldVal : Loc.T("swmacro.dryrun.absent");
+
+                if (!existed || !string.Equals(oldVal, newVal, StringComparison.Ordinal))
+                {
+                    changes++;
+                    if (!dryRun)
+                    {
+                        object propMgr = GetCustomPropertyManager(doc, key);
+                        if (propMgr != null)
+                        {
+                            // 30 = swCustomInfoText, 1 = swCustomPropertyDeleteAndAdd
+                            SolidWorksComHelper.CallInt(propMgr, "Add3", name, 30, newVal ?? "", 1);
+                        }
+                    }
+                    tbl[name] = newVal ?? "";
+                    dryRunEntries?.Add(new PropertyDryRunEntry
+                    {
+                        FileName = fileName,
+                        FilePath = filePath,
+                        Scope = FormatScopeLabel(key),
+                        PropertyName = name,
+                        BeforeValue = beforeText,
+                        AfterValue = newVal ?? "",
+                        ActionLabel = actionLabel,
+                        Note = note,
+                        IsWarning = isWarning
+                    });
+                }
+            }
+
+            void RemoveProp(string scope, string name, string actionLabel, string note = "")
+            {
+                string key = scope ?? "";
+                if (!state.TryGetValue(key, out var tbl)) return;
+                if (!tbl.TryGetValue(name, out string oldVal)) return;
+
+                changes++;
+                if (!dryRun)
+                {
+                    object propMgr = GetCustomPropertyManager(doc, key);
+                    if (propMgr != null)
+                        DeleteProperty(propMgr, name);
+                }
+                tbl.Remove(name);
+                dryRunEntries?.Add(new PropertyDryRunEntry
+                {
+                    FileName = fileName,
+                    FilePath = filePath,
+                    Scope = FormatScopeLabel(key),
+                    PropertyName = name,
+                    BeforeValue = oldVal,
+                    AfterValue = Loc.T("swmacro.dryrun.deleted"),
+                    ActionLabel = actionLabel,
+                    Note = note
+                });
+            }
+
+            void RecordWarning(string scope, string name, string actionLabel, string message)
+            {
+                onLog?.Invoke($"[WARN] {fileName}: {message}");
+                dryRunEntries?.Add(new PropertyDryRunEntry
+                {
+                    FileName = fileName,
+                    FilePath = filePath,
+                    Scope = FormatScopeLabel(scope),
+                    PropertyName = name,
+                    BeforeValue = "-",
+                    AfterValue = "-",
+                    ActionLabel = actionLabel,
+                    Note = message,
+                    IsWarning = true
+                });
+            }
 
             foreach (var rule in rules)
             {
@@ -414,61 +643,342 @@ namespace ToolArmory
                     continue;
 
                 string propName = rule.PropertyName.Trim();
-                string propVal = ExpandPlaceholders(rule.PropertyValue ?? "", filePath);
+                bool overwriteTarget = rule.OverwriteTarget || (options?.OverwritePropertyTargets ?? false);
+                bool createMissing = options?.CreateMissingOnMigration ?? false;
+                string actionLbl = FormatActionLabel(rule.Action);
+
+                // Migration actions (MoveToConfigs / MoveToCustom)
+                if (rule.Action == PropertyActionType.MoveToConfigs || rule.Action == PropertyActionType.MoveToCustom)
+                {
+                    if (isDrawing)
+                    {
+                        onLog?.Invoke($"[SKIP] {fileName}: {rule.Action} '{propName}' skipped (drawing has no configurations)");
+                        dryRunEntries?.Add(new PropertyDryRunEntry
+                        {
+                            FileName = fileName,
+                            FilePath = filePath,
+                            Scope = Loc.T("swmacro.scope.custom"),
+                            PropertyName = propName,
+                            BeforeValue = "-",
+                            AfterValue = "-",
+                            ActionLabel = actionLbl,
+                            Note = Loc.T("swmacro.dryrun.skip_drw"),
+                            IsWarning = true
+                        });
+                        continue;
+                    }
+
+                    var targetConfigs = rule.Scope == PropertyScopeType.ActiveConfigurationOnly
+                        ? (string.IsNullOrWhiteSpace(activeConfig) ? new List<string>() : new List<string> { activeConfig })
+                        : configs;
+
+                    if (targetConfigs.Count == 0)
+                    {
+                        RecordWarning("", propName, actionLbl, $"No configurations found for {rule.Action} '{propName}'.");
+                        continue;
+                    }
+
+                    string dstName = string.IsNullOrWhiteSpace(rule.PropertyValue)
+                        ? propName
+                        : ExpandPlaceholders(rule.PropertyValue, filePath, activeConfig, out _).Trim();
+                    if (string.IsNullOrWhiteSpace(dstName))
+                        dstName = propName;
+                    bool isRename = !string.Equals(propName, dstName, StringComparison.OrdinalIgnoreCase);
+
+                    if (rule.Action == PropertyActionType.MoveToConfigs)
+                    {
+                        if (TryRead("", propName, out string customRaw))
+                        {
+                            foreach (string cfg in targetConfigs)
+                            {
+                                bool cfgHasDst = TryRead(cfg, dstName, out string cfgDstRaw);
+                                bool cfgDstEmpty = !cfgHasDst || string.IsNullOrWhiteSpace(cfgDstRaw);
+
+                                if (overwriteTarget || cfgDstEmpty)
+                                {
+                                    if (!string.IsNullOrWhiteSpace(customRaw) || !cfgHasDst)
+                                    {
+                                        string moveNote = isRename ? $"{propName} -> {dstName}" : Loc.T("swmacro.dryrun.from_custom");
+                                        WriteProp(cfg, dstName, customRaw, actionLbl, moveNote);
+                                    }
+                                }
+                                else
+                                {
+                                    onLog?.Invoke($"    [KEEP] {fileName} [{cfg}] '{dstName}' already populated ('{cfgDstRaw}'); removing shadowed Custom copy.");
+                                }
+                            }
+                            RemoveProp("", propName, actionLbl, Loc.T("swmacro.dryrun.moved_to_cfg"));
+                        }
+
+                        // If synonym rename is configured, also normalize synonym copies already sitting inside target configurations
+                        if (isRename)
+                        {
+                            foreach (string cfg in targetConfigs)
+                            {
+                                if (!TryRead(cfg, propName, out string cfgSrcRaw)) continue;
+                                bool cfgHasDst = TryRead(cfg, dstName, out string cfgDstRaw);
+                                bool cfgDstEmpty = !cfgHasDst || string.IsNullOrWhiteSpace(cfgDstRaw);
+                                if (overwriteTarget || cfgDstEmpty)
+                                {
+                                    if (!string.IsNullOrWhiteSpace(cfgSrcRaw) || !cfgHasDst)
+                                        WriteProp(cfg, dstName, cfgSrcRaw, actionLbl, $"{propName} -> {dstName}");
+                                }
+                                RemoveProp(cfg, propName, actionLbl, $"{propName} -> {dstName}");
+                            }
+                        }
+
+                        // Optionally create missing target field in empty documents / configurations
+                        if (createMissing)
+                        {
+                            foreach (string cfg in targetConfigs)
+                            {
+                                if (!TryRead(cfg, dstName, out _))
+                                    WriteProp(cfg, dstName, "", actionLbl, Loc.T("swmacro.dryrun.created_missing"));
+                            }
+                        }
+                    }
+                    else // MoveToCustom
+                    {
+                        var cfgValues = new List<(string Config, string Raw)>();
+                        foreach (string cfg in targetConfigs)
+                        {
+                            if (TryRead(cfg, propName, out string cfgRaw))
+                                cfgValues.Add((cfg, cfgRaw ?? ""));
+                        }
+
+                        if (cfgValues.Count > 0)
+                        {
+                            var nonEmpty = cfgValues.Where(x => !string.IsNullOrWhiteSpace(x.Raw)).ToList();
+                            var distinctNonEmpty = nonEmpty.Select(x => x.Raw).Distinct(StringComparer.Ordinal).ToList();
+
+                            string chosenVal = "";
+                            string chosenCfg = cfgValues[0].Config;
+                            string divergenceNote = "";
+                            bool diverged = false;
+
+                            if (distinctNonEmpty.Count == 1)
+                            {
+                                chosenVal = distinctNonEmpty[0];
+                                chosenCfg = nonEmpty[0].Config;
+                            }
+                            else if (distinctNonEmpty.Count > 1)
+                            {
+                                diverged = true;
+                                var fromActive = nonEmpty.FirstOrDefault(x => string.Equals(x.Config, activeConfig, StringComparison.OrdinalIgnoreCase));
+                                if (!string.IsNullOrEmpty(fromActive.Config))
+                                {
+                                    chosenVal = fromActive.Raw;
+                                    chosenCfg = fromActive.Config;
+                                }
+                                else
+                                {
+                                    chosenVal = nonEmpty[0].Raw;
+                                    chosenCfg = nonEmpty[0].Config;
+                                }
+
+                                string previewList = string.Join("; ", nonEmpty.Take(4).Select(x => $"{x.Config}='{x.Raw}'"));
+                                divergenceNote = string.Format(Loc.T("swmacro.dryrun.diverged"), chosenCfg, previewList);
+                                onLog?.Invoke($"[WARN] {fileName}: MoveToCustom '{propName}' differs across configs ({previewList}); using '{chosenVal}' from '{chosenCfg}'.");
+                            }
+
+                            bool custHasDst = TryRead("", dstName, out string custDstRaw);
+                            bool custDstEmpty = !custHasDst || string.IsNullOrWhiteSpace(custDstRaw);
+
+                            if (overwriteTarget || custDstEmpty)
+                            {
+                                string note = diverged
+                                    ? divergenceNote
+                                    : (isRename ? $"{propName} -> {dstName}" : Loc.T("swmacro.dryrun.from_cfg"));
+                                WriteProp("", dstName, chosenVal, actionLbl, note, diverged);
+                            }
+                            else
+                            {
+                                onLog?.Invoke($"    [KEEP] {fileName} [Custom] '{dstName}' already populated ('{custDstRaw}'); removing config copies.");
+                                if (diverged)
+                                    RecordWarning("", dstName, actionLbl, divergenceNote);
+                            }
+
+                            foreach (var pair in cfgValues)
+                                RemoveProp(pair.Config, propName, actionLbl, Loc.T("swmacro.dryrun.moved_to_custom"));
+                        }
+
+                        // Clean up renamed synonym in Custom if present
+                        if (isRename && TryRead("", propName, out string custSrcRaw))
+                        {
+                            bool custHasDst = TryRead("", dstName, out string custDstRaw);
+                            if (overwriteTarget || !custHasDst || string.IsNullOrWhiteSpace(custDstRaw))
+                                WriteProp("", dstName, custSrcRaw, actionLbl, $"{propName} -> {dstName}");
+                            RemoveProp("", propName, actionLbl, $"{propName} -> {dstName}");
+                        }
+
+                        // Optionally create missing target field in Custom for empty documents
+                        if (createMissing && !TryRead("", dstName, out _))
+                            WriteProp("", dstName, "", actionLbl, Loc.T("swmacro.dryrun.created_missing"));
+                    }
+
+                    continue;
+                }
+
+                // Standard scoped actions (SetOrAdd, SetIfEmpty, Delete, Rename)
+                if (isDrawing && (rule.Scope == PropertyScopeType.AllConfigurations || rule.Scope == PropertyScopeType.ActiveConfigurationOnly))
+                {
+                    onLog?.Invoke($"[SKIP] {fileName}: rule '{propName}' ({rule.Scope}) skipped (drawing has no configurations)");
+                    dryRunEntries?.Add(new PropertyDryRunEntry
+                    {
+                        FileName = fileName,
+                        FilePath = filePath,
+                        Scope = Loc.T("swmacro.scope.custom"),
+                        PropertyName = propName,
+                        BeforeValue = "-",
+                        AfterValue = "-",
+                        ActionLabel = actionLbl,
+                        Note = Loc.T("swmacro.dryrun.skip_drw"),
+                        IsWarning = true
+                    });
+                    continue;
+                }
 
                 var targetScopes = new List<string>();
                 if (rule.Scope == PropertyScopeType.CustomOnly || rule.Scope == PropertyScopeType.BothCustomAndConfigs)
                     targetScopes.Add("");
-                if (rule.Scope == PropertyScopeType.AllConfigurations || rule.Scope == PropertyScopeType.BothCustomAndConfigs)
+                if (!isDrawing && (rule.Scope == PropertyScopeType.AllConfigurations || rule.Scope == PropertyScopeType.BothCustomAndConfigs))
                     targetScopes.AddRange(configs);
+                if (!isDrawing && rule.Scope == PropertyScopeType.ActiveConfigurationOnly)
+                {
+                    if (!string.IsNullOrWhiteSpace(activeConfig))
+                        targetScopes.Add(activeConfig);
+                    else
+                        RecordWarning("", propName, actionLbl, "No active configuration found.");
+                }
+
+                if (isDrawing && rule.Scope == PropertyScopeType.BothCustomAndConfigs)
+                    onLog?.Invoke($"[INFO] {fileName}: drawing has no configurations; applying '{propName}' to Custom only.");
 
                 foreach (string scope in targetScopes.Distinct(StringComparer.OrdinalIgnoreCase))
                 {
-                    object propMgr = GetCustomPropertyManager(doc, scope);
-                    if (propMgr == null) continue;
-
                     switch (rule.Action)
                     {
                         case PropertyActionType.SetOrAdd:
-                            // 30 = swCustomInfoText, 1 = swCustomPropertyDeleteAndAdd
-                            SolidWorksComHelper.CallInt(propMgr, "Add3", propName, 30, propVal, 1);
+                        {
+                            string propVal = ExpandPlaceholders(rule.PropertyValue ?? "", filePath, scope, out bool missingCfg);
+                            if (missingCfg)
+                            {
+                                RecordWarning(scope, propName, actionLbl, $"Skipped '{propName}' in Custom: template uses configuration placeholder.");
+                                continue;
+                            }
+                            WriteProp(scope, propName, propVal, actionLbl);
                             break;
+                        }
+
+                        case PropertyActionType.SetIfEmpty:
+                        {
+                            if (TryRead(scope, propName, out string existing) && !string.IsNullOrWhiteSpace(existing))
+                                break;
+                            string propVal = ExpandPlaceholders(rule.PropertyValue ?? "", filePath, scope, out bool missingCfg);
+                            if (missingCfg)
+                            {
+                                RecordWarning(scope, propName, actionLbl, $"Skipped '{propName}' in Custom: template uses configuration placeholder.");
+                                continue;
+                            }
+                            WriteProp(scope, propName, propVal, actionLbl, Loc.T("swmacro.dryrun.was_empty"));
+                            break;
+                        }
 
                         case PropertyActionType.Delete:
-                            DeleteProperty(propMgr, propName);
+                            RemoveProp(scope, propName, actionLbl);
                             break;
 
                         case PropertyActionType.Rename:
-                            string newName = propVal.Trim();
+                        {
+                            string newName = ExpandPlaceholders(rule.PropertyValue ?? "", filePath, scope, out bool missingCfg).Trim();
+                            if (missingCfg)
+                            {
+                                RecordWarning(scope, propName, actionLbl, $"Skipped rename '{propName}' in Custom: template uses configuration placeholder.");
+                                continue;
+                            }
                             if (string.IsNullOrWhiteSpace(newName) ||
                                 string.Equals(propName, newName, StringComparison.OrdinalIgnoreCase))
                                 break;
 
-                            string existingVal = GetPropertyRawValue(propMgr, propName);
-                            if (existingVal != null)
+                            if (TryRead(scope, propName, out string existingVal))
                             {
-                                SolidWorksComHelper.CallInt(propMgr, "Add3", newName, 30, existingVal, 1);
-                                DeleteProperty(propMgr, propName);
+                                bool dstExists = TryRead(scope, newName, out string dstVal);
+                                if (overwriteTarget || !dstExists || string.IsNullOrWhiteSpace(dstVal))
+                                    WriteProp(scope, newName, existingVal, actionLbl, $"{propName} -> {newName}");
+                                RemoveProp(scope, propName, actionLbl, $"{propName} -> {newName}");
                             }
                             break;
+                        }
                     }
                 }
             }
+
+            return changes;
         }
 
-        private static string ExpandPlaceholders(string template, string filePath)
+        private static string ExpandPlaceholders(string template, string filePath, string configName, out bool missingConfigContext)
         {
+            missingConfigContext = false;
             if (string.IsNullOrEmpty(template)) return "";
+
             string fileName = Path.GetFileNameWithoutExtension(filePath);
             string ext = Path.GetExtension(filePath);
+            string fileNameExt = fileName + ext;
             string folderName = Path.GetFileName(Path.GetDirectoryName(filePath) ?? "");
+            string cfg = configName ?? "";
+
+            bool needsConfig = template.Contains("{ConfigName}", StringComparison.OrdinalIgnoreCase)
+                || template.Contains("{SwMassFormula}", StringComparison.OrdinalIgnoreCase)
+                || template.Contains("{SwMaterialFormula}", StringComparison.OrdinalIgnoreCase);
+
+            if (needsConfig && string.IsNullOrEmpty(cfg))
+                missingConfigContext = true;
+
+            string massFormula = $"\"SW-Mass@@{cfg}@{fileNameExt}\"";
+            string matFormula = $"\"SW-Material@@{cfg}@{fileNameExt}\"";
 
             return template
                 .Replace("{SwFileName}", "$PRP:\"SW-File Name\"", StringComparison.OrdinalIgnoreCase)
+                .Replace("{SwMassFormula}", massFormula, StringComparison.OrdinalIgnoreCase)
+                .Replace("{SwMaterialFormula}", matFormula, StringComparison.OrdinalIgnoreCase)
+                .Replace("{ConfigName}", cfg, StringComparison.OrdinalIgnoreCase)
                 .Replace("{FileName}", fileName, StringComparison.OrdinalIgnoreCase)
-                .Replace("{FileNameExt}", fileName + ext, StringComparison.OrdinalIgnoreCase)
+                .Replace("{FileNameExt}", fileNameExt, StringComparison.OrdinalIgnoreCase)
                 .Replace("{Folder}", folderName, StringComparison.OrdinalIgnoreCase)
                 .Replace("{Date}", DateTime.Now.ToString("yyyy-MM-dd"), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string GetActiveConfigurationName(object doc, IReadOnlyList<string> fallbackConfigs = null)
+        {
+            try
+            {
+                object cfgMgr = SolidWorksComHelper.Call(doc, "ConfigurationManager");
+                if (cfgMgr != null)
+                {
+                    object activeCfg = SolidWorksComHelper.Call(cfgMgr, "ActiveConfiguration");
+                    if (activeCfg != null)
+                    {
+                        string name = SolidWorksComHelper.CallString(activeCfg, "Name");
+                        if (!string.IsNullOrWhiteSpace(name))
+                            return name;
+                    }
+                }
+            }
+            catch { }
+
+            try
+            {
+                object activeCfg = SolidWorksComHelper.Call(doc, "GetActiveConfiguration");
+                if (activeCfg != null)
+                {
+                    string name = SolidWorksComHelper.CallString(activeCfg, "Name");
+                    if (!string.IsNullOrWhiteSpace(name))
+                        return name;
+                }
+            }
+            catch { }
+
+            return fallbackConfigs != null && fallbackConfigs.Count > 0 ? fallbackConfigs[0] : "";
         }
 
         private static object GetCustomPropertyManager(object doc, string configName)
@@ -505,11 +1015,17 @@ namespace ToolArmory
 
         private static string GetPropertyRawValue(object propMgr, string name)
         {
-            return GetPropertyRawAndResolved(propMgr, name, out _);
+            return TryGetPropertyRawAndResolved(propMgr, name, out string raw, out _) ? raw : null;
         }
 
         private static string GetPropertyRawAndResolved(object propMgr, string name, out string resolved)
         {
+            return TryGetPropertyRawAndResolved(propMgr, name, out string raw, out resolved) ? raw : null;
+        }
+
+        private static bool TryGetPropertyRawAndResolved(object propMgr, string name, out string raw, out string resolved)
+        {
+            raw = null;
             resolved = "";
             try
             {
@@ -519,7 +1035,7 @@ namespace ToolArmory
                 pmod[3] = true;
                 pmod[4] = true;
                 pmod[5] = true;
-                propMgr.GetType().InvokeMember(
+                object ret = propMgr.GetType().InvokeMember(
                     "Get6",
                     BindingFlags.InvokeMethod,
                     null,
@@ -528,8 +1044,13 @@ namespace ToolArmory
                     new[] { pmod },
                     null,
                     null);
+                // 1 = swCustomInfoGetResult_NotPresent
+                int status = ret != null ? Convert.ToInt32(ret) : 1;
+                if (status == 1)
+                    return false;
+                raw = args[2]?.ToString() ?? "";
                 resolved = args[3]?.ToString() ?? "";
-                return args[2]?.ToString();
+                return true;
             }
             catch
             {
@@ -540,7 +1061,7 @@ namespace ToolArmory
                     pmod[2] = true;
                     pmod[3] = true;
                     pmod[4] = true;
-                    propMgr.GetType().InvokeMember(
+                    object ret = propMgr.GetType().InvokeMember(
                         "Get5",
                         BindingFlags.InvokeMethod,
                         null,
@@ -549,12 +1070,16 @@ namespace ToolArmory
                         new[] { pmod },
                         null,
                         null);
+                    int status = ret != null ? Convert.ToInt32(ret) : 1;
+                    if (status == 1)
+                        return false;
+                    raw = args[2]?.ToString() ?? "";
                     resolved = args[3]?.ToString() ?? "";
-                    return args[2]?.ToString();
+                    return true;
                 }
                 catch
                 {
-                    return null;
+                    return false;
                 }
             }
         }
