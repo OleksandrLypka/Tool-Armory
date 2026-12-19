@@ -195,13 +195,20 @@ namespace ToolArmory
             var pdfList = new List<string>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+            var enumOpts = new EnumerationOptions
+            {
+                RecurseSubdirectories = searchOption == SearchOption.AllDirectories,
+                IgnoreInaccessible = true,
+                AttributesToSkip = FileAttributes.ReparsePoint
+            };
+
             foreach (string folder in folders)
             {
                 if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) continue;
 
                 if (wantSlddrw)
                 {
-                    foreach (string f in Directory.EnumerateFiles(folder, "*.slddrw", searchOption))
+                    foreach (string f in Directory.EnumerateFiles(folder, "*.slddrw", enumOpts))
                     {
                         if (Path.GetFileName(f).StartsWith("~$", StringComparison.OrdinalIgnoreCase)) continue;
                         if (IsExcludedByMask(f, tokens)) continue;
@@ -211,7 +218,7 @@ namespace ToolArmory
 
                 if (wantPdf)
                 {
-                    foreach (string f in Directory.EnumerateFiles(folder, "*.pdf", searchOption))
+                    foreach (string f in Directory.EnumerateFiles(folder, "*.pdf", enumOpts))
                     {
                         if (Path.GetFileName(f).StartsWith("~$", StringComparison.OrdinalIgnoreCase)) continue;
                         if (IsExcludedByMask(f, tokens)) continue;

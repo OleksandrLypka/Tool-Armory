@@ -291,7 +291,7 @@ namespace ToolArmory
                 return;
             }
 
-            new VisualizerWindow(_lastGroups, _lastSettings).Show();
+            WindowManager.ShowOrReplace(() => new VisualizerWindow(_lastGroups, _lastSettings));
         }
 
         private void Extremes_Click(object sender, RoutedEventArgs e)
@@ -308,7 +308,7 @@ namespace ToolArmory
             }
 
             int selectedIndex = ResultGrid.SelectedIndex >= 0 ? ResultGrid.SelectedIndex : 0;
-            new ExtremeCasesWindow(_lastGroups, _lastSettings, selectedIndex).Show();
+            WindowManager.ShowOrReplace(() => new ExtremeCasesWindow(_lastGroups, _lastSettings, selectedIndex));
         }
 
         private void NicheList_Click(object sender, RoutedEventArgs e)
@@ -373,7 +373,10 @@ namespace ToolArmory
 
         private void OpenFloorCabinet(int initialGroupIdx, string initialNicheId)
         {
-            new FloorCabinetWindow(_lastGroups, _nicheRows, _lastSettings, initialGroupIdx, initialNicheId).Show();
+            if (initialGroupIdx >= 0 || !string.IsNullOrEmpty(initialNicheId))
+                WindowManager.ShowOrReplace(() => new FloorCabinetWindow(_lastGroups, _nicheRows, _lastSettings, initialGroupIdx, initialNicheId));
+            else
+                WindowManager.ShowOrFocus(() => new FloorCabinetWindow(_lastGroups, _nicheRows, _lastSettings, initialGroupIdx, initialNicheId));
         }
 
         private void ControlCabinet_Click(object sender, RoutedEventArgs e)
@@ -405,22 +408,25 @@ namespace ToolArmory
 
         private void OpenControlCabinet(int initialGroupIdx, string initialNicheId)
         {
-            new ControlCabinetWindow(_lastGroups, _nicheRows, _lastSettings, initialGroupIdx, initialNicheId).Show();
+            if (initialGroupIdx >= 0 || !string.IsNullOrEmpty(initialNicheId))
+                WindowManager.ShowOrReplace(() => new ControlCabinetWindow(_lastGroups, _nicheRows, _lastSettings, initialGroupIdx, initialNicheId));
+            else
+                WindowManager.ShowOrFocus(() => new ControlCabinetWindow(_lastGroups, _nicheRows, _lastSettings, initialGroupIdx, initialNicheId));
         }
 
         private void Welding_Click(object sender, RoutedEventArgs e)
         {
-            new WeldingCalculatorWindow().Show();
+            WindowManager.ShowOrFocus<WeldingCalculatorWindow>();
         }
 
         private void KFactor_Click(object sender, RoutedEventArgs e)
         {
-            new KFactorCalculatorWindow().Show();
+            WindowManager.ShowOrFocus(() => new KFactorCalculatorWindow());
         }
 
         private void SolidWorksDxf_Click(object sender, RoutedEventArgs e)
         {
-            new SolidWorksDxfExportWindow().Show();
+            WindowManager.ShowOrFocus<SolidWorksDxfExportWindow>();
         }
 
         private void OpenHatchWorkspace_Click(object sender, RoutedEventArgs e)
@@ -437,7 +443,8 @@ namespace ToolArmory
             if (HomeSettingsButton != null) HomeSettingsButton.Content = Loc.T("btn.settings");
             if (HomeDatabasesButton != null) HomeDatabasesButton.Content = Loc.T("btn.databases");
             if (HomeShortcutsButton != null) HomeShortcutsButton.ToolTip = Loc.T("hk.btn_tip");
-            if (BackToLauncherButton != null) BackToLauncherButton.Content = Loc.T("home.back");
+            if (HatchShortcutsButton != null) HatchShortcutsButton.ToolTip = Loc.T("hk.btn_tip");
+            if (BackToLauncherButton != null) BackToLauncherButton.Content = "🏠 " + Loc.T("home.back");
 
             if (HomeCatSwText != null) HomeCatSwText.Text = Loc.T("home.cat.sw");
             if (HomeCatStructText != null) HomeCatStructText.Text = Loc.T("home.cat.struct");
@@ -514,8 +521,6 @@ namespace ToolArmory
             if (CardBendSimDesc != null) CardBendSimDesc.Text = Loc.T("home.card.bendsim.desc");
             if (CardThreadsTitle != null) CardThreadsTitle.Text = Loc.T("btn.threads");
             if (CardThreadsDesc != null) CardThreadsDesc.Text = Loc.T("home.card.threads.desc");
-            if (CardDbTitle != null) CardDbTitle.Text = Loc.T("db.card.title");
-            if (CardDbDesc != null) CardDbDesc.Text = Loc.T("db.card.desc");
         }
 
         private void BackToLauncher_Click(object sender, RoutedEventArgs e)
@@ -569,42 +574,42 @@ namespace ToolArmory
 
         private void SolidWorksPrint_Click(object sender, RoutedEventArgs e)
         {
-            new SolidWorksPrintWindow().Show();
+            WindowManager.ShowOrFocus<SolidWorksPrintWindow>();
         }
 
         private void SolidWorksCleaner_Click(object sender, RoutedEventArgs e)
         {
-            new SolidWorksProjectCleanerWindow().Show();
+            WindowManager.ShowOrFocus<SolidWorksProjectCleanerWindow>();
         }
 
         private void SolidWorksMacros_Click(object sender, RoutedEventArgs e)
         {
-            new SolidWorksMacroWindow().Show();
+            WindowManager.ShowOrFocus<SolidWorksMacroWindow>();
         }
 
         private void ToleranceAdvisor_Click(object sender, RoutedEventArgs e)
         {
-            new ToleranceAdvisorWindow().Show();
+            WindowManager.ShowOrFocus<ToleranceAdvisorWindow>();
         }
 
         private void GearSprocket_Click(object sender, RoutedEventArgs e)
         {
-            new GearSprocketWindow().Show();
+            WindowManager.ShowOrFocus<GearSprocketWindow>();
         }
 
         private void SealLength_Click(object sender, RoutedEventArgs e)
         {
-            new SealLengthWindow().Show();
+            WindowManager.ShowOrFocus<SealLengthWindow>();
         }
 
         private void DrawingCoverage_Click(object sender, RoutedEventArgs e)
         {
-            new DrawingCoverageWindow().Show();
+            WindowManager.ShowOrFocus(() => new DrawingCoverageWindow());
         }
 
         private void BoltStrength_Click(object sender, RoutedEventArgs e)
         {
-            new BoltStrengthWindow().Show();
+            WindowManager.ShowOrFocus<BoltStrengthWindow>();
         }
 
         private void ToggleTheme_Click(object sender, RoutedEventArgs e)
@@ -623,97 +628,97 @@ namespace ToolArmory
 
         private void DxfStudio_Click(object sender, RoutedEventArgs e)
         {
-            new DxfStudioWindow().Show();
+            WindowManager.ShowOrFocus<DxfStudioWindow>();
         }
 
         private void DxfFixer_Click(object sender, RoutedEventArgs e)
         {
-            new DxfFixerWindow().Show();
+            WindowManager.ShowOrFocus<DxfFixerWindow>();
         }
 
         private void WorkCalendar_Click(object sender, RoutedEventArgs e)
         {
-            new WorkCalendarWindow().Show();
+            WindowManager.ShowOrFocus<WorkCalendarWindow>();
         }
 
         private void StairsRailing_Click(object sender, RoutedEventArgs e)
         {
-            new StairsRailingWindow().Show();
+            WindowManager.ShowOrFocus<StairsRailingWindow>();
         }
 
         private void WardrobeCabinet_Click(object sender, RoutedEventArgs e)
         {
-            new WardrobeCabinetWindow().Show();
+            WindowManager.ShowOrFocus<WardrobeCabinetWindow>();
         }
 
         private void SolidWorksDoctor_Click(object sender, RoutedEventArgs e)
         {
-            new SolidWorksDoctorWindow().Show();
+            WindowManager.ShowOrFocus<SolidWorksDoctorWindow>();
         }
 
         private void BendSimulator_Click(object sender, RoutedEventArgs e)
         {
-            new BendSimulatorWindow().Show();
+            WindowManager.ShowOrFocus<BendSimulatorWindow>();
         }
 
         private void ThreadReference_Click(object sender, RoutedEventArgs e)
         {
-            new ThreadReferenceWindow().Show();
+            WindowManager.ShowOrFocus(() => new ThreadReferenceWindow());
         }
 
         private void ProjectChecklist_Click(object sender, RoutedEventArgs e)
         {
-            new ProjectChecklistWindow().Show();
+            WindowManager.ShowOrFocus<ProjectChecklistWindow>();
         }
 
         private void TechCalcs_Click(object sender, RoutedEventArgs e)
         {
-            new TechCalculatorsWindow().Show();
+            WindowManager.ShowOrFocus(() => new TechCalculatorsWindow());
         }
 
         private void Countersink_Click(object sender, RoutedEventArgs e)
         {
-            new TechCalculatorsWindow(5).Show();
+            WindowManager.ShowOrFocus(() => new TechCalculatorsWindow(5), w => w.SelectTab(5));
         }
 
         private void MeasuredVs_Click(object sender, RoutedEventArgs e)
         {
-            new TechCalculatorsWindow(6).Show();
+            WindowManager.ShowOrFocus(() => new TechCalculatorsWindow(6), w => w.SelectTab(6));
         }
 
         private void PartCode_Click(object sender, RoutedEventArgs e)
         {
-            new TechCalculatorsWindow(7).Show();
+            WindowManager.ShowOrFocus(() => new TechCalculatorsWindow(7), w => w.SelectTab(7));
         }
 
         private void Bearing_Click(object sender, RoutedEventArgs e)
         {
-            new TechCalculatorsWindow(8).Show();
+            WindowManager.ShowOrFocus(() => new TechCalculatorsWindow(8), w => w.SelectTab(8));
         }
 
         private void Anchor_Click(object sender, RoutedEventArgs e)
         {
-            new TechCalculatorsWindow(9).Show();
+            WindowManager.ShowOrFocus(() => new TechCalculatorsWindow(9), w => w.SelectTab(9));
         }
 
         private void HoleLayout_Click(object sender, RoutedEventArgs e)
         {
-            new HoleLayoutWindow().Show();
+            WindowManager.ShowOrFocus<HoleLayoutWindow>();
         }
 
         private void Gate_Click(object sender, RoutedEventArgs e)
         {
-            new GateCalculatorWindow().Show();
+            WindowManager.ShowOrFocus<GateCalculatorWindow>();
         }
 
         private void FitCheck_Click(object sender, RoutedEventArgs e)
         {
-            new FitCheckWindow().Show();
+            WindowManager.ShowOrFocus<FitCheckWindow>();
         }
 
         private void ScaleCalc_Click(object sender, RoutedEventArgs e)
         {
-            new ScaleCalculatorWindow().Show();
+            WindowManager.ShowOrFocus<ScaleCalculatorWindow>();
         }
 
         private void CopyReport_Click(object sender, RoutedEventArgs e)
@@ -919,7 +924,7 @@ namespace ToolArmory
             }
 
             double depthMm = _lastSettings?.DepthMm ?? 80.0;
-            new SolidWorksConfigSyncWindow(_lastGroups, _rows, depthMm).Show();
+            WindowManager.ShowOrReplace(() => new SolidWorksConfigSyncWindow(_lastGroups, _rows, depthMm));
         }
 
         private void GroupByBox_Changed(object sender, RoutedEventArgs e)
@@ -951,7 +956,7 @@ namespace ToolArmory
             if (ResultGrid.SelectedItem is GroupRow row && _lastGroups.Count > 0)
             {
                 int groupIdx = Math.Clamp(row.No - 1, 0, _lastGroups.Count - 1);
-                new ExtremeCasesWindow(_lastGroups, _lastSettings, groupIdx).Show();
+                WindowManager.ShowOrReplace(() => new ExtremeCasesWindow(_lastGroups, _lastSettings, groupIdx));
             }
         }
 
@@ -1332,7 +1337,8 @@ namespace ToolArmory
             if (HomeSettingsButton != null) HomeSettingsButton.Content = Loc.T("btn.settings");
             if (HomeDatabasesButton != null) HomeDatabasesButton.Content = Loc.T("btn.databases");
             if (HomeShortcutsButton != null) HomeShortcutsButton.ToolTip = Loc.T("hk.btn_tip");
-            if (BackToLauncherButton != null) BackToLauncherButton.Content = Loc.T("home.back");
+            if (HatchShortcutsButton != null) HatchShortcutsButton.ToolTip = Loc.T("hk.btn_tip");
+            if (BackToLauncherButton != null) BackToLauncherButton.Content = "🏠 " + Loc.T("home.back");
 
             if (HomeCatSwText != null) HomeCatSwText.Text = Loc.T("home.cat.sw");
             if (HomeCatStructText != null) HomeCatStructText.Text = Loc.T("home.cat.struct");

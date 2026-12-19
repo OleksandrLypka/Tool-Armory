@@ -27,8 +27,8 @@ namespace ToolArmory
         private int _viewMonth = DateTime.Today.Month;
         private DateTime _selectedDate = DateTime.Today;
         private readonly HashSet<DateTime> _selectedDates = new() { DateTime.Today };
-        private bool _loadingEditor;
-        private bool _updatingVac;
+        private bool _loadingEditor = true;
+        private bool _updatingVac = true;
         private VacationCalcResult _lastVacResult;
         private UndoRedoController _undo;
 
@@ -51,7 +51,12 @@ namespace ToolArmory
             _updatingVac = true;
             VacStartPicker.SelectedDate = DateTime.Today.AddDays(1);
             VacAnnualBox.Text = _data.AnnualVacationDays.ToString(CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(_data.VacationSplitSpec))
+                _data.VacationSplitSpec = _data.AnnualVacationDays > 14 ? $"14+{_data.AnnualVacationDays - 14}" : _data.AnnualVacationDays.ToString(CultureInfo.InvariantCulture);
+            VacSplitBox.Text = _data.VacationSplitSpec;
             _updatingVac = false;
+            _loadingEditor = false;
+            RebuildVacationSplitButtons();
             RecalcVacation(syncEndPicker: true);
             _undo = UndoRedoManager.Attach(this, CaptureSnapshot, RestoreSnapshot);
 
@@ -292,6 +297,14 @@ namespace ToolArmory
                     : Loc.T("cal.vac.bal.rem_over", Math.Abs(bal.RemainingInPeriod), bal.AnnualAllowance);
 
                 VacBalanceDetailsText.Text = Loc.T("cal.vac.bal.det_nohire", bal.UsedInPeriod);
+            }
+
+            var chunks = WorkCalendarStore.ParseVacationSplit(_data.VacationSplitSpec, _data.AnnualVacationDays);
+            if (chunks.Count > 1)
+            {
+                string splitLine = WorkCalendarStore.FormatVacationSplitProgress(chunks, bal.UsedInPeriod, bal.TakenBlocksInPeriod);
+                if (!string.IsNullOrWhiteSpace(splitLine))
+                    VacBalanceDetailsText.Text += Environment.NewLine + splitLine;
             }
         }
 
@@ -781,9 +794,19 @@ namespace ToolArmory
 
         private void VacAnnualBox_LostFocus(object sender, RoutedEventArgs e)
         {
+            if (_data == null) return;
             if (int.TryParse(VacAnnualBox.Text?.Trim(), out int val) && val >= 1 && val <= 365)
             {
                 _data.AnnualVacationDays = val;
+                var chunks = WorkCalendarStore.ParseVacationSplit(_data.VacationSplitSpec, val);
+                if (chunks.Sum() != val && val > 14)
+                {
+                    _data.VacationSplitSpec = $"14+{val - 14}";
+                    _updatingVac = true;
+                    VacSplitBox.Text = _data.VacationSplitSpec;
+                    _updatingVac = false;
+                    RebuildVacationSplitButtons();
+                }
                 WorkCalendarStore.Save(_data);
                 RecalcVacation(syncEndPicker: false);
             }
@@ -791,6 +814,134 @@ namespace ToolArmory
             {
                 VacAnnualBox.Text = _data.AnnualVacationDays.ToString(CultureInfo.InvariantCulture);
             }
+        }
+
+        private void VacSplitBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_updatingVac || _data == null || VacSplitBox == null) return;
+            var chunks = WorkCalendarStore.ParseVacationSplit(VacSplitBox.Text, 0);
+            if (chunks.Count == 0) return;
+
+            int sum = chunks.Sum();
+            if (sum >= 1 && sum <= 365)
+            {
+                _data.VacationSplitSpec = string.Join("+", chunks);
+                _data.AnnualVacationDays = sum;
+                _updatingVac = true;
+                VacAnnualBox.Text = sum.ToString(CultureInfo.InvariantCulture);
+                _updatingVac = false;
+                RebuildVacationSplitButtons();
+                RecalcVacation(syncEndPicker: false);
+            }
+        }
+
+        private void VacSplitBox_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (_data == null || VacSplitBox == null) return;
+            var chunks = WorkCalendarStore.ParseVacationSplit(VacSplitBox.Text, _data.AnnualVacationDays);
+            _data.VacationSplitSpec = string.Join("+", chunks);
+            int sum = chunks.Sum();
+            if (sum >= 1 && sum <= 365)
+                _data.AnnualVacationDays = sum;
+            _updatingVac = true;
+            VacSplitBox.Text = _data.VacationSplitSpec;
+            VacAnnualBox.Text = _data.AnnualVacationDays.ToString(CultureInfo.InvariantCulture);
+            _updatingVac = false;
+            WorkCalendarStore.Save(_data);
+            RebuildVacationSplitButtons();
+            RecalcVacation(syncEndPicker: false);
+        }
+
+        private void RebuildVacationSplitButtons()
+        {
+            if (VacSplitButtonsPanel == null) return;
+            VacSplitButtonsPanel.Children.Clear();
+            var chunks = WorkCalendarStore.ParseVacationSplit(_data.VacationSplitSpec, _data.AnnualVacationDays);
+            for (int i = 0; i < chunks.Count; i++)
+            {
+                int days = chunks[i];
+                var btn = new Button
+                {
+                    Content = Loc.T("cal.vac.split.btn", i + 1, days),
+                    Tag = days.ToString(CultureInfo.InvariantCulture),
+                    Padding = new Thickness(8, 3, 8, 3),
+                    Margin = new Thickness(0, 0, 5, 4),
+                    FontSize = 11,
+                    FontWeight = FontWeights.SemiBold,
+                    Background = ThemeManager.AdaptiveBrush("#EFF6FF", "#1E3A8A"),
+                    BorderBrush = ThemeManager.AdaptiveBrush("#93C5FD", "#3B82F6"),
+                    Foreground = ThemeManager.AdaptiveBrush("#1E3A8A", "#DBEAFE"),
+                    Cursor = System.Windows.Input.Cursors.Hand
+                };
+                btn.Click += VacPresetDays_Click;
+                VacSplitButtonsPanel.Children.Add(btn);
+            }
+
+            if (chunks.Count >= 2)
+            {
+                var swapBtn = new Button
+                {
+                    Content = Loc.T("cal.vac.split.swap"),
+                    ToolTip = Loc.T("cal.vac.split.swap.tip"),
+                    Padding = new Thickness(7, 3, 7, 3),
+                    Margin = new Thickness(0, 0, 0, 4),
+                    FontSize = 11,
+                    Cursor = System.Windows.Input.Cursors.Hand
+                };
+                swapBtn.Click += VacSwapSplit_Click;
+                VacSplitButtonsPanel.Children.Add(swapBtn);
+            }
+        }
+
+        private void VacSwapSplit_Click(object sender, RoutedEventArgs e)
+        {
+            var chunks = WorkCalendarStore.ParseVacationSplit(_data.VacationSplitSpec, _data.AnnualVacationDays);
+            if (chunks.Count < 2) return;
+            chunks.Reverse();
+            _data.VacationSplitSpec = string.Join("+", chunks);
+            _updatingVac = true;
+            VacSplitBox.Text = _data.VacationSplitSpec;
+            _updatingVac = false;
+            WorkCalendarStore.Save(_data);
+            RebuildVacationSplitButtons();
+            RecalcVacation(syncEndPicker: false);
+        }
+
+        private void VacFirstHalf_Click(object sender, RoutedEventArgs e)
+        {
+            // Keep whichever duration is currently selected in VacDaysBox (e.g. 12 or 14) and anchor to the 1st of the month
+            var baseDt = VacStartPicker.SelectedDate ?? _selectedDate;
+            _updatingVac = true;
+            VacStartPicker.SelectedDate = new DateTime(baseDt.Year, baseDt.Month, 1);
+            _updatingVac = false;
+            RecalcVacation(syncEndPicker: true);
+        }
+
+        private void VacSecondHalf_Click(object sender, RoutedEventArgs e)
+        {
+            // Keep whichever duration is currently selected in VacDaysBox (e.g. 12 or 14) and anchor so it finishes at month end
+            var baseDt = VacStartPicker.SelectedDate ?? _selectedDate;
+            int days = int.TryParse(VacDaysBox.Text?.Trim(), out int d) ? Math.Clamp(d, 1, 365) : 12;
+            bool workOnly = VacModeCombo?.SelectedIndex == 1;
+            bool skipHol = VacSkipHolidaysCheck?.IsChecked == true;
+
+            DateTime monthEnd = new DateTime(baseDt.Year, baseDt.Month, DateTime.DaysInMonth(baseDt.Year, baseDt.Month));
+            DateTime cur = monthEnd;
+            int counted = 0;
+            int guard = 0;
+            while (counted < days && guard++ < 400)
+            {
+                bool isWknd = cur.DayOfWeek == DayOfWeek.Saturday || cur.DayOfWeek == DayOfWeek.Sunday;
+                bool isHol = skipHol && _data.Days.TryGetValue(WorkCalendarStore.Key(cur), out var r) && r?.Status == WorkDayStatus.Holiday;
+                bool counts = workOnly ? (!isWknd && !isHol) : !isHol;
+                if (counts) counted++;
+                if (counted < days) cur = cur.AddDays(-1);
+            }
+
+            _updatingVac = true;
+            VacStartPicker.SelectedDate = cur;
+            _updatingVac = false;
+            RecalcVacation(syncEndPicker: true);
         }
 
         private void VacInputs_Changed(object sender, RoutedEventArgs e) => RecalcVacation(syncEndPicker: true);
@@ -835,7 +986,7 @@ namespace ToolArmory
 
         private void RecalcVacation(bool syncEndPicker)
         {
-            if (_updatingVac || VacStartPicker == null || VacDaysBox == null || VacResultDatesText == null) return;
+            if (_updatingVac || _data == null || VacStartPicker == null || VacDaysBox == null || VacResultDatesText == null) return;
             DateTime start = VacStartPicker.SelectedDate?.Date ?? DateTime.Today;
             int days = int.TryParse(VacDaysBox.Text?.Trim(), out int d) ? Math.Clamp(d, 1, 365) : 14;
             if (int.TryParse(VacAnnualBox?.Text?.Trim(), out int ann) && ann >= 1 && ann <= 365)

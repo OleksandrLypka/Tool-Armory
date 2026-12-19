@@ -840,8 +840,7 @@ namespace ToolArmory
 
         private void OpenMacros_Click(object sender, RoutedEventArgs e)
         {
-            var win = new SolidWorksMacroWindow();
-            win.Show();
+            WindowManager.ShowOrFocus<SolidWorksMacroWindow>();
         }
 
         // ── SEARCH, FOLDER, GLOBAL EXPORT / IMPORT ──

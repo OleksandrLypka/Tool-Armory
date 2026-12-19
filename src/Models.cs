@@ -266,6 +266,22 @@ namespace ToolArmory
         public bool PrintIncludeSubfolders { get; set; } = false;
         public List<SavedPrintQueueItem> PrintQueue { get; set; } = new();
 
+        // Blank sheet / plotter paper print dialog persisted state
+        public string BlankSheetPrinterName { get; set; } = "";
+        public int BlankSheetFormatIndex { get; set; } = 3; // 0: A4, 1: A3, 2: A2, 3: A1, 4: A0, 5: Custom
+        public bool BlankSheetLandscape { get; set; } = false; // Portrait default (594mm fits 610mm roll for A1)
+        public int BlankSheetModeIndex { get; set; } = 0; // 0: Micro corner marks, 1: Thin border, 2: 10mm grid, 3: Strictly blank
+        public double BlankSheetCustomWMm { get; set; } = 610.0;
+        public double BlankSheetCustomHMm { get; set; } = 1000.0;
+        public int BlankSheetCopies { get; set; } = 1;
+        public string BlankSheetPaperSource { get; set; } = "Auto";
+
+        // Gear & Sprocket hub bore / DIN 6885 keyway persisted state
+        public double GearBoreDiaMm { get; set; } = 16.0;
+        public bool GearIncludeKeyway { get; set; } = true;
+        public double SprocketBoreDiaMm { get; set; } = 20.0;
+        public bool SprocketIncludeKeyway { get; set; } = true;
+
         // Scale calculator QoL state
         public double ScaleWrittenMm { get; set; } = 1000.0;
         public double ScaleMeasuredMm { get; set; } = 50.0;
@@ -323,19 +339,30 @@ namespace ToolArmory
         public string DxfFixHoleLayer { get; set; } = "GRAV";
         public bool DxfFixMergeCountersinks { get; set; } = true;
 
-        // SolidWorks Hole Wizard Ø1mm new-configuration macro state
+        // SolidWorks Hole Wizard Ø2mm new-configuration macro state
         public int MacroHoleWzdMode { get; set; } = 0;
-        public string MacroHoleWzdConfigName { get; set; } = "DXF_1mm";
-        public double MacroHoleWzdDiaMm { get; set; } = 1.0;
+        public string MacroHoleWzdConfigName { get; set; } = "DXF_2mm";
+        public double MacroHoleWzdDiaMm { get; set; } = 2.0;
         public string MacroHoleWzdFilter { get; set; } = "";
         public bool MacroHoleWzdMakeCut { get; set; } = true;
         public bool MacroHoleWzdReturnOrig { get; set; } = false;
+        public bool HasUpdatedHoleWzdDefault2mm { get; set; } = false;
 
         // SolidWorks batch property migration & preset seeding state
         public bool MacroPropOverwriteTarget { get; set; } = false;
         public bool MacroPropCreateMissing { get; set; } = false;
         public bool HasSeededEskdNormPreset { get; set; } = false;
         public bool HasSeededEskdInitPreset { get; set; } = false;
+
+        // SolidWorks batch Save As Previous Version state
+        public int MacroPrevVerMode { get; set; } = 0;
+        public string MacroPrevVerFolder { get; set; } = "";
+        public string MacroPrevVerPrefix { get; set; } = "";
+        public string MacroPrevVerSuffix { get; set; } = "";
+        public bool MacroPrevVerIncludeRefs { get; set; } = true;
+        public bool MacroPrevVerIncludeToolbox { get; set; } = false;
+        public bool MacroPrevVerPreserveSub { get; set; } = true;
+        public bool MacroPrevVerSkipExisting { get; set; } = true;
 
         // Stairs & Railing configurator persisted state
         public double StairsHeightMm { get; set; } = 2800.0;

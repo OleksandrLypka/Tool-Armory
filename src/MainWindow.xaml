@@ -249,18 +249,33 @@
                             <TextBlock x:Name="CardThreadsDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="Databases_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatLayout}">
-                        <StackPanel>
-                            <TextBlock x:Name="CardDbTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
-                            <TextBlock x:Name="CardDbDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                        </StackPanel>
-                    </Button>
                 </WrapPanel>
             </StackPanel>
         </ScrollViewer>
 
         <!-- ==================== HATCH GROUPER WORKSPACE ==================== -->
-        <Grid x:Name="HatchWorkspaceView" Margin="8" Visibility="Collapsed">
+        <Grid x:Name="HatchWorkspaceView" Visibility="Collapsed">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Unified top chrome strip matching all standalone tool windows -->
+        <Border Grid.Row="0" Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}"
+                BorderThickness="0,0,0,1" Padding="10,6">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="BackToLauncherButton" Click="BackToLauncher_Click" Padding="10,4"
+                        FontWeight="SemiBold" HorizontalAlignment="Left" Cursor="Hand"
+                        Background="{DynamicResource TaSurface}" BorderBrush="{DynamicResource TaAccentBorder}"
+                        Foreground="{DynamicResource TaAccentText}" />
+                <Button x:Name="HatchShortcutsButton" Click="Shortcuts_Click" Content="⌨"
+                        Padding="8,4" Margin="8,0,0,0" FontSize="12" Cursor="Hand"
+                        Background="{DynamicResource TaSurface}" BorderBrush="{DynamicResource TaBorder}"
+                        Foreground="{DynamicResource TaText}" />
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="8">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="210" />
             <ColumnDefinition Width="*" />
@@ -306,7 +321,6 @@
                 <TextBox x:Name="LapHBox" Text="25" Width="40" Margin="4,0,12,0" />
             </WrapPanel>
             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                <Button x:Name="BackToLauncherButton" Click="BackToLauncher_Click" Padding="10,4" Margin="0,0,10,0" FontWeight="SemiBold" Background="#EFF6FF" BorderBrush="#93C5FD" />
                 <Button x:Name="GroupButton" Click="Group_Click" Padding="12,4" Margin="0,0,8,0" />
                 <Button x:Name="VisualizerButton" Click="Visualizer_Click" Padding="12,4" Margin="0,0,8,0" />
                 <Button x:Name="ExtremesButton" Click="Extremes_Click" Padding="12,4" Margin="0,0,8,0" />
@@ -430,6 +444,7 @@
                 </TabItem>
             </TabControl>
         </DockPanel>
+        </Grid>
         </Grid>
     </Grid>
 </Window>

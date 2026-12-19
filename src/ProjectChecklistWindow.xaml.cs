@@ -805,8 +805,7 @@ namespace ToolArmory
         private void CheckDrawings_Click(object sender, RoutedEventArgs e)
         {
             string dir = ProjFolderBox.Text?.Trim();
-            var win = new DrawingCoverageWindow(dir);
-            win.Show();
+            WindowManager.ShowOrReplace(() => new DrawingCoverageWindow(dir));
         }
 
         private void NewDefaultItemBox_KeyDown(object sender, KeyEventArgs e)

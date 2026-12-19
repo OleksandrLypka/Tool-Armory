@@ -20,6 +20,17 @@ namespace ToolArmory
 
         private static bool _registered;
 
+        public static readonly DependencyProperty IsDisabledProperty =
+            DependencyProperty.RegisterAttached(
+                "IsDisabled",
+                typeof(bool),
+                typeof(MathExpressionHelper),
+                new PropertyMetadata(false));
+
+        public static bool GetIsDisabled(DependencyObject obj) => (bool)obj.GetValue(IsDisabledProperty);
+
+        public static void SetIsDisabled(DependencyObject obj, bool value) => obj.SetValue(IsDisabledProperty, value);
+
         public static void RegisterGlobalTextBoxHook()
         {
             if (_registered) return;
@@ -57,7 +68,7 @@ namespace ToolArmory
 
         public static bool TryApplyToTextBox(TextBox tb)
         {
-            if (tb == null || tb.IsReadOnly || !tb.IsEnabled || tb.AcceptsReturn)
+            if (tb == null || tb.IsReadOnly || !tb.IsEnabled || tb.AcceptsReturn || GetIsDisabled(tb))
                 return false;
 
             string raw = tb.Text;

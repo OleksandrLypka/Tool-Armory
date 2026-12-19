@@ -50,6 +50,8 @@ namespace ToolArmory
     {
         public double StandardDayHours { get; set; } = 8.0;
         public int AnnualVacationDays { get; set; } = 24;
+        /// <summary>Optional vacation split specification, e.g. "14+12" or "14+10".</summary>
+        public string VacationSplitSpec { get; set; } = "14+10";
         /// <summary>Key = "yyyy-MM-dd"</summary>
         public Dictionary<string, WorkDayRecord> Days { get; set; } = new(StringComparer.Ordinal);
     }
@@ -84,6 +86,7 @@ namespace ToolArmory
         public int AnnualAllowance { get; set; }
         public int UsedInPeriod { get; set; }
         public int RemainingInPeriod => AnnualAllowance - UsedInPeriod;
+        public List<int> TakenBlocksInPeriod { get; set; } = new();
         public double AccruedSinceHire { get; set; }
         public int UsedTotalSinceHire { get; set; }
         public double RemainingAccrued => AccruedSinceHire - UsedTotalSinceHire;
@@ -282,6 +285,105 @@ namespace ToolArmory
             return (new DateTime(refDay.Year, 1, 1), new DateTime(refDay.Year, 12, 31), refDay.Year, false);
         }
 
+        public static List<int> ParseVacationSplit(string spec, int fallbackAnnual)
+        {
+            var parts = new List<int>();
+            if (!string.IsNullOrWhiteSpace(spec))
+            {
+                string[] tokens = spec.Split(new[] { '+', ',', ';', '/', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (string t in tokens)
+                {
+                    if (int.TryParse(t.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) && v >= 1 && v <= 365)
+                        parts.Add(v);
+                }
+            }
+            if (parts.Count == 0 && fallbackAnnual > 0)
+            {
+                if (fallbackAnnual > 14)
+                {
+                    parts.Add(14);
+                    parts.Add(fallbackAnnual - 14);
+                }
+                else
+                {
+                    parts.Add(fallbackAnnual);
+                }
+            }
+            return parts;
+        }
+
+        public static string FormatVacationSplitProgress(
+            IReadOnlyList<int> chunks,
+            int usedInPeriod,
+            IReadOnlyList<int> takenBlocks = null)
+        {
+            if (chunks == null || chunks.Count == 0) return "";
+
+            int n = chunks.Count;
+            var takenPerChunk = new int[n];
+            var blocks = (takenBlocks != null && takenBlocks.Count > 0)
+                ? takenBlocks.Where(b => b > 0).OrderByDescending(b => b).ToList()
+                : (usedInPeriod > 0 ? new List<int> { usedInPeriod } : new List<int>());
+
+            // Order-independent matching: exact remaining-size match first (so 12+14 or 14+12 works in any order!)
+            foreach (int block in blocks)
+            {
+                int rem = block;
+                int exactIdx = -1;
+                for (int i = 0; i < n; i++)
+                {
+                    if (chunks[i] - takenPerChunk[i] == rem)
+                    {
+                        exactIdx = i;
+                        break;
+                    }
+                }
+                if (exactIdx >= 0)
+                {
+                    takenPerChunk[exactIdx] += rem;
+                    continue;
+                }
+
+                // Otherwise fill chunks greedily, preferring the tightest chunk that fits the block
+                int bestFitIdx = -1;
+                int bestLeft = int.MaxValue;
+                for (int i = 0; i < n; i++)
+                {
+                    int left = chunks[i] - takenPerChunk[i];
+                    if (left >= rem && left < bestLeft)
+                    {
+                        bestLeft = left;
+                        bestFitIdx = i;
+                    }
+                }
+                if (bestFitIdx >= 0)
+                {
+                    takenPerChunk[bestFitIdx] += rem;
+                    continue;
+                }
+
+                for (int i = 0; i < n && rem > 0; i++)
+                {
+                    int left = chunks[i] - takenPerChunk[i];
+                    if (left <= 0) continue;
+                    int take = Math.Min(left, rem);
+                    takenPerChunk[i] += take;
+                    rem -= take;
+                }
+            }
+
+            var segs = new List<string>();
+            for (int i = 0; i < n; i++)
+            {
+                int size = chunks[i];
+                int takenHere = takenPerChunk[i];
+                int leftHere = Math.Max(0, size - takenHere);
+                string mark = leftHere == 0 ? "✅" : (takenHere > 0 ? "⏳" : "○");
+                segs.Add(Loc.T("cal.vac.split.part", i + 1, mark, takenHere, size, leftHere));
+            }
+            return string.Join("  •  ", segs);
+        }
+
         public static VacationBalanceSummary ComputeVacationBalance(WorkCalendarData data, DateTime asOfDate)
         {
             DateTime refDay = asOfDate.Date;
@@ -289,7 +391,7 @@ namespace ToolArmory
             var (periodStart, periodEnd, yearNum, basedOnHire) = GetWorkingYearRange(refDay, hireDate);
             int allowance = data?.AnnualVacationDays > 0 ? data.AnnualVacationDays : 24;
 
-            int usedInPeriod = 0;
+            var periodVacDates = new List<DateTime>();
             int usedTotalSinceHire = 0;
             if (data?.Days != null)
             {
@@ -299,11 +401,47 @@ namespace ToolArmory
                     if (!TryParseKey(kv.Key, out var d)) continue;
                     DateTime day = d.Date;
                     if (day >= periodStart && day <= periodEnd)
-                        usedInPeriod++;
+                        periodVacDates.Add(day);
                     if (hireDate.HasValue && day >= hireDate.Value.Date)
                         usedTotalSinceHire++;
                 }
             }
+
+            // Group vacation dates in the current period into contiguous vacation blocks
+            periodVacDates.Sort();
+            var blocks = new List<int>();
+            int curBlock = 0;
+            DateTime? prev = null;
+            foreach (var dt in periodVacDates)
+            {
+                if (!prev.HasValue)
+                {
+                    curBlock = 1;
+                }
+                else
+                {
+                    // Treat gap separated only by weekends or holidays as part of the same vacation trip
+                    bool contiguous = true;
+                    for (var mid = prev.Value.AddDays(1); mid < dt; mid = mid.AddDays(1))
+                    {
+                        bool isWknd = mid.DayOfWeek == DayOfWeek.Saturday || mid.DayOfWeek == DayOfWeek.Sunday;
+                        bool isHol = data.Days.TryGetValue(Key(mid), out var mr) && mr?.Status == WorkDayStatus.Holiday;
+                        if (!isWknd && !isHol)
+                        {
+                            contiguous = false;
+                            break;
+                        }
+                    }
+                    if (contiguous) curBlock++;
+                    else
+                    {
+                        blocks.Add(curBlock);
+                        curBlock = 1;
+                    }
+                }
+                prev = dt;
+            }
+            if (curBlock > 0) blocks.Add(curBlock);
 
             double accrued = 0;
             if (hireDate.HasValue && refDay >= hireDate.Value.Date)
@@ -319,7 +457,8 @@ namespace ToolArmory
                 PeriodEnd = periodEnd,
                 WorkingYearNumber = yearNum,
                 AnnualAllowance = allowance,
-                UsedInPeriod = usedInPeriod,
+                UsedInPeriod = periodVacDates.Count,
+                TakenBlocksInPeriod = blocks,
                 AccruedSinceHire = accrued,
                 UsedTotalSinceHire = usedTotalSinceHire
             };

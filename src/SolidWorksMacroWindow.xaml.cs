@@ -94,6 +94,7 @@ namespace ToolArmory
 
             string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             ExportFolderBox.Text = Path.Combine(desktop, "Export");
+            PrevVerFolderBox.Text = Path.Combine(desktop, "SW_PreviousVersion");
 
             LoadRememberedMacroFields(swDict);
             ReloadPropPresets();
@@ -129,14 +130,67 @@ namespace ToolArmory
             EmptyFoldersTempCheck.IsChecked = s.EmptyFoldersIgnoreTemp;
             EmptyFoldersPreviewCheck.IsChecked = s.EmptyFoldersPreviewOnly;
 
+            // One-time upgrade of legacy DXF_1mm / 1.0 mm default to DXF_2mm / 2.0 mm
+            string hwCfg = string.IsNullOrWhiteSpace(s.MacroHoleWzdConfigName) ? "DXF_2mm" : s.MacroHoleWzdConfigName;
+            double hwDiaInit = s.MacroHoleWzdDiaMm > 0 ? s.MacroHoleWzdDiaMm : 2.0;
+            if (!s.HasUpdatedHoleWzdDefault2mm)
+            {
+                if (string.Equals(hwCfg, "DXF_1mm", StringComparison.OrdinalIgnoreCase) && Math.Abs(hwDiaInit - 1.0) < 1e-6)
+                {
+                    hwCfg = "DXF_2mm";
+                    hwDiaInit = 2.0;
+                }
+                string finalCfg = hwCfg;
+                double finalDia = hwDiaInit;
+                SettingsStore.Update(st =>
+                {
+                    st.MacroHoleWzdConfigName = finalCfg;
+                    st.MacroHoleWzdDiaMm = finalDia;
+                    st.HasUpdatedHoleWzdDefault2mm = true;
+                });
+            }
+
             HoleWzdModeCombo.SelectedIndex = Math.Clamp(s.MacroHoleWzdMode, 0, 2);
-            HoleWzdConfigNameBox.Text = string.IsNullOrWhiteSpace(s.MacroHoleWzdConfigName) ? "DXF_1mm" : s.MacroHoleWzdConfigName;
-            HoleWzdDiaBox.Text = s.MacroHoleWzdDiaMm.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            HoleWzdConfigNameBox.Text = hwCfg;
+            HoleWzdDiaBox.Text = hwDiaInit.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
             HoleWzdFilterBox.Text = s.MacroHoleWzdFilter ?? "";
             HoleWzdCutCheck.IsChecked = s.MacroHoleWzdMakeCut;
             HoleWzdReturnOrigCheck.IsChecked = s.MacroHoleWzdReturnOrig;
             PropOverwriteTargetCheck.IsChecked = s.MacroPropOverwriteTarget;
             PropCreateMissingCheck.IsChecked = s.MacroPropCreateMissing;
+
+            SelectPrevVerModeCombo(s.MacroPrevVerMode);
+            if (!string.IsNullOrWhiteSpace(s.MacroPrevVerFolder))
+                PrevVerFolderBox.Text = s.MacroPrevVerFolder;
+            PrevVerPrefixBox.Text = s.MacroPrevVerPrefix ?? "";
+            PrevVerSuffixBox.Text = s.MacroPrevVerSuffix ?? "";
+            PrevVerRefsCheck.IsChecked = s.MacroPrevVerIncludeRefs;
+            PrevVerToolboxCheck.IsChecked = s.MacroPrevVerIncludeToolbox;
+            PrevVerPreserveSubCheck.IsChecked = s.MacroPrevVerPreserveSub;
+            PrevVerSkipExistingCheck.IsChecked = s.MacroPrevVerSkipExisting;
+        }
+
+        private void SelectPrevVerModeCombo(int modeOrYear)
+        {
+            string tagStr = modeOrYear.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            for (int i = 0; i < PrevVerTargetCombo.Items.Count; i++)
+            {
+                if (PrevVerTargetCombo.Items[i] is ComboBoxItem cbi &&
+                    string.Equals(cbi.Tag as string, tagStr, StringComparison.Ordinal))
+                {
+                    PrevVerTargetCombo.SelectedIndex = i;
+                    return;
+                }
+            }
+            PrevVerTargetCombo.SelectedIndex = 0;
+        }
+
+        private int ReadPrevVerModeCombo()
+        {
+            if (PrevVerTargetCombo.SelectedItem is ComboBoxItem cbi &&
+                int.TryParse(cbi.Tag as string, out int val))
+                return val;
+            return 0;
         }
 
         private void SaveRememberedMacroFields()
@@ -166,13 +220,22 @@ namespace ToolArmory
                 s.EmptyFoldersPreviewOnly = EmptyFoldersPreviewCheck.IsChecked == true;
 
                 s.MacroHoleWzdMode = Math.Max(0, HoleWzdModeCombo.SelectedIndex);
-                s.MacroHoleWzdConfigName = string.IsNullOrWhiteSpace(HoleWzdConfigNameBox.Text) ? "DXF_1mm" : HoleWzdConfigNameBox.Text.Trim();
-                s.MacroHoleWzdDiaMm = double.TryParse((HoleWzdDiaBox.Text ?? "").Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double hwd) && hwd > 0 ? hwd : 1.0;
+                s.MacroHoleWzdConfigName = string.IsNullOrWhiteSpace(HoleWzdConfigNameBox.Text) ? "DXF_2mm" : HoleWzdConfigNameBox.Text.Trim();
+                s.MacroHoleWzdDiaMm = double.TryParse((HoleWzdDiaBox.Text ?? "").Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double hwd) && hwd > 0 ? hwd : 2.0;
                 s.MacroHoleWzdFilter = HoleWzdFilterBox.Text?.Trim() ?? "";
                 s.MacroHoleWzdMakeCut = HoleWzdCutCheck.IsChecked == true;
                 s.MacroHoleWzdReturnOrig = HoleWzdReturnOrigCheck.IsChecked == true;
                 s.MacroPropOverwriteTarget = PropOverwriteTargetCheck.IsChecked == true;
                 s.MacroPropCreateMissing = PropCreateMissingCheck.IsChecked == true;
+
+                s.MacroPrevVerMode = ReadPrevVerModeCombo();
+                s.MacroPrevVerFolder = PrevVerFolderBox.Text?.Trim() ?? "";
+                s.MacroPrevVerPrefix = PrevVerPrefixBox.Text ?? "";
+                s.MacroPrevVerSuffix = PrevVerSuffixBox.Text ?? "";
+                s.MacroPrevVerIncludeRefs = PrevVerRefsCheck.IsChecked == true;
+                s.MacroPrevVerIncludeToolbox = PrevVerToolboxCheck.IsChecked == true;
+                s.MacroPrevVerPreserveSub = PrevVerPreserveSubCheck.IsChecked == true;
+                s.MacroPrevVerSkipExisting = PrevVerSkipExistingCheck.IsChecked == true;
             });
         }
 
@@ -262,6 +325,7 @@ namespace ToolArmory
 
             PropertiesConfigPanel.Visibility = macro.Kind == MacroKind.BuiltInProperties ? Visibility.Visible : Visibility.Collapsed;
             ExportConfigPanel.Visibility = macro.Kind == MacroKind.BuiltInExportPdfStep ? Visibility.Visible : Visibility.Collapsed;
+            SavePrevVerConfigPanel.Visibility = macro.Kind == MacroKind.BuiltInSavePreviousVersion ? Visibility.Visible : Visibility.Collapsed;
             SheetMetalConfigPanel.Visibility = macro.Kind == MacroKind.BuiltInSheetMetalThickness ? Visibility.Visible : Visibility.Collapsed;
             SheetFormatConfigPanel.Visibility = macro.Kind == MacroKind.BuiltInReplaceSheetFormat ? Visibility.Visible : Visibility.Collapsed;
             FindNotesConfigPanel.Visibility = macro.Kind == MacroKind.BuiltInFindReplaceNotes ? Visibility.Visible : Visibility.Collapsed;
@@ -375,15 +439,15 @@ namespace ToolArmory
 
             string queueFolder = _queue.FirstOrDefault()?.FolderPath;
             if (macro.Kind == MacroKind.BuiltInLaunchPrint)
-                new SolidWorksPrintWindow { Owner = this }.Show();
+                WindowManager.ShowOrFocus<SolidWorksPrintWindow>();
             else if (macro.Kind == MacroKind.BuiltInLaunchDxf)
-                new SolidWorksDxfExportWindow { Owner = this }.Show();
+                WindowManager.ShowOrFocus<SolidWorksDxfExportWindow>();
             else if (macro.Kind == MacroKind.BuiltInLaunchPropMerge)
                 OpenPropMerge_Click(sender, e);
             else if (macro.Kind == MacroKind.BuiltInLaunchRenumber)
-                new BatchRenumberWindow(queueFolder) { Owner = this }.Show();
+                WindowManager.ShowOrReplace(() => new BatchRenumberWindow(queueFolder));
             else if (macro.Kind == MacroKind.BuiltInLaunchDrwCheck)
-                new DrawingCoverageWindow(queueFolder) { Owner = this }.Show();
+                WindowManager.ShowOrReplace(() => new DrawingCoverageWindow(queueFolder));
         }
 
         private void OpenPropMerge_Click(object sender, RoutedEventArgs e)
@@ -613,7 +677,7 @@ namespace ToolArmory
             {
                 var dlg = new OpenFileDialog
                 {
-                    Filter = "SolidWorks Files (*.sldprt;*.sldasm;*.slddrw)|*.sldprt;*.sldasm;*.slddrw"
+                    Filter = "SolidWorks Files & Templates (*.sldprt;*.sldasm;*.slddrw;*.prtdot;*.asmdot;*.drwdot)|*.sldprt;*.sldasm;*.slddrw;*.prtdot;*.asmdot;*.drwdot"
                 };
                 if (dlg.ShowDialog(this) != true) return;
                 samplePath = dlg.FileName;
@@ -665,7 +729,7 @@ namespace ToolArmory
             var dlg = new OpenFileDialog
             {
                 Multiselect = true,
-                Filter = "SolidWorks Files (*.sldprt;*.sldasm;*.slddrw)|*.sldprt;*.sldasm;*.slddrw|Parts (*.sldprt)|*.sldprt|Assemblies (*.sldasm)|*.sldasm|Drawings (*.slddrw)|*.slddrw"
+                Filter = "SolidWorks Files & Templates (*.sldprt;*.sldasm;*.slddrw;*.prtdot;*.asmdot;*.drwdot)|*.sldprt;*.sldasm;*.slddrw;*.prtdot;*.asmdot;*.drwdot|Parts (*.sldprt;*.prtdot)|*.sldprt;*.prtdot|Assemblies (*.sldasm;*.asmdot)|*.sldasm;*.asmdot|Drawings (*.slddrw;*.drwdot)|*.slddrw;*.drwdot|Templates (*.prtdot;*.asmdot;*.drwdot)|*.prtdot;*.asmdot;*.drwdot"
             };
             if (dlg.ShowDialog(this) == true)
                 AddPathsToQueue(dlg.FileNames);
@@ -675,14 +739,54 @@ namespace ToolArmory
         {
             var dlg = new OpenFolderDialog
             {
-                Title = Loc.T("swmacro.queue.addfolder")
+                Title = Loc.T("swmacro.queue.addfolder"),
+                Multiselect = true
             };
             if (dlg.ShowDialog(this) != true) return;
 
-            var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".sldprt", ".sldasm", ".slddrw" };
-            var files = Directory.EnumerateFiles(dlg.FolderName, "*.*", SearchOption.AllDirectories)
-                .Where(f => !Path.GetFileName(f).StartsWith("~$", StringComparison.Ordinal) && exts.Contains(Path.GetExtension(f)));
-            AddPathsToQueue(files);
+            string[] folders = dlg.FolderNames != null && dlg.FolderNames.Length > 0
+                ? dlg.FolderNames
+                : (!string.IsNullOrWhiteSpace(dlg.FolderName) ? new[] { dlg.FolderName } : Array.Empty<string>());
+            if (folders.Length == 0) return;
+
+            var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".sldprt", ".sldasm", ".slddrw", ".prtdot", ".asmdot", ".drwdot" };
+            var enumOpts = new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                IgnoreInaccessible = true,
+                AttributesToSkip = FileAttributes.ReparsePoint
+            };
+
+            var found = new List<string>();
+            foreach (string folder in folders)
+            {
+                if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) continue;
+                try
+                {
+                    foreach (string f in Directory.EnumerateFiles(folder, "*.*", enumOpts))
+                    {
+                        if (Path.GetFileName(f).StartsWith("~$", StringComparison.Ordinal)) continue;
+                        if (exts.Contains(Path.GetExtension(f)))
+                            found.Add(f);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    AppendLog($"[ERR] Folder scan failed ({folder}): {ex.Message}");
+                }
+            }
+
+            if (found.Count == 0)
+            {
+                AppendLog($"[QUEUE] 0 SolidWorks files found in: {string.Join(", ", folders)}");
+                return;
+            }
+
+            int before = _queue.Count;
+            AddPathsToQueue(found);
+            int added = _queue.Count - before;
+            if (added == 0)
+                AppendLog($"[QUEUE] All {found.Count} file(s) from selected folder(s) are already in queue.");
         }
 
         private void AddFromActiveAsm_Click(object sender, RoutedEventArgs e)
@@ -774,6 +878,15 @@ namespace ToolArmory
             var dlg = new OpenFolderDialog();
             if (dlg.ShowDialog(this) == true)
                 ExportFolderBox.Text = dlg.FolderName;
+        }
+
+        private void BrowsePrevVerFolder_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new OpenFolderDialog();
+            if (Directory.Exists(PrevVerFolderBox.Text?.Trim()))
+                dlg.InitialDirectory = PrevVerFolderBox.Text.Trim();
+            if (dlg.ShowDialog(this) == true)
+                PrevVerFolderBox.Text = dlg.FolderName;
         }
 
         private void BrowseSheetFormat_Click(object sender, RoutedEventArgs e)
@@ -1453,11 +1566,22 @@ namespace ToolArmory
                 HoleWizardOptions = new HoleWizardEngraveOptions
                 {
                     Mode = Math.Max(0, HoleWzdModeCombo.SelectedIndex),
-                    TargetConfigName = string.IsNullOrWhiteSpace(HoleWzdConfigNameBox.Text) ? "DXF_1mm" : HoleWzdConfigNameBox.Text.Trim(),
-                    TargetDiameterMm = double.TryParse((HoleWzdDiaBox.Text ?? "").Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double hwDia) && hwDia > 0 ? hwDia : 1.0,
+                    TargetConfigName = string.IsNullOrWhiteSpace(HoleWzdConfigNameBox.Text) ? "DXF_2mm" : HoleWzdConfigNameBox.Text.Trim(),
+                    TargetDiameterMm = double.TryParse((HoleWzdDiaBox.Text ?? "").Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double hwDia) && hwDia > 0 ? hwDia : 2.0,
                     NameFilter = HoleWzdFilterBox.Text?.Trim() ?? "",
                     MakeThroughCut = HoleWzdCutCheck.IsChecked == true,
                     ReturnToOriginalConfig = HoleWzdReturnOrigCheck.IsChecked == true
+                },
+                SavePrevVersionOptions = new SavePreviousVersionOptions
+                {
+                    TargetVersionMode = ReadPrevVerModeCombo(),
+                    OutputFolder = PrevVerFolderBox.Text?.Trim() ?? "",
+                    Prefix = PrevVerPrefixBox.Text ?? "",
+                    Suffix = PrevVerSuffixBox.Text ?? "",
+                    IncludeReferences = PrevVerRefsCheck.IsChecked == true,
+                    IncludeToolbox = PrevVerToolboxCheck.IsChecked == true,
+                    PreserveSubfolders = PrevVerPreserveSubCheck.IsChecked == true,
+                    SkipExisting = PrevVerSkipExistingCheck.IsChecked == true
                 }
             };
 

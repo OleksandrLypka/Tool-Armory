@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 
 namespace ToolArmory
@@ -34,20 +35,24 @@ namespace ToolArmory
             string ext = Path.GetExtension(path ?? "").ToLowerInvariant();
             return ext switch
             {
-                ".sldprt" => SwDocPART,
-                ".sldasm" => SwDocASSEMBLY,
-                ".slddrw" => SwDocDRAWING,
+                ".sldprt" or ".prtdot" => SwDocPART,
+                ".sldasm" or ".asmdot" => SwDocASSEMBLY,
+                ".slddrw" or ".drwdot" => SwDocDRAWING,
                 _ => 0
             };
         }
 
         public static string GetDocTypeLabel(string path)
         {
-            return GetDocTypeFromPath(path) switch
+            string ext = Path.GetExtension(path ?? "").ToLowerInvariant();
+            return ext switch
             {
-                SwDocPART => "PRT",
-                SwDocASSEMBLY => "ASM",
-                SwDocDRAWING => "DRW",
+                ".sldprt" => "PRT",
+                ".sldasm" => "ASM",
+                ".slddrw" => "DRW",
+                ".prtdot" => "PRTDOT",
+                ".asmdot" => "ASMDOT",
+                ".drwdot" => "DRWDOT",
                 _ => "?"
             };
         }
@@ -200,6 +205,10 @@ namespace ToolArmory
             {
                 return RunDeleteEmptyFolders(options.DeleteEmptyFoldersOptions, onLog, onProgress, ct);
             }
+            if (macro != null && macro.Kind == MacroKind.BuiltInSavePreviousVersion)
+            {
+                return RunSavePreviousVersionBatch(items, options, onItemUpdated, onLog, onProgress, ct);
+            }
 
             var result = new MacroRunResult { Total = items.Count };
             if (macro == null || items.Count == 0)
@@ -343,9 +352,13 @@ namespace ToolArmory
                 }
                 catch (Exception ex)
                 {
+                    Exception root = ex is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
+                    string errText = root is COMException cex
+                        ? $"{root.Message} (0x{cex.HResult:X8})"
+                        : root.Message;
                     result.Failed++;
-                    onItemUpdated?.Invoke(item, Loc.T("swmacro.status.error") + ": " + ex.Message);
-                    onLog?.Invoke($"[ERR] {item.FileName}: {ex.Message}");
+                    onItemUpdated?.Invoke(item, Loc.T("swmacro.status.error") + ": " + errText);
+                    onLog?.Invoke($"[ERR] {item.FileName}: {errText}");
                 }
                 finally
                 {
@@ -1166,6 +1179,464 @@ namespace ToolArmory
             }
         }
 
+        /// <summary>
+        /// Batch-exports SolidWorks drawings, assemblies, and parts to a previous SOLIDWORKS release
+        /// using IAdvancedSaveAsOptions.SaveAsPreviousVersion + ModifyItemsNameAndPath + IModelDocExtension.SaveAs3.
+        /// Processes Drawings first, then Assemblies, then Parts so linked references stay intact and aren't exported twice.
+        /// </summary>
+        private static MacroRunResult RunSavePreviousVersionBatch(
+            IReadOnlyList<MacroQueueItem> items,
+            MacroRunOptions options,
+            Action<MacroQueueItem, string> onItemUpdated,
+            Action<string> onLog,
+            Action<int, int> onProgress,
+            CancellationToken ct)
+        {
+            var result = new MacroRunResult { Total = items?.Count ?? 0 };
+            if (items == null || items.Count == 0)
+                return result;
+
+            options ??= new MacroRunOptions();
+            var opts = options.SavePrevVersionOptions ?? new SavePreviousVersionOptions();
+
+            object swApp = SolidWorksComHelper.GetOrLaunchSolidWorks(options.LaunchSwIfNotRunning);
+            onLog?.Invoke(Loc.T("swmacro.log.connected"));
+
+            int currentSwYear = DetectSolidWorksReleaseYear(swApp, out string revRaw);
+            int targetYear = ResolvePreviousVersionYear(opts.TargetVersionMode, currentSwYear);
+            int versionCode = SolidWorksYearToVersionCode(targetYear);
+
+            onLog?.Invoke($"[INFO] Running SOLIDWORKS {currentSwYear} (rev {revRaw}) -> Target: SOLIDWORKS {targetYear} (code {versionCode})");
+
+            if (currentSwYear > 0 && currentSwYear < 2024)
+                throw new InvalidOperationException(string.Format(Loc.T("swmacro.prevver.err_oldsw"), currentSwYear));
+            if (currentSwYear > 0 && targetYear >= currentSwYear)
+                throw new InvalidOperationException(string.Format(Loc.T("swmacro.prevver.err_target"), targetYear, currentSwYear));
+            if (currentSwYear > 0 && (currentSwYear - targetYear) > 2)
+                onLog?.Invoke($"[WARN] SOLIDWORKS {currentSwYear} natively supports up to 2 prior versions ({currentSwYear - 1}, {currentSwYear - 2}). Attempting {targetYear} as requested.");
+
+            string prefix = opts.Prefix ?? "";
+            string suffix = opts.Suffix ?? "";
+            bool hasNameChange = !string.IsNullOrEmpty(prefix) || !string.IsNullOrEmpty(suffix);
+
+            string commonRoot = FindCommonRootDirectory(items.Select(x => x.FilePath));
+            string outRoot = opts.OutputFolder?.Trim() ?? "";
+            if (string.IsNullOrWhiteSpace(outRoot))
+            {
+                string baseDir = !string.IsNullOrWhiteSpace(commonRoot)
+                    ? commonRoot
+                    : Path.GetDirectoryName(items[0].FilePath) ?? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                outRoot = Path.Combine(baseDir, $"SW_{targetYear}");
+            }
+            outRoot = Path.GetFullPath(outRoot);
+            Directory.CreateDirectory(outRoot);
+            onLog?.Invoke($"[INFO] Output folder: {outRoot}");
+
+            // Smart order: Drawings (.SLDDRW) -> Assemblies (.SLDASM) -> Parts (.SLDPRT)
+            var ordered = items
+                .OrderBy(x => GetDocTypeFromPath(x.FilePath) switch
+                {
+                    SwDocDRAWING => 0,
+                    SwDocASSEMBLY => 1,
+                    SwDocPART => 2,
+                    _ => 3
+                })
+                .ToList();
+
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                var item = ordered[i];
+                onProgress?.Invoke(i, ordered.Count);
+
+                int docType = GetDocTypeFromPath(item.FilePath);
+                if (docType == 0)
+                {
+                    result.Skipped++;
+                    onItemUpdated?.Invoke(item, Loc.T("swmacro.status.skipped"));
+                    onLog?.Invoke($"[SKIP] {item.FileName}");
+                    continue;
+                }
+
+                if (!File.Exists(item.FilePath))
+                {
+                    result.Failed++;
+                    onItemUpdated?.Invoke(item, Loc.T("swmacro.status.notfound"));
+                    onLog?.Invoke($"[ERR] {item.FileName}: file not found");
+                    continue;
+                }
+
+                string srcFull = Path.GetFullPath(item.FilePath);
+                string srcDir = Path.GetDirectoryName(srcFull) ?? "";
+                string targetDir = ResolvePreviousVersionTargetDir(srcDir, commonRoot, outRoot, opts.PreserveSubfolders, targetYear, hasNameChange);
+                string targetName = prefix + Path.GetFileNameWithoutExtension(srcFull) + suffix + Path.GetExtension(srcFull);
+                string targetFull = Path.Combine(targetDir, targetName);
+
+                if (opts.SkipExisting && File.Exists(targetFull))
+                {
+                    result.Skipped++;
+                    onItemUpdated?.Invoke(item, Loc.T("swmacro.prevver.status_exists"));
+                    onLog?.Invoke($"[SKIP] {item.FileName} -> already exported ({targetName})");
+                    continue;
+                }
+
+                bool wasAlreadyOpen = false;
+                string title = "";
+                try
+                {
+                    onItemUpdated?.Invoke(item, Loc.T("swmacro.status.running"));
+
+                    wasAlreadyOpen = IsDocumentOpen(swApp, srcFull, out object doc, out title);
+                    if (doc == null)
+                    {
+                        doc = SolidWorksComHelper.OpenDoc6(swApp, srcFull, docType, out int openErr);
+                        if (doc == null)
+                            throw new InvalidOperationException($"OpenDoc6 failed (code {openErr})");
+                        title = SolidWorksComHelper.CallString(doc, "GetTitle");
+                    }
+
+                    SolidWorksComHelper.ActivateDoc(swApp, title);
+
+                    int refSavedCount = SaveSingleDocumentToPreviousVersion(
+                        doc,
+                        srcFull,
+                        targetDir,
+                        targetName,
+                        commonRoot,
+                        outRoot,
+                        versionCode,
+                        targetYear,
+                        opts,
+                        onLog);
+
+                    result.Succeeded++;
+                    onItemUpdated?.Invoke(item, Loc.T("swmacro.status.ok"));
+                    onLog?.Invoke(refSavedCount > 1
+                        ? $"[OK] {item.FileName} -> SW {targetYear} ({refSavedCount} files incl. refs)"
+                        : $"[OK] {item.FileName} -> SW {targetYear}");
+                }
+                catch (Exception ex)
+                {
+                    Exception root = ex is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
+                    string errText = root is COMException cex
+                        ? $"{root.Message} (0x{cex.HResult:X8})"
+                        : root.Message;
+                    result.Failed++;
+                    onItemUpdated?.Invoke(item, Loc.T("swmacro.status.error") + ": " + errText);
+                    onLog?.Invoke($"[ERR] {item.FileName}: {errText}");
+                }
+                finally
+                {
+                    if (!wasAlreadyOpen && options.CloseOpenedDocs && !string.IsNullOrWhiteSpace(title))
+                    {
+                        try { SolidWorksComHelper.Call(swApp, "CloseDoc", title); } catch { }
+                    }
+                }
+            }
+
+            onProgress?.Invoke(ordered.Count, ordered.Count);
+            return result;
+        }
+
+        private static int SaveSingleDocumentToPreviousVersion(
+            object doc,
+            string sourceFullPath,
+            string targetDir,
+            string targetFileName,
+            string commonRoot,
+            string outRoot,
+            int versionCode,
+            int targetYear,
+            SavePreviousVersionOptions opts,
+            Action<string> onLog)
+        {
+            Directory.CreateDirectory(targetDir);
+            string targetFullPath = Path.Combine(targetDir, targetFileName);
+
+            object ext = SolidWorksComHelper.Call(doc, "Extension");
+            if (ext == null)
+                throw new InvalidOperationException("IModelDoc2.Extension is unavailable.");
+
+            // swSaveWithReferencesOptions_e: 0 = None, 1 = IncludeVirtualComponents, 2 = IncludeToolBoxParts
+            int refFlags = 0;
+            if (opts.IncludeReferences)
+            {
+                refFlags |= 1;
+                if (opts.IncludeToolbox)
+                    refFlags |= 2;
+            }
+
+            object advOpts = ext.GetType().InvokeMember(
+                "GetAdvancedSaveAsOptions",
+                BindingFlags.InvokeMethod,
+                null,
+                ext,
+                new object[] { refFlags });
+            if (advOpts == null)
+                throw new InvalidOperationException("GetAdvancedSaveAsOptions returned null (requires SOLIDWORKS 2020+).");
+
+            SolidWorksComHelper.SetProp(advOpts, "SaveAllAsCopy", true);
+            SolidWorksComHelper.SetProp(advOpts, "SaveAsPreviousVersion", versionCode);
+
+            static object[] FetchItemsNameAndPath(object adv)
+            {
+                object[] args = { null, null, null };
+                var mod = new ParameterModifier(3);
+                mod[0] = true;
+                mod[1] = true;
+                mod[2] = true;
+                adv.GetType().InvokeMember(
+                    "GetItemsNameAndPath",
+                    BindingFlags.InvokeMethod,
+                    null,
+                    adv,
+                    args,
+                    new[] { mod },
+                    null,
+                    null);
+                return args;
+            }
+
+            // Initialize items list before SetPrefixSuffixToAll (matches official SolidWorks API sequence)
+            object[] getArgs = FetchItemsNameAndPath(advOpts);
+
+            string prefix = opts.Prefix ?? "";
+            string suffix = opts.Suffix ?? "";
+            bool hasNameChange = !string.IsNullOrEmpty(prefix) || !string.IsNullOrEmpty(suffix);
+            if (hasNameChange)
+            {
+                SolidWorksComHelper.Call(advOpts, "SetPrefixSuffixToAll", prefix, suffix);
+                getArgs = FetchItemsNameAndPath(advOpts);
+            }
+
+            int itemCount = 1;
+            if (getArgs[0] is Array idsArr && idsArr.Length > 0 &&
+                getArgs[1] is Array namesArr && getArgs[2] is Array pathsArr)
+            {
+                int n = Math.Min(idsArr.Length, Math.Min(namesArr.Length, pathsArr.Length));
+                itemCount = n;
+
+                // Preserve exact SAFEARRAY element types returned by SolidWorks (typically int[] + string[] + string[])
+                var typedIds = new int[n];
+                var typedNames = new string[n];
+                var typedPaths = new string[n];
+
+                for (int k = 0; k < n; k++)
+                {
+                    typedIds[k] = Convert.ToInt32(idsArr.GetValue(k));
+                    string origName = namesArr.GetValue(k)?.ToString() ?? "";
+                    string origDir = pathsArr.GetValue(k)?.ToString() ?? "";
+
+                    static string CleanDir(string d) => d.Length > 3 ? d.TrimEnd('\\', '/') : d;
+
+                    if (k == 0)
+                    {
+                        typedNames[k] = targetFileName;
+                        typedPaths[k] = CleanDir(targetDir);
+                    }
+                    else
+                    {
+                        string refTargetDir = ResolvePreviousVersionTargetDir(
+                            origDir,
+                            commonRoot,
+                            outRoot,
+                            opts.PreserveSubfolders,
+                            targetYear,
+                            hasNameChange);
+                        Directory.CreateDirectory(refTargetDir);
+                        typedNames[k] = origName;
+                        typedPaths[k] = CleanDir(refTargetDir);
+                    }
+
+                    // Also update the original COM-returned arrays in-place when lengths match
+                    if (k < namesArr.Length) namesArr.SetValue(typedNames[k], k);
+                    if (k < pathsArr.Length) pathsArr.SetValue(typedPaths[k], k);
+                }
+
+                // Prefer passing back the exact COM-returned array objects first, then typed int[]/string[] fallback
+                int modStatus = SolidWorksComHelper.CallInt(advOpts, "ModifyItemsNameAndPath", idsArr, namesArr, pathsArr);
+                if (modStatus != 0)
+                    modStatus = SolidWorksComHelper.CallInt(advOpts, "ModifyItemsNameAndPath", typedIds, typedNames, typedPaths);
+                if (modStatus != 0)
+                    onLog?.Invoke($"    [WARN] ModifyItemsNameAndPath returned code {modStatus} (n={n}, types={idsArr.GetType().Name}/{namesArr.GetType().Name}/{pathsArr.GetType().Name})");
+            }
+
+            // SaveAs3(Name, Version=0, Options=Silent|Copy, ExportData=Nothing(IDispatch), AdvOpts(IDispatch), out Err, out Warn)
+            // DispatchWrapper(null) marshals as VT_DISPATCH (null IDispatch*) instead of VT_EMPTY, preventing DISP_E_TYPEMISMATCH
+            int saveFlags = 1 | 2; // swSaveAsOptions_Silent (1) | swSaveAsOptions_Copy (2)
+            object[] saveArgs =
+            {
+                targetFullPath,
+                0,
+                saveFlags,
+                new DispatchWrapper(null),
+                new DispatchWrapper(advOpts),
+                0,
+                0
+            };
+            var saveMod = new ParameterModifier(7);
+            saveMod[5] = true;
+            saveMod[6] = true;
+            object saveRes = ext.GetType().InvokeMember(
+                "SaveAs3",
+                BindingFlags.InvokeMethod,
+                null,
+                ext,
+                saveArgs,
+                new[] { saveMod },
+                null,
+                null);
+
+            bool ok = saveRes != null && Convert.ToBoolean(saveRes);
+            int errs = saveArgs[5] != null ? Convert.ToInt32(saveArgs[5]) : 0;
+            int warns = saveArgs[6] != null ? Convert.ToInt32(saveArgs[6]) : 0;
+
+            if (warns != 0)
+                onLog?.Invoke($"    [WARN] SaveAs3 warnings ({warns}): {DescribeSaveWarnings(warns)}");
+
+            if (!ok)
+                throw new InvalidOperationException($"SaveAs3 failed (code {errs}): {DescribeSaveErrors(errs)}");
+
+            return itemCount;
+        }
+
+        private static int DetectSolidWorksReleaseYear(object swApp, out string rawRevision)
+        {
+            rawRevision = "";
+            try
+            {
+                rawRevision = SolidWorksComHelper.CallString(swApp, "RevisionNumber") ?? "";
+                string first = rawRevision.Split('.')[0];
+                if (int.TryParse(first, out int major) && major >= 10)
+                    return 1992 + major; // e.g., 32 -> 2024, 33 -> 2025, 34 -> 2026
+            }
+            catch { }
+            return 0;
+        }
+
+        private static int ResolvePreviousVersionYear(int modeOrYear, int currentSwYear)
+        {
+            if (modeOrYear >= 2012)
+                return modeOrYear;
+            int baseYear = currentSwYear >= 2024 ? currentSwYear : DateTime.Now.Year;
+            return modeOrYear == 1 ? baseYear - 2 : baseYear - 1;
+        }
+
+        /// <summary>
+        /// Converts a SOLIDWORKS release year (2012+) to the official ISldWorks::VersionHistory integer code
+        /// expected by IAdvancedSaveAsOptions.SaveAsPreviousVersion (e.g., 2024 -> 17000, 2025 -> 18000, 2026 -> 19000).
+        /// </summary>
+        private static int SolidWorksYearToVersionCode(int year)
+        {
+            if (year >= 2012)
+                return 5000 + (year - 2012) * 1000;
+            return 5000;
+        }
+
+        private static string FindCommonRootDirectory(IEnumerable<string> filePaths)
+        {
+            var dirs = filePaths
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Select(p => Path.GetDirectoryName(Path.GetFullPath(p)) ?? "")
+                .Where(d => !string.IsNullOrWhiteSpace(d))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (dirs.Count == 0) return "";
+            if (dirs.Count == 1) return dirs[0];
+
+            string[] firstParts = dirs[0].Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            int commonLen = firstParts.Length;
+            foreach (string dir in dirs.Skip(1))
+            {
+                string[] parts = dir.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                commonLen = Math.Min(commonLen, parts.Length);
+                int i = 0;
+                while (i < commonLen && string.Equals(firstParts[i], parts[i], StringComparison.OrdinalIgnoreCase))
+                    i++;
+                commonLen = i;
+            }
+            if (commonLen <= 0) return "";
+            string combined = string.Join(Path.DirectorySeparatorChar.ToString(), firstParts.Take(commonLen));
+            if (combined.EndsWith(":", StringComparison.Ordinal))
+                combined += Path.DirectorySeparatorChar;
+            return combined;
+        }
+
+        private static string ResolvePreviousVersionTargetDir(
+            string sourceDir,
+            string commonRoot,
+            string outRoot,
+            bool preserveSubfolders,
+            int targetYear,
+            bool hasNameChange)
+        {
+            string targetDir = outRoot;
+            if (preserveSubfolders &&
+                !string.IsNullOrWhiteSpace(sourceDir) &&
+                !string.IsNullOrWhiteSpace(commonRoot))
+            {
+                try
+                {
+                    string fullSrc = Path.GetFullPath(sourceDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    string fullRoot = Path.GetFullPath(commonRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    if (fullSrc.StartsWith(fullRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    {
+                        string rel = fullSrc.Substring(fullRoot.Length + 1);
+                        if (!string.IsNullOrWhiteSpace(rel))
+                            targetDir = Path.Combine(outRoot, rel);
+                    }
+                }
+                catch { }
+            }
+
+            // Never allow saving previous version back onto the identical path & filename
+            if (!hasNameChange && !string.IsNullOrWhiteSpace(sourceDir))
+            {
+                try
+                {
+                    string normTarget = Path.GetFullPath(targetDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    string normSrc = Path.GetFullPath(sourceDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    if (string.Equals(normTarget, normSrc, StringComparison.OrdinalIgnoreCase))
+                        targetDir = Path.Combine(targetDir, $"SW_{targetYear}");
+                }
+                catch { }
+            }
+
+            return targetDir;
+        }
+
+        private static string DescribeSaveErrors(int errMask)
+        {
+            if (errMask == 0) return "None";
+            var parts = new List<string>();
+            if ((errMask & 1) != 0) parts.Add("GenericSaveError");
+            if ((errMask & 2) != 0) parts.Add("ReadOnly");
+            if ((errMask & 4) != 0) parts.Add("FileNameEmpty");
+            if ((errMask & 16) != 0) parts.Add("FileLock");
+            if ((errMask & 32) != 0) parts.Add("FormatNotAvailable");
+            if ((errMask & 64) != 0) parts.Add("RebuildError");
+            if ((errMask & 128) != 0) parts.Add("DoNotOverwrite");
+            if ((errMask & 256) != 0) parts.Add("InvalidExtension");
+            if ((errMask & 2048) != 0) parts.Add("PathTooLong");
+            if ((errMask & 4096) != 0) parts.Add("NotSupported (incompatible newer features, unsupported target version, or active subscription required)");
+            if ((errMask & 8192) != 0) parts.Add("RequiresSavingReferences");
+            if ((errMask & 16384) != 0) parts.Add("DetachedDrawingsNotSupported");
+            return parts.Count > 0 ? string.Join(", ", parts) : $"Code {errMask}";
+        }
+
+        private static string DescribeSaveWarnings(int warnMask)
+        {
+            if (warnMask == 0) return "None";
+            var parts = new List<string>();
+            if ((warnMask & 1) != 0) parts.Add("RebuildError");
+            if ((warnMask & 2) != 0) parts.Add("NeedsRebuild");
+            if ((warnMask & 4) != 0) parts.Add("ViewsNeedUpdate");
+            if ((warnMask & 512) != 0) parts.Add("MissingOLEObjects");
+            if ((warnMask & 1024) != 0) parts.Add("OpenedViewOnly");
+            return parts.Count > 0 ? string.Join(", ", parts) : $"Code {warnMask}";
+        }
+
         private static void ApplySheetMetalThicknessAndRadius(object doc, SheetMetalReplaceOptions opts)
         {
             if (opts == null || (!opts.NewThicknessMm.HasValue && !opts.NewBendRadiusMm.HasValue))
@@ -1671,7 +2142,7 @@ namespace ToolArmory
         {
             opts ??= new HoleWizardEngraveOptions();
             string filter = (opts.NameFilter ?? "").Trim();
-            string targetCfg = string.IsNullOrWhiteSpace(opts.TargetConfigName) ? "DXF_1mm" : opts.TargetConfigName.Trim();
+            string targetCfg = string.IsNullOrWhiteSpace(opts.TargetConfigName) ? "DXF_2mm" : opts.TargetConfigName.Trim();
             double radiusM = Math.Max(0.05, opts.TargetDiameterMm * 0.5) / 1000.0; // SolidWorks API uses meters
 
             // Remember active configuration before making any changes

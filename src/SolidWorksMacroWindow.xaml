@@ -29,6 +29,7 @@
                            FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
 
                 <TextBox x:Name="MacroSearchBox" Grid.Row="1" Padding="7,5" Margin="0,0,0,8"
+                         local:MathExpressionHelper.IsDisabled="True"
                          TextChanged="MacroSearchBox_TextChanged"
                          ToolTip="{local:Loc swmacro.lib.search.tip}" />
 
@@ -183,6 +184,45 @@
                         </Grid>
                     </StackPanel>
 
+                    <!-- Config Panel: Save As Previous SolidWorks Version -->
+                    <StackPanel x:Name="SavePrevVerConfigPanel" Visibility="Collapsed">
+                        <WrapPanel Margin="0,0,0,6">
+                            <TextBlock Text="{local:Loc swmacro.prevver.target}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,4" />
+                            <ComboBox x:Name="PrevVerTargetCombo" Width="255" Padding="6,4" Margin="0,0,14,4" SelectedIndex="0">
+                                <ComboBoxItem Content="{local:Loc swmacro.prevver.mode.minus1}" Tag="0" />
+                                <ComboBoxItem Content="{local:Loc swmacro.prevver.mode.minus2}" Tag="1" />
+                                <ComboBoxItem Content="SOLIDWORKS 2025" Tag="2025" />
+                                <ComboBoxItem Content="SOLIDWORKS 2024" Tag="2024" />
+                                <ComboBoxItem Content="SOLIDWORKS 2023" Tag="2023" />
+                                <ComboBoxItem Content="SOLIDWORKS 2022" Tag="2022" />
+                                <ComboBoxItem Content="SOLIDWORKS 2021" Tag="2021" />
+                                <ComboBoxItem Content="SOLIDWORKS 2020" Tag="2020" />
+                            </ComboBox>
+                            <TextBlock Text="{local:Loc swmacro.prevver.prefix}" VerticalAlignment="Center" Foreground="#64748B" Margin="0,0,4,4" />
+                            <TextBox x:Name="PrevVerPrefixBox" Width="85" Padding="5,4" Margin="0,0,10,4" local:MathExpressionHelper.IsDisabled="True" />
+                            <TextBlock Text="{local:Loc swmacro.prevver.suffix}" VerticalAlignment="Center" Foreground="#64748B" Margin="0,0,4,4" />
+                            <TextBox x:Name="PrevVerSuffixBox" Width="95" Padding="5,4" Margin="0,0,0,4" local:MathExpressionHelper.IsDisabled="True" ToolTip="{local:Loc swmacro.prevver.suffix.tip}" />
+                        </WrapPanel>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{local:Loc swmacro.export.folder}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0" />
+                            <TextBox x:Name="PrevVerFolderBox" Grid.Column="1" Padding="6,4" Margin="0,0,6,0" />
+                            <Button Grid.Column="2" Content="{local:Loc common.browse}" Padding="10,4" Click="BrowsePrevVerFolder_Click" />
+                        </Grid>
+                        <WrapPanel Margin="0,0,0,4">
+                            <CheckBox x:Name="PrevVerRefsCheck" Content="{local:Loc swmacro.prevver.include_refs}" IsChecked="True" Margin="0,0,14,4" />
+                            <CheckBox x:Name="PrevVerToolboxCheck" Content="{local:Loc swmacro.prevver.include_toolbox}" IsChecked="False" Margin="0,0,14,4" />
+                            <CheckBox x:Name="PrevVerPreserveSubCheck" Content="{local:Loc swmacro.prevver.preserve_sub}" IsChecked="True" Margin="0,0,14,4" />
+                            <CheckBox x:Name="PrevVerSkipExistingCheck" Content="{local:Loc swmacro.prevver.skip_existing}" IsChecked="True" Margin="0,0,0,4"
+                                      ToolTip="{local:Loc swmacro.prevver.skip_existing.tip}" />
+                        </WrapPanel>
+                        <TextBlock Text="{local:Loc swmacro.prevver.hint}" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+                    </StackPanel>
+
                     <!-- Config Panel: Sheet Metal Thickness & Radius -->
                     <StackPanel x:Name="SheetMetalConfigPanel" Visibility="Collapsed">
                         <WrapPanel>
@@ -244,11 +284,11 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="{local:Loc swmacro.findnotes.find}" FontSize="11" Foreground="#64748B" />
-                                <TextBox x:Name="FindNoteTextBox" Padding="6,4" />
+                                <TextBox x:Name="FindNoteTextBox" Padding="6,4" local:MathExpressionHelper.IsDisabled="True" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="{local:Loc swmacro.findnotes.replace}" FontSize="11" Foreground="#64748B" />
-                                <TextBox x:Name="ReplaceNoteTextBox" Padding="6,4" />
+                                <TextBox x:Name="ReplaceNoteTextBox" Padding="6,4" local:MathExpressionHelper.IsDisabled="True" />
                             </StackPanel>
                         </Grid>
                         <WrapPanel>
@@ -476,15 +516,15 @@
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="{local:Loc swmacro.holewzd.cfgname}" FontSize="11" Foreground="#64748B" />
-                                <TextBox x:Name="HoleWzdConfigNameBox" Text="DXF_1mm" Padding="6,4" />
+                                <TextBox x:Name="HoleWzdConfigNameBox" Text="DXF_2mm" Padding="6,4" />
                             </StackPanel>
                             <StackPanel Grid.Column="4">
                                 <TextBlock Text="{local:Loc swmacro.holewzd.dia}" FontSize="11" Foreground="#64748B" />
-                                <TextBox x:Name="HoleWzdDiaBox" Text="1.0" Padding="6,4" HorizontalContentAlignment="Center" />
+                                <TextBox x:Name="HoleWzdDiaBox" Text="2.0" Padding="6,4" HorizontalContentAlignment="Center" />
                             </StackPanel>
                             <StackPanel Grid.Column="6">
                                 <TextBlock Text="{local:Loc swmacro.holewzd.filter}" FontSize="11" Foreground="#64748B" />
-                                <TextBox x:Name="HoleWzdFilterBox" Padding="6,4" ToolTip="{local:Loc swmacro.holewzd.filter.tip}" />
+                                <TextBox x:Name="HoleWzdFilterBox" Padding="6,4" local:MathExpressionHelper.IsDisabled="True" ToolTip="{local:Loc swmacro.holewzd.filter.tip}" />
                             </StackPanel>
                         </Grid>
                         <WrapPanel Margin="0,0,0,4">

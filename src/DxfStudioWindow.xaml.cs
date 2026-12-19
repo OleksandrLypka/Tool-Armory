@@ -177,8 +177,7 @@ Loc.T("cs.x0219")
                 MessageBox.Show(this, Loc.T("dxffix.err.nodxf"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            var win = new DxfFixerWindow(_currentDoc, "AI_DXF_Studio.dxf");
-            win.Show();
+            WindowManager.ShowOrReplace(() => new DxfFixerWindow(_currentDoc, "AI_DXF_Studio.dxf"));
         }
 
         private void FitView_Click(object sender, RoutedEventArgs e)

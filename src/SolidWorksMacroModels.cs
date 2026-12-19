@@ -27,7 +27,8 @@ namespace ToolArmory
         BuiltInComponentCount = 17,
         BuiltInDeleteEmptyFolders = 18,
         BuiltInInsertBlockCenter = 19,
-        BuiltInHoleWizardEngrave = 20
+        BuiltInHoleWizardEngrave = 20,
+        BuiltInSavePreviousVersion = 21
     }
 
     public enum PropertyActionType
@@ -301,15 +302,28 @@ namespace ToolArmory
 
     public class HoleWizardEngraveOptions
     {
-        // 0 = New configuration (e.g. DXF_1mm): suppress Hole Wizard + create Ø1 mm sketch ONLY in that config
+        // 0 = New configuration (e.g. DXF_2mm): suppress Hole Wizard + create Ø2 mm sketch ONLY in that config
         // 1 = New configuration: suppress Hole Wizard ONLY in that config (no sketch)
         // 2 = Unsuppress (restore) Hole Wizard in active config & suppress TA_Engrave sketches
         public int Mode { get; set; } = 0;
-        public string TargetConfigName { get; set; } = "DXF_1mm";
-        public double TargetDiameterMm { get; set; } = 1.0;
+        public string TargetConfigName { get; set; } = "DXF_2mm";
+        public double TargetDiameterMm { get; set; } = 2.0;
         public string NameFilter { get; set; } = "";
         public bool MakeThroughCut { get; set; } = true;
         public bool ReturnToOriginalConfig { get; set; } = false;
+    }
+
+    public class SavePreviousVersionOptions
+    {
+        // 0 = Auto -1 release, 1 = Auto -2 releases, or explicit year >= 2020 (e.g. 2025, 2024, 2023, 2022)
+        public int TargetVersionMode { get; set; } = 0;
+        public string OutputFolder { get; set; } = "";
+        public string Prefix { get; set; } = "";
+        public string Suffix { get; set; } = "";
+        public bool IncludeReferences { get; set; } = true;
+        public bool IncludeToolbox { get; set; } = false;
+        public bool PreserveSubfolders { get; set; } = true;
+        public bool SkipExisting { get; set; } = true;
     }
 
     public class MacroRunOptions
@@ -331,5 +345,6 @@ namespace ToolArmory
         public ComponentCountOptions ComponentCountOptions { get; set; } = new();
         public DeleteEmptyFoldersOptions DeleteEmptyFoldersOptions { get; set; } = new();
         public HoleWizardEngraveOptions HoleWizardOptions { get; set; } = new();
+        public SavePreviousVersionOptions SavePrevVersionOptions { get; set; } = new();
     }
 }

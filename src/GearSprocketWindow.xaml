@@ -59,6 +59,42 @@
                                 </Grid>
                                 <TextBlock x:Name="GearAwHintText" Foreground="#1E40AF" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
                                 <TextBlock x:Name="GearWarnText" Foreground="#B45309" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
+
+                                <!-- Hub bore & optional DIN 6885 / GOST 23360 keyway -->
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="5" Padding="8,6" Margin="0,8,0,0">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,5">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="60" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{local:Loc gear.hub.bore}" VerticalAlignment="Center" FontSize="11.5" Margin="0,0,6,0" />
+                                            <TextBox x:Name="GearBoreDiaBox" Grid.Column="1" Text="16" Padding="5,3" HorizontalContentAlignment="Center"
+                                                     ToolTip="{local:Loc gear.hub.bore.tip}" TextChanged="GearBoreDia_Changed" />
+                                            <CheckBox x:Name="GearKeywayCheck" Grid.Column="3" Content="{local:Loc gear.hub.keyway}" IsChecked="True"
+                                                      VerticalAlignment="Center" FontSize="11.5" Checked="GearKeywayOpt_Changed" Unchecked="GearKeywayOpt_Changed" />
+                                        </Grid>
+                                        <Grid x:Name="GearKeywayDimsPanel" Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="52" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="52" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="b:" VerticalAlignment="Center" FontSize="11" Foreground="#475569" Margin="0,0,4,0" />
+                                            <TextBox x:Name="GearKeywayBBox" Grid.Column="1" Text="5" Padding="4,2" FontSize="11.5" HorizontalContentAlignment="Center" TextChanged="GearKeywayCustom_Changed" />
+                                            <TextBlock Grid.Column="3" Text="t₂:" VerticalAlignment="Center" FontSize="11" Foreground="#475569" Margin="0,0,4,0" />
+                                            <TextBox x:Name="GearKeywayT2Box" Grid.Column="4" Text="2.3" Padding="4,2" FontSize="11.5" HorizontalContentAlignment="Center" TextChanged="GearKeywayCustom_Changed" />
+                                            <Button Grid.Column="5" Content="↺ DIN" Padding="6,2" FontSize="10.5" HorizontalAlignment="Right"
+                                                    ToolTip="{local:Loc gear.hub.reset_std}" Click="ResetGearKeywayStd_Click" />
+                                        </Grid>
+                                        <TextBlock x:Name="GearHubHintText" FontSize="10.5" Foreground="#475569" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
 
@@ -67,30 +103,55 @@
                             <StackPanel>
                                 <TextBlock Text="{local:Loc gear.det.hdr}" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,6" />
                                 <Grid Margin="0,0,0,5">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="62" /><ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="20" /><ColumnDefinition Width="52" /></Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="72" /><ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="20" /><ColumnDefinition Width="52" /></Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{local:Loc ui.x166}" VerticalAlignment="Center" FontSize="11.5" />
                                     <TextBox x:Name="DetDaBox" Grid.Column="1" Text="44" Padding="5,3" TextChanged="DetectorChanged" ToolTip="{local:Loc gear.det.list_tip}" />
                                     <TextBlock Grid.Column="3" Text="z:" VerticalAlignment="Center" FontSize="11.5" />
                                     <TextBox x:Name="DetZBox" Grid.Column="4" Text="20" Padding="5,3" TextChanged="DetectorChanged" />
                                 </Grid>
-                                <Grid Margin="0,0,0,5">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="62" /><ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="56" /><ColumnDefinition Width="75" /></Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{local:Loc ui.x167}" VerticalAlignment="Center" FontSize="11.5" />
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="72" /><ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="56" /><ColumnDefinition Width="75" /></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{local:Loc gear.det.df_opt}" VerticalAlignment="Center" FontSize="11" Foreground="#475569" ToolTip="{local:Loc gear.det.df_tip}" />
                                     <TextBox x:Name="DetDfBox" Grid.Column="1" Padding="5,3" TextChanged="DetectorChanged" ToolTip="{local:Loc gear.det.df_tip}" />
                                     <TextBlock Grid.Column="3" Text="{local:Loc ui.x194}" VerticalAlignment="Center" FontSize="11.5" />
                                     <TextBox x:Name="DetWBox" Grid.Column="4" Padding="5,3" TextChanged="DetectorChanged" ToolTip="{local:Loc gear.det.w_tip}" />
                                 </Grid>
+                                <TextBlock x:Name="DetKHintText" FontSize="11" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,0,0,4" TextWrapping="Wrap" />
                                 <TextBlock x:Name="DetResultText" FontSize="11.5" FontWeight="SemiBold" Foreground="#0F172A" TextWrapping="Wrap" Margin="0,2,0,4" />
                                 <TextBlock x:Name="DetWarnText" FontSize="11.5" FontWeight="Bold" Foreground="#B91C1C" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed" />
-                                <Button Content="{local:Loc gear.det.apply}" Padding="8,4" HorizontalAlignment="Left"
-                                        Background="#2563EB" Foreground="White" BorderThickness="0" Click="ApplyDetectedGear_Click" />
+                                <WrapPanel>
+                                    <Button Content="{local:Loc gear.det.apply}" Padding="8,4" Margin="0,0,6,4"
+                                            Background="#2563EB" Foreground="White" BorderThickness="0" Click="ApplyDetectedGear_Click" />
+                                    <Button x:Name="ReverseWButton" Content="{local:Loc gear.det.btn_rev_w}" Padding="8,4" Margin="0,0,0,4"
+                                            Background="#DBEAFE" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold"
+                                            ToolTip="{local:Loc gear.det.btn_rev_w.tip}" Click="ReverseXFromW_Click" />
+                                </WrapPanel>
                             </StackPanel>
                         </Border>
 
-                        <!-- Results -->
+                        <!-- Results & ESKD / SolidWorks Exports -->
                         <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
                             <DockPanel>
-                                <Button DockPanel.Dock="Top" Content="{local:Loc common.copy_result}" Padding="8,4" HorizontalAlignment="Right" Margin="0,0,0,6" Click="CopyGearResult_Click" />
+                                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <Button Content="{local:Loc common.copy_result}" Padding="7,4" Margin="0,0,5,4" FontSize="11" Click="CopyGearResult_Click" />
+                                    <Button Content="{local:Loc gear.btn.eskd_copy}" Padding="7,4" Margin="0,0,5,4" FontSize="11"
+                                            Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" FontWeight="SemiBold"
+                                            ToolTip="{local:Loc gear.btn.eskd_copy.tip}" Click="CopyEskdTable_Click" />
+                                    <Button Content="{local:Loc gear.btn.eskd_csv}" Padding="7,4" Margin="0,0,5,4" FontSize="11"
+                                            Click="ExportEskdCsv_Click" />
+                                    <Button Content="{local:Loc gear.btn.sw_eq}" Padding="7,4" Margin="0,0,5,4" FontSize="11"
+                                            Background="#ECFDF5" BorderBrush="#6EE7B7" Foreground="#065F46" FontWeight="SemiBold"
+                                            ToolTip="{local:Loc gear.btn.sw_eq.tip}" Click="ExportSwEquations_Click" />
+                                    <Button Content="{local:Loc gear.btn.sw_crv}" Padding="7,4" Margin="0,0,5,4" FontSize="11"
+                                            Background="#FEF3C7" BorderBrush="#FCD34D" Foreground="#92400E" FontWeight="SemiBold"
+                                            ToolTip="{local:Loc gear.btn.sw_crv.tip}" Click="ExportSwInvoluteCurve_Click" />
+                                    <Button Content="{local:Loc gear.btn.dxf_z1}" Padding="7,4" Margin="0,0,5,4" FontSize="11"
+                                            Background="#2563EB" Foreground="White" BorderThickness="0" FontWeight="Bold"
+                                            ToolTip="{local:Loc gear.btn.dxf.tip}" Click="ExportGearDxfZ1_Click" />
+                                    <Button x:Name="ExportGearDxfZ2Btn" Content="{local:Loc gear.btn.dxf_z2}" Padding="7,4" Margin="0,0,0,4" FontSize="11"
+                                            Background="#D97706" Foreground="White" BorderThickness="0" FontWeight="Bold"
+                                            ToolTip="{local:Loc gear.btn.dxf.tip}" Click="ExportGearDxfZ2_Click" />
+                                </WrapPanel>
                                 <TextBox x:Name="GearResultBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
                                          BorderThickness="0" Background="Transparent" TextWrapping="Wrap" />
                             </DockPanel>
@@ -133,12 +194,56 @@
                                     <TextBlock Grid.Column="0" Text="{local:Loc gear.lbl.center}" VerticalAlignment="Center" />
                                     <TextBox x:Name="SprCenterBox" Grid.Column="1" Text="350" Padding="6,4" TextChanged="SprocketInputChanged" />
                                 </Grid>
+
+                                <!-- Hub bore & optional DIN 6885 / GOST 23360 keyway -->
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="5" Padding="8,6" Margin="0,8,0,0">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,5">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="60" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{local:Loc gear.hub.bore}" VerticalAlignment="Center" FontSize="11.5" Margin="0,0,6,0" />
+                                            <TextBox x:Name="SprBoreDiaBox" Grid.Column="1" Text="20" Padding="5,3" HorizontalContentAlignment="Center"
+                                                     ToolTip="{local:Loc gear.hub.bore.tip}" TextChanged="SprBoreDia_Changed" />
+                                            <CheckBox x:Name="SprKeywayCheck" Grid.Column="3" Content="{local:Loc gear.hub.keyway}" IsChecked="True"
+                                                      VerticalAlignment="Center" FontSize="11.5" Checked="SprKeywayOpt_Changed" Unchecked="SprKeywayOpt_Changed" />
+                                        </Grid>
+                                        <Grid x:Name="SprKeywayDimsPanel" Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="52" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="52" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="b:" VerticalAlignment="Center" FontSize="11" Foreground="#475569" Margin="0,0,4,0" />
+                                            <TextBox x:Name="SprKeywayBBox" Grid.Column="1" Text="6" Padding="4,2" FontSize="11.5" HorizontalContentAlignment="Center" TextChanged="SprKeywayCustom_Changed" />
+                                            <TextBlock Grid.Column="3" Text="t₂:" VerticalAlignment="Center" FontSize="11" Foreground="#475569" Margin="0,0,4,0" />
+                                            <TextBox x:Name="SprKeywayT2Box" Grid.Column="4" Text="2.8" Padding="4,2" FontSize="11.5" HorizontalContentAlignment="Center" TextChanged="SprKeywayCustom_Changed" />
+                                            <Button Grid.Column="5" Content="↺ DIN" Padding="6,2" FontSize="10.5" HorizontalAlignment="Right"
+                                                    ToolTip="{local:Loc gear.hub.reset_std}" Click="ResetSprKeywayStd_Click" />
+                                        </Grid>
+                                        <TextBlock x:Name="SprHubHintText" FontSize="10.5" Foreground="#475569" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
 
                         <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10">
                             <DockPanel>
-                                <Button DockPanel.Dock="Top" Content="{local:Loc common.copy_result}" Padding="8,4" HorizontalAlignment="Right" Margin="0,0,0,6" Click="CopySprocketResult_Click" />
+                                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <Button Content="{local:Loc common.copy_result}" Padding="8,4" Margin="0,0,6,4" FontSize="11" Click="CopySprocketResult_Click" />
+                                    <Button Content="{local:Loc gear.btn.dxf_z1}" Padding="8,4" Margin="0,0,6,4" FontSize="11"
+                                            Background="#059669" Foreground="White" BorderThickness="0" FontWeight="Bold"
+                                            ToolTip="{local:Loc gear.btn.dxf_spr.tip}" Click="ExportSprocketDxfZ1_Click" />
+                                    <Button x:Name="ExportSprDxfZ2Btn" Content="{local:Loc gear.btn.dxf_z2}" Padding="8,4" Margin="0,0,0,4" FontSize="11"
+                                            Background="#2563EB" Foreground="White" BorderThickness="0" FontWeight="Bold"
+                                            ToolTip="{local:Loc gear.btn.dxf_spr.tip}" Click="ExportSprocketDxfZ2_Click" />
+                                </WrapPanel>
                                 <TextBox x:Name="SprocketResultBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
                                          BorderThickness="0" Background="Transparent" TextWrapping="Wrap" />
                             </DockPanel>

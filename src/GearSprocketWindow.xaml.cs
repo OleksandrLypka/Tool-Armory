@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using Microsoft.Win32;
 
 namespace ToolArmory
 {
@@ -43,9 +45,35 @@ namespace ToolArmory
         private int _detectedZ = 20;
         private double? _suggestedAwX1;
         private double? _suggestedAwX2;
+        private double _lastM = 2.0;
+        private int _lastZ1 = 20;
+        private int _lastZ2 = 40;
+        private double _lastX1;
+        private double _lastX2;
+        private double _lastDa1;
+        private double _lastDf1;
+        private double _lastDa2;
+        private double _lastDf2;
+        private double _lastAw;
+        private double _lastAlphaWDeg = 20.0;
+        private bool _lastSingle;
+
+        private double _lastSprPitch = 12.7;
+        private double _lastSprRoller = 8.51;
+        private string _lastSprLabel = "08B-1";
+        private int _lastSprZ1 = 15;
+        private int _lastSprZ2 = 38;
+        private double _lastSprDa1;
+        private double _lastSprDf1;
+        private double _lastSprDa2;
+        private double _lastSprDf2;
+        private bool _lastSprSingle;
+
+        private bool _updatingHub;
 
         public GearSprocketWindow()
         {
+            _updatingHub = true;
             InitializeComponent();
 
             foreach (double m in _modules)
@@ -55,6 +83,20 @@ namespace ToolArmory
             foreach (var c in _chains)
                 ChainCombo.Items.Add(c.Label);
             ChainCombo.SelectedIndex = 1; // 08B-1 (12.7)
+
+            var s = SettingsStore.Load();
+            GearBoreDiaBox.Text = Math.Max(0, s.GearBoreDiaMm).ToString("0.##", CultureInfo.InvariantCulture);
+            GearKeywayCheck.IsChecked = s.GearIncludeKeyway;
+            ApplyStandardKeywayToUi(GearBoreDiaBox, GearKeywayBBox, GearKeywayT2Box);
+
+            SprBoreDiaBox.Text = Math.Max(0, s.SprocketBoreDiaMm).ToString("0.##", CultureInfo.InvariantCulture);
+            SprKeywayCheck.IsChecked = s.SprocketIncludeKeyway;
+            ApplyStandardKeywayToUi(SprBoreDiaBox, SprKeywayBBox, SprKeywayT2Box);
+            _updatingHub = false;
+
+            Action<AppTheme> onTheme = _ => { if (IsLoaded) { CalcGears(); CalcSprockets(); } };
+            ThemeManager.ThemeChanged += onTheme;
+            Closed += (_, _) => ThemeManager.ThemeChanged -= onTheme;
 
             Loaded += (_, _) =>
             {
@@ -69,6 +111,160 @@ namespace ToolArmory
         private void SprocketInputChanged(object sender, EventArgs e) { if (IsLoaded) CalcSprockets(); }
         private void GearCanvas_SizeChanged(object sender, SizeChangedEventArgs e) { if (IsLoaded) CalcGears(); }
         private void SprocketCanvas_SizeChanged(object sender, SizeChangedEventArgs e) { if (IsLoaded) CalcSprockets(); }
+
+        private void GearBoreDia_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (_updatingHub) return;
+            _updatingHub = true;
+            ApplyStandardKeywayToUi(GearBoreDiaBox, GearKeywayBBox, GearKeywayT2Box);
+            _updatingHub = false;
+            PersistHubSettings();
+            if (IsLoaded) CalcGears();
+        }
+
+        private void GearKeywayOpt_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_updatingHub) return;
+            PersistHubSettings();
+            if (IsLoaded) CalcGears();
+        }
+
+        private void GearKeywayCustom_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (_updatingHub) return;
+            if (IsLoaded) CalcGears();
+        }
+
+        private void ResetGearKeywayStd_Click(object sender, RoutedEventArgs e)
+        {
+            _updatingHub = true;
+            ApplyStandardKeywayToUi(GearBoreDiaBox, GearKeywayBBox, GearKeywayT2Box);
+            _updatingHub = false;
+            if (IsLoaded) CalcGears();
+        }
+
+        private void SprBoreDia_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (_updatingHub) return;
+            _updatingHub = true;
+            ApplyStandardKeywayToUi(SprBoreDiaBox, SprKeywayBBox, SprKeywayT2Box);
+            _updatingHub = false;
+            PersistHubSettings();
+            if (IsLoaded) CalcSprockets();
+        }
+
+        private void SprKeywayOpt_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_updatingHub) return;
+            PersistHubSettings();
+            if (IsLoaded) CalcSprockets();
+        }
+
+        private void SprKeywayCustom_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (_updatingHub) return;
+            if (IsLoaded) CalcSprockets();
+        }
+
+        private void ResetSprKeywayStd_Click(object sender, RoutedEventArgs e)
+        {
+            _updatingHub = true;
+            ApplyStandardKeywayToUi(SprBoreDiaBox, SprKeywayBBox, SprKeywayT2Box);
+            _updatingHub = false;
+            if (IsLoaded) CalcSprockets();
+        }
+
+        private static double ParseNonNeg(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return 0.0;
+            return double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v > 0
+                ? v
+                : 0.0;
+        }
+
+        private static void ApplyStandardKeywayToUi(TextBox boreBox, TextBox bBox, TextBox t2Box)
+        {
+            double d = ParseNonNeg(boreBox?.Text);
+            var spec = GearGeometryBuilder.LookupKeyway(d);
+            if (spec != null)
+            {
+                bBox.Text = spec.WidthB.ToString("0.##", CultureInfo.InvariantCulture);
+                t2Box.Text = spec.HubDepthT2.ToString("0.##", CultureInfo.InvariantCulture);
+            }
+            else
+            {
+                bBox.Text = "";
+                t2Box.Text = "";
+            }
+        }
+
+        private void PersistHubSettings()
+        {
+            double gBore = ParseNonNeg(GearBoreDiaBox?.Text);
+            bool gKey = GearKeywayCheck?.IsChecked == true;
+            double sBore = ParseNonNeg(SprBoreDiaBox?.Text);
+            bool sKey = SprKeywayCheck?.IsChecked == true;
+            SettingsStore.Update(s =>
+            {
+                s.GearBoreDiaMm = gBore;
+                s.GearIncludeKeyway = gKey;
+                s.SprocketBoreDiaMm = sBore;
+                s.SprocketIncludeKeyway = sKey;
+            });
+        }
+
+        private (double bore, bool useKey, double keyB, double keyT2) ReadHubInputs(
+            TextBox boreBox, CheckBox keyCheck, Grid dimsPanel, TextBox bBox, TextBox t2Box, TextBlock hintText, double dfMm)
+        {
+            double bore = ParseNonNeg(boreBox?.Text);
+            bool keyWanted = keyCheck?.IsChecked == true && bore > 0.1;
+            if (dimsPanel != null)
+                dimsPanel.Visibility = keyWanted ? Visibility.Visible : Visibility.Collapsed;
+
+            double keyB = keyWanted ? ParseNonNeg(bBox?.Text) : 0.0;
+            double keyT2 = keyWanted ? ParseNonNeg(t2Box?.Text) : 0.0;
+
+            if (hintText != null)
+            {
+                if (bore <= 0.1)
+                {
+                    hintText.Text = Loc.T("gear.hub.no_bore");
+                    hintText.Foreground = ThemeManager.AdaptiveBrush("#475569", "#94A3B8");
+                }
+                else
+                {
+                    var spec = GearGeometryBuilder.LookupKeyway(bore);
+                    double wall = GearGeometryBuilder.ComputeMinHubWallMm(bore, keyWanted, keyB, keyT2, dfMm);
+                    string info;
+                    if (keyWanted && keyB > 0 && keyT2 > 0)
+                    {
+                        string stdTag = spec != null ? $"DIN 6885 ({spec.WidthB:0}×{spec.KeyHeightH:0})" : Loc.T("gear.hub.custom");
+                        info = string.Format(Loc.T("gear.hub.info_key"), stdTag, keyB, keyT2, bore + keyT2, wall);
+                    }
+                    else if (keyWanted && spec == null)
+                    {
+                        info = Loc.T("gear.hub.out_of_std");
+                    }
+                    else
+                    {
+                        info = string.Format(Loc.T("gear.hub.info_bore"), bore, wall);
+                    }
+
+                    if (wall < 2.0)
+                    {
+                        hintText.Text = "⚠ " + info + " — " + Loc.T("gear.hub.warn_thin");
+                        hintText.Foreground = ThemeManager.AdaptiveBrush("#B91C1C", "#F87171");
+                    }
+                    else
+                    {
+                        hintText.Text = info;
+                        hintText.Foreground = ThemeManager.AdaptiveBrush("#475569", "#94A3B8");
+                    }
+                }
+            }
+
+            return (bore, keyWanted && keyB > 0 && keyT2 > 0 && keyB < bore * 0.92, keyB, keyT2);
+        }
 
         private static List<double> ParseMeasurements(string raw)
         {
@@ -186,16 +382,72 @@ namespace ToolArmory
             return (PreferredChamfersMm[idxStd], PreferredChamfersMm[idxHeavy]);
         }
 
+        private static double ComputeTipThickness(double m, int z, double x)
+        {
+            double d = m * z;
+            double db = d * CosAlpha;
+            double da = m * (z + 2.0 + 2.0 * x);
+            if (da <= db || da <= 0) return 0;
+            double alphaA = Math.Acos(Math.Clamp(db / da, -1.0, 1.0));
+            double invAlphaA = Math.Tan(alphaA) - alphaA;
+            double sHalfAngle = (Math.PI + 4.0 * x * TanAlpha) / (2.0 * z) + InvAlpha - invAlphaA;
+            return Math.Max(0, da * sHalfAngle);
+        }
+
+        private static double ComputeContactRatio(double m, int z1, double x1, int z2, double x2, double alphaWRad)
+        {
+            double db1 = m * z1 * CosAlpha;
+            double da1 = m * (z1 + 2.0 + 2.0 * x1);
+            double db2 = m * z2 * CosAlpha;
+            double da2 = m * (z2 + 2.0 + 2.0 * x2);
+            if (da1 <= db1 || da2 <= db2) return 0;
+            double alphaA1 = Math.Acos(Math.Clamp(db1 / da1, -1.0, 1.0));
+            double alphaA2 = Math.Acos(Math.Clamp(db2 / da2, -1.0, 1.0));
+            double tanW = Math.Tan(alphaWRad);
+            return (z1 * (Math.Tan(alphaA1) - tanW) + z2 * (Math.Tan(alphaA2) - tanW)) / (2.0 * Math.PI);
+        }
+
+        private void SetDetectorInputError(bool daErr, bool dfErr)
+        {
+            if (daErr)
+            {
+                DetDaBox.Background = ThemeManager.AdaptiveBrush("#FEE2E2", "#7F1D1D");
+                DetDaBox.BorderBrush = ThemeManager.AdaptiveBrush("#DC2626", "#F87171");
+            }
+            else
+            {
+                DetDaBox.ClearValue(Control.BackgroundProperty);
+                DetDaBox.ClearValue(Control.BorderBrushProperty);
+            }
+
+            if (dfErr)
+            {
+                DetDfBox.Background = ThemeManager.AdaptiveBrush("#FEE2E2", "#7F1D1D");
+                DetDfBox.BorderBrush = ThemeManager.AdaptiveBrush("#DC2626", "#F87171");
+            }
+            else
+            {
+                DetDfBox.ClearValue(Control.BackgroundProperty);
+                DetDfBox.ClearValue(Control.BorderBrushProperty);
+            }
+        }
+
         private void DetectGearModule()
         {
             DetWarnText.Visibility = Visibility.Collapsed;
             DetWarnText.Text = "";
+            SetDetectorInputError(false, false);
 
             if (!int.TryParse(DetZBox.Text?.Trim(), out int z) || z < 5)
             {
+                DetKHintText.Text = "";
                 DetResultText.Text = "—";
                 return;
             }
+
+            // Live span hint k ≈ z / 9 + 0.5 right next to W input
+            int kHint = Math.Clamp((int)Math.Round(z / 9.0 + 0.5, MidpointRounding.AwayFromZero), 2, Math.Max(2, z / 2));
+            DetKHintText.Text = string.Format(Loc.T("gear.det.k_hint"), kHint);
 
             var daList = ParseMeasurements(DetDaBox.Text);
             var dfList = ParseMeasurements(DetDfBox.Text);
@@ -211,14 +463,68 @@ namespace ToolArmory
             double? dfMax = dfList.Count > 0 ? dfList.Max() : null;
             double? wVal = wList.Count > 0 ? wList.Max() : null;
 
-            // Priority 1: df -> Priority 2: W -> Priority 3: da
+            var warnings = new List<string>();
+            bool badHeightPair = false;
+
+            // Sanity check: df must always be strictly smaller than da
+            if (daMax.HasValue && dfMax.HasValue && dfMax.Value >= daMax.Value)
+            {
+                SetDetectorInputError(true, true);
+                DetWarnText.Text = Loc.T("gear.det.err_df_ge_da");
+                DetWarnText.Visibility = Visibility.Visible;
+                DetResultText.Text = "—";
+                return;
+            }
+
+            // Joint module selection: prefer (da + W) when df is absent or fails tooth-height sanity check
             double bestM = _modules[0];
             double bestScore = double.MaxValue;
             string sourceTag;
 
-            if (dfMax.HasValue)
+            double PickModuleByDaW()
             {
-                sourceTag = "df";
+                double mBest = _modules[0];
+                double sBest = double.MaxValue;
+                foreach (double m in _modules)
+                {
+                    double xDaTry = (daMax.Value / m - z - 2.0) / 2.0;
+                    var (_, xWTry) = ComputeShiftFromW(m, z, wVal.Value);
+                    double score = Math.Abs(xDaTry - xWTry) + 0.35 * Math.Abs(xWTry) + (Math.Abs(xWTry) > 1.2 ? 5.0 : 0.0);
+                    if (score < sBest) { sBest = score; mBest = m; }
+                }
+                return mBest;
+            }
+
+            if (daMax.HasValue && dfMax.HasValue)
+            {
+                // Preliminary module estimate from (da + df) / (2*z - 0.5) is shift-independent
+                double mRough = (daMax.Value + dfMax.Value) / (2.0 * z - 0.5);
+                double mFromAvg = _modules.OrderBy(m => Math.Abs(m - mRough)).First();
+                double measured2H = daMax.Value - dfMax.Value;
+                double expected2H = 4.5 * mFromAvg;
+                double relErr = Math.Abs(measured2H - expected2H) / Math.Max(1e-6, expected2H);
+
+                if (relErr > 0.15)
+                {
+                    badHeightPair = true;
+                    SetDetectorInputError(true, true);
+                    warnings.Add(string.Format(
+                        Loc.T("gear.det.warn_height_mismatch"),
+                        measured2H,
+                        expected2H,
+                        mFromAvg.ToString("0.##", CultureInfo.InvariantCulture),
+                        relErr * 100.0));
+                }
+            }
+
+            if (daMax.HasValue && wVal.HasValue && (!dfMax.HasValue || badHeightPair))
+            {
+                sourceTag = "da+W";
+                bestM = PickModuleByDaW();
+            }
+            else if (dfMax.HasValue && !badHeightPair)
+            {
+                sourceTag = daMax.HasValue ? "da+df" : "df";
                 foreach (double m in _modules)
                 {
                     double diff = Math.Abs(dfMax.Value - m * (z - 2.5));
@@ -245,19 +551,42 @@ namespace ToolArmory
                 }
             }
 
-            double? xDf = dfMax.HasValue ? (dfMax.Value / bestM - z + 2.5) / 2.0 : null;
+            // Re-verify tooth height against final chosen bestM if both da & df are entered
+            if (daMax.HasValue && dfMax.HasValue && !badHeightPair)
+            {
+                double measured2H = daMax.Value - dfMax.Value;
+                double expected2H = 4.5 * bestM;
+                double relErr = Math.Abs(measured2H - expected2H) / Math.Max(1e-6, expected2H);
+                if (relErr > 0.15)
+                {
+                    badHeightPair = true;
+                    SetDetectorInputError(true, true);
+                    warnings.Add(string.Format(
+                        Loc.T("gear.det.warn_height_mismatch"),
+                        measured2H,
+                        expected2H,
+                        bestM.ToString("0.##", CultureInfo.InvariantCulture),
+                        relErr * 100.0));
+                }
+            }
+
+            double? xDf = (dfMax.HasValue && !badHeightPair) ? (dfMax.Value / bestM - z + 2.5) / 2.0 : null;
             double? xDa = daMax.HasValue ? (daMax.Value / bestM - z - 2.0) / 2.0 : null;
             int? kW = null;
             double? xW = null;
+            double? wearFromW = null;
             if (wVal.HasValue)
             {
                 var (kMatch, xMatch) = ComputeShiftFromW(bestM, z, wVal.Value);
                 kW = kMatch;
                 xW = xMatch;
+                double refX = xDa ?? 0.0;
+                double wRef = bestM * CosAlpha * (Math.PI * (kMatch - 0.5) + z * InvAlpha + 2.0 * refX * TanAlpha);
+                wearFromW = wRef - wVal.Value;
             }
 
-            // Primary shift estimate: df first, then W, then da
-            double xPrimary = xDf ?? xW ?? xDa ?? 0.0;
+            // Primary shift estimate: W first when df is missing/suspect, else df -> W -> da
+            double xPrimary = (badHeightPair ? (xW ?? xDa) : (xW ?? xDf ?? xDa)) ?? 0.0;
             _detectedModule = bestM;
             _detectedShift = Math.Round(xPrimary, 3);
             _detectedZ = z;
@@ -270,11 +599,14 @@ namespace ToolArmory
                 _detectedShift.ToString("+0.###;-0.###;0", CultureInfo.InvariantCulture)));
 
             var detailParts = new List<string>();
-            if (xDf.HasValue) detailParts.Add($"x(df)={xDf.Value:+0.###;-0.###;0}");
             if (xW.HasValue) detailParts.Add($"x(W, k={kW})={xW.Value:+0.###;-0.###;0}");
             if (xDa.HasValue) detailParts.Add($"x(da)={xDa.Value:+0.###;-0.###;0}");
+            if (xDf.HasValue) detailParts.Add($"x(df)={xDf.Value:+0.###;-0.###;0}");
             if (detailParts.Count > 0)
                 sb.AppendLine(string.Join("  |  ", detailParts));
+
+            if (wearFromW.HasValue && Math.Abs(wearFromW.Value) >= 0.01)
+                sb.AppendLine(string.Format(Loc.T("gear.det.w_wear"), wearFromW.Value, xDa.HasValue ? "da" : "x=0"));
 
             if (daList.Count > 1)
                 sb.AppendLine(string.Format(Loc.T("gear.det.wear_spread"), "da", daMax.Value, daMax.Value - daList.Min(), daList.Count));
@@ -288,16 +620,62 @@ namespace ToolArmory
             {
                 double daExpected = bestM * (z + 2.0 + 2.0 * xDf.Value);
                 double deficit = Math.Max(0, daExpected - daMax.Value);
-                DetWarnText.Text = string.Format(Loc.T("gear.det.warn_tipwear"), xDa.Value, xDf.Value, deficit);
-                DetWarnText.Visibility = Visibility.Visible;
+                warnings.Add(string.Format(Loc.T("gear.det.warn_tipwear"), xDa.Value, xDf.Value, deficit));
             }
             else if (xDa.HasValue && xW.HasValue && !xDf.HasValue && xDa.Value < xW.Value - 0.05)
             {
                 double daExpected = bestM * (z + 2.0 + 2.0 * xW.Value);
                 double deficit = Math.Max(0, daExpected - daMax.Value);
-                DetWarnText.Text = string.Format(Loc.T("gear.det.warn_tipwear_w"), xDa.Value, xW.Value, deficit);
+                warnings.Add(string.Format(Loc.T("gear.det.warn_tipwear_w"), xDa.Value, xW.Value, deficit));
+            }
+
+            if (warnings.Count > 0)
+            {
+                DetWarnText.Text = string.Join(Environment.NewLine, warnings);
                 DetWarnText.Visibility = Visibility.Visible;
             }
+        }
+
+        private void ReverseXFromW_Click(object sender, RoutedEventArgs e)
+        {
+            var wList = ParseMeasurements(DetWBox.Text);
+            if (wList.Count == 0)
+            {
+                MessageBox.Show(this, Loc.T("gear.det.err_no_w"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            int z = int.TryParse(DetZBox.Text?.Trim(), out int dz) && dz >= 5
+                ? dz
+                : (int.TryParse(GearZ1Box.Text?.Trim(), out int gz) && gz >= 5 ? gz : 20);
+
+            double m = _detectedModule;
+            if (ModuleCombo.SelectedItem != null &&
+                double.TryParse(ModuleCombo.SelectedItem.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double selM) &&
+                selM > 0)
+            {
+                // Prefer current calculator module if da/df weren't provided, else use detected module
+                if (string.IsNullOrWhiteSpace(DetDaBox.Text) && string.IsNullOrWhiteSpace(DetDfBox.Text))
+                    m = selM;
+            }
+
+            double wMeas = wList.Max();
+            var (k, xCalc) = ComputeShiftFromW(m, z, wMeas);
+            double wNomZero = m * CosAlpha * (Math.PI * (k - 0.5) + z * InvAlpha);
+            double wearVsZero = wNomZero - wMeas;
+
+            int idx = Array.IndexOf(_modules, m);
+            if (idx >= 0) ModuleCombo.SelectedIndex = idx;
+            GearZ1Box.Text = z.ToString(CultureInfo.InvariantCulture);
+            GearX1Box.Text = Math.Round(xCalc, 4).ToString("0.####", CultureInfo.InvariantCulture);
+            CalcGears();
+
+            MessageBox.Show(
+                this,
+                string.Format(Loc.T("gear.det.rev_w_msg"), m.ToString("0.##", CultureInfo.InvariantCulture), z, k, wMeas, xCalc, wNomZero, wearVsZero),
+                Title,
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
         }
 
         private void ApplyDetectedGear_Click(object sender, RoutedEventArgs e)
@@ -399,12 +777,59 @@ namespace ToolArmory
                 }
             }
 
-            // Undercut check
+            // Undercut, tip-pointing, jamming, and contact ratio diagnostics
+            var warnLines = new List<string>();
             double xMin1 = Math.Max(0, Math.Round((17.0 - z1) / 17.0, 3));
             if (z1 < 17 && x1 < xMin1)
-                GearWarnText.Text = string.Format(Loc.T("gear.warn.undercut_x"), xMin1.ToString("0.###", CultureInfo.InvariantCulture));
-            else
-                GearWarnText.Text = "";
+                warnLines.Add(string.Format(Loc.T("gear.warn.undercut_wheel"), "1", z1, xMin1.ToString("0.###", CultureInfo.InvariantCulture)));
+
+            double sa1 = ComputeTipThickness(m, z1, x1);
+            if (sa1 < 0.25 * m)
+                warnLines.Add(string.Format(Loc.T("gear.warn.pointing_wheel"), "1", sa1, 0.25 * m));
+
+            double epsAlpha = 0;
+            if (!single)
+            {
+                double xMin2 = Math.Max(0, Math.Round((17.0 - z2) / 17.0, 3));
+                if (z2 < 17 && x2 < xMin2)
+                    warnLines.Add(string.Format(Loc.T("gear.warn.undercut_wheel"), "2", z2, xMin2.ToString("0.###", CultureInfo.InvariantCulture)));
+
+                double sa2 = ComputeTipThickness(m, z2, x2);
+                if (sa2 < 0.25 * m)
+                    warnLines.Add(string.Format(Loc.T("gear.warn.pointing_wheel"), "2", sa2, 0.25 * m));
+
+                epsAlpha = ComputeContactRatio(m, z1, x1, z2, x2, alphaWCur);
+                if (epsAlpha > 0 && epsAlpha < 1.15)
+                    warnLines.Add(string.Format(Loc.T("gear.warn.low_contact"), epsAlpha));
+
+                double awCheck = double.TryParse(GearAwBox.Text?.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double awUser) && awUser > 0
+                    ? awUser
+                    : awCur;
+                double c12 = awCheck - (da1 + df2) / 2.0;
+                double c21 = awCheck - (da2 + df1) / 2.0;
+                double cMin = Math.Min(c12, c21);
+                if (cMin <= 0.02)
+                    warnLines.Add(string.Format(Loc.T("gear.warn.jamming"), cMin, awCheck));
+            }
+            GearWarnText.Text = string.Join(Environment.NewLine, warnLines);
+
+            _lastM = m;
+            _lastZ1 = z1;
+            _lastZ2 = z2;
+            _lastX1 = x1;
+            _lastX2 = x2;
+            _lastDa1 = da1;
+            _lastDf1 = df1;
+            _lastDa2 = da2;
+            _lastDf2 = df2;
+            _lastAw = awCur;
+            _lastAlphaWDeg = alphaWCur * 180.0 / Math.PI;
+            _lastSingle = single;
+            if (ExportGearDxfZ2Btn != null)
+                ExportGearDxfZ2Btn.Visibility = single ? Visibility.Collapsed : Visibility.Visible;
+
+            var (bore, useKey, keyB, keyT2) = ReadHubInputs(
+                GearBoreDiaBox, GearKeywayCheck, GearKeywayDimsPanel, GearKeywayBBox, GearKeywayT2Box, GearHubHintText, df1);
 
             var (cStd, cHeavy) = ComputeRecommendedChamfers(m);
 
@@ -415,14 +840,21 @@ namespace ToolArmory
             sb.AppendLine();
             sb.AppendLine(Loc.T("cs.x0209", z1, $"{x1:+0.###;-0.###;0}"));
             sb.AppendLine(Loc.T("cs.x0015", $"{d1:0.###}", $"{da1:0.###}", $"{df1:0.###}"));
-            sb.AppendLine(Loc.T("cs.x0017", $"{w1:0.###}", k1));
+            sb.AppendLine(Loc.T("cs.x0017", $"{w1:0.###}", k1) + $"  |  sa₁ = {sa1:0.###} mm");
+            if (bore > 0.1)
+            {
+                sb.AppendLine(useKey
+                    ? string.Format(Loc.T("gear.hub.summary_key"), bore, keyB, keyT2, bore + keyT2)
+                    : string.Format(Loc.T("gear.hub.summary_bore"), bore));
+            }
             if (!single)
             {
+                double sa2 = ComputeTipThickness(m, z2, x2);
                 sb.AppendLine(Loc.T("cs.x0211", z2, $"{x2:+0.###;-0.###;0}"));
                 sb.AppendLine(Loc.T("cs.x0016", $"{d2:0.###}", $"{da2:0.###}", $"{df2:0.###}"));
-                sb.AppendLine(Loc.T("cs.x0018", $"{w2:0.###}", k2));
+                sb.AppendLine(Loc.T("cs.x0018", $"{w2:0.###}", k2) + $"  |  sa₂ = {sa2:0.###} mm");
                 sb.AppendLine();
-                sb.AppendLine(Loc.T("cs.x0675", $"{aRef:0.###}", $"{awCur:0.###}", $"{alphaWCur * 180.0 / Math.PI:0.##}", $"{ratio:0.###}"));
+                sb.AppendLine(Loc.T("cs.x0675", $"{aRef:0.###}", $"{awCur:0.###}", $"{alphaWCur * 180.0 / Math.PI:0.##}", $"{ratio:0.###}") + $"  |  εα = {epsAlpha:0.##}");
             }
             sb.AppendLine();
             sb.AppendLine(Loc.T("cs.x1408"));
@@ -435,10 +867,13 @@ namespace ToolArmory
             }
 
             GearResultBox.Text = sb.ToString();
-            DrawGearDiagram(single, z1, z2, d1, da1, df1, d2, da2, df2, awCur);
+            DrawGearDiagram(single, m, z1, x1, z2, x2, d1, da1, df1, d2, da2, df2, awCur, bore, useKey, keyB, keyT2);
         }
 
-        private void DrawGearDiagram(bool single, int z1, int z2, double d1, double da1, double df1, double d2, double da2, double df2, double center)
+        private void DrawGearDiagram(
+            bool single, double m, int z1, double x1, int z2, double x2,
+            double d1, double da1, double df1, double d2, double da2, double df2, double center,
+            double bore, bool useKey, double keyB, double keyT2)
         {
             GearCanvas.Children.Clear();
             double cw = GearCanvas.ActualWidth;
@@ -448,13 +883,21 @@ namespace ToolArmory
             double pad = 55;
             double cy = ch / 2.0;
 
+            var blueFill = ThemeManager.AdaptiveBrush("#EFF6FF", "#1E3A5F");
+            var blueStroke = ThemeManager.AdaptiveBrush("#2563EB", "#60A5FA");
+            var amberFill = ThemeManager.AdaptiveBrush("#FEF3C7", "#451A03");
+            var amberStroke = ThemeManager.AdaptiveBrush("#D97706", "#FBBF24");
+            var textBlue = ThemeManager.AdaptiveBrush("#1E40AF", "#93C5FD");
+            var textAmber = ThemeManager.AdaptiveBrush("#B45309", "#FCD34D");
+            var textMain = ThemeManager.AdaptiveBrush("#0F172A", "#F1F5F9");
+
             if (single)
             {
                 double scale = Math.Min((cw - 2 * pad) / da1, (ch - 2 * pad) / da1);
                 if (scale <= 0) return;
                 double cx = cw / 2.0;
-                DrawGearWheel(GearCanvas, cx, cy, d1 * scale / 2.0, da1 * scale / 2.0, df1 * scale / 2.0, z1, "#EFF6FF", "#2563EB");
-                AddCanvasText(GearCanvas, $"z={z1} | da={da1:0.#} | d={d1:0.#}", cx - 65, cy + da1 * scale / 2.0 + 10, "#1E40AF", true);
+                DrawSpurGearWheel(GearCanvas, cx, cy, scale, m, z1, x1, d1, da1, df1, 0.0, bore, useKey, keyB, keyT2, blueFill, blueStroke);
+                AddCanvasText(GearCanvas, $"z={z1} | da={da1:0.#} | d={d1:0.#}", cx - 65, cy + da1 * scale / 2.0 + 10, textBlue, true);
                 return;
             }
 
@@ -467,57 +910,55 @@ namespace ToolArmory
             double cx1 = startX + (da1 / 2.0) * pairScale;
             double cx2 = cx1 + center * pairScale;
 
-            DrawGearWheel(GearCanvas, cx1, cy, d1 * pairScale / 2.0, da1 * pairScale / 2.0, df1 * pairScale / 2.0, z1, "#EFF6FF", "#2563EB");
-            DrawGearWheel(GearCanvas, cx2, cy, d2 * pairScale / 2.0, da2 * pairScale / 2.0, df2 * pairScale / 2.0, z2, "#FEF3C7", "#D97706");
+            // Wheel 1 tooth #0 faces +X; Wheel 2 rotated by pi + pi/z2 so tooth space faces -X for clean meshing
+            DrawSpurGearWheel(GearCanvas, cx1, cy, pairScale, m, z1, x1, d1, da1, df1, 0.0, bore, useKey, keyB, keyT2, blueFill, blueStroke);
+            DrawSpurGearWheel(GearCanvas, cx2, cy, pairScale, m, z2, x2, d2, da2, df2, Math.PI + Math.PI / z2, bore, useKey, keyB, keyT2, amberFill, amberStroke);
 
-            var cLine = new Line { X1 = cx1, Y1 = cy, X2 = cx2, Y2 = cy, Stroke = Brushes.DarkSlateGray, StrokeThickness = 1.5, StrokeDashArray = new DoubleCollection { 4, 3 } };
+            var cLine = new Line { X1 = cx1, Y1 = cy, X2 = cx2, Y2 = cy, Stroke = ThemeManager.AdaptiveBrush("#475569", "#94A3B8"), StrokeThickness = 1.4, StrokeDashArray = new DoubleCollection { 4, 3 } };
             GearCanvas.Children.Add(cLine);
-            AddCanvasText(GearCanvas, Loc.T("cs.x0213", $"{center:0.#}"), (cx1 + cx2) / 2.0 - 32, cy - 22, "#0F172A", true);
-            AddCanvasText(GearCanvas, $"z₁={z1}\nda₁={da1:0.#}", cx1 - 24, cy + da1 * pairScale / 2.0 + 8, "#1E40AF", true);
-            AddCanvasText(GearCanvas, $"z₂={z2}\nda₂={da2:0.#}", cx2 - 24, cy + da2 * pairScale / 2.0 + 8, "#B45309", true);
+            AddCanvasText(GearCanvas, Loc.T("cs.x0213", $"{center:0.#}"), (cx1 + cx2) / 2.0 - 32, cy - 22, textMain, true);
+            AddCanvasText(GearCanvas, $"z₁={z1}\nda₁={da1:0.#}", cx1 - 24, cy + da1 * pairScale / 2.0 + 8, textBlue, true);
+            AddCanvasText(GearCanvas, $"z₂={z2}\nda₂={da2:0.#}", cx2 - 24, cy + da2 * pairScale / 2.0 + 8, textAmber, true);
         }
 
-        private static void DrawGearWheel(Canvas canvas, double cx, double cy, double rPitch, double rOuter, double rRoot, int z, string fillHex, string strokeHex)
+        private static void DrawSpurGearWheel(
+            Canvas canvas, double cx, double cy, double scale,
+            double m, int z, double x, double d, double da, double df, double rotationRad,
+            double bore, bool useKey, double keyB, double keyT2,
+            Brush fill, Brush stroke)
         {
-            var fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(fillHex));
-            var stroke = new SolidColorBrush((Color)ColorConverter.ConvertFromString(strokeHex));
-
-            // Approximate toothed silhouette
-            var fig = new PathFigure { IsClosed = true };
-            int steps = Math.Clamp(z, 8, 60) * 4;
-            for (int i = 0; i < steps; i++)
+            var geo = GearGeometryBuilder.BuildSpurGearWpfGeometry(
+                cx, cy, scale, m, z, x, da, df, rotationRad, bore, useKey, keyB, keyT2);
+            canvas.Children.Add(new System.Windows.Shapes.Path
             {
-                double ang = (i * 2.0 * Math.PI) / steps;
-                int phase = i % 4;
-                double rad = (phase == 1 || phase == 2) ? rOuter : rRoot;
-                var pt = new Point(cx + rad * Math.Cos(ang), cy + rad * Math.Sin(ang));
-                if (i == 0) fig.StartPoint = pt;
-                else fig.Segments.Add(new LineSegment(pt, true));
-            }
-            var geo = new PathGeometry();
-            geo.Figures.Add(fig);
-            canvas.Children.Add(new System.Windows.Shapes.Path { Data = geo, Fill = fill, Stroke = stroke, StrokeThickness = 1.4 });
+                Data = geo,
+                Fill = fill,
+                Stroke = stroke,
+                StrokeThickness = 1.4,
+                StrokeLineJoin = PenLineJoin.Round
+            });
 
-            // Pitch circle dashed
+            // Dashed pitch circle (d)
+            double rPitchPx = d * scale / 2.0;
             var pitchCircle = new Ellipse
             {
-                Width = rPitch * 2,
-                Height = rPitch * 2,
+                Width = rPitchPx * 2,
+                Height = rPitchPx * 2,
                 Stroke = stroke,
-                StrokeThickness = 1.1,
+                StrokeThickness = 1.0,
+                Opacity = 0.75,
                 StrokeDashArray = new DoubleCollection { 4, 3 },
                 Fill = Brushes.Transparent
             };
-            Canvas.SetLeft(pitchCircle, cx - rPitch);
-            Canvas.SetTop(pitchCircle, cy - rPitch);
+            Canvas.SetLeft(pitchCircle, cx - rPitchPx);
+            Canvas.SetTop(pitchCircle, cy - rPitchPx);
             canvas.Children.Add(pitchCircle);
 
-            // Center bore
-            double bore = Math.Max(4, rRoot * 0.25);
-            var boreEl = new Ellipse { Width = bore * 2, Height = bore * 2, Fill = Brushes.White, Stroke = stroke, StrokeThickness = 1.2 };
-            Canvas.SetLeft(boreEl, cx - bore);
-            Canvas.SetTop(boreEl, cy - bore);
-            canvas.Children.Add(boreEl);
+            // Center crosshair
+            double chLen = Math.Clamp(df * scale * 0.14, 5, 14);
+            var chBrush = ThemeManager.AdaptiveBrush("#94A3B8", "#64748B");
+            canvas.Children.Add(new Line { X1 = cx - chLen, Y1 = cy, X2 = cx + chLen, Y2 = cy, Stroke = chBrush, StrokeThickness = 0.9 });
+            canvas.Children.Add(new Line { X1 = cx, Y1 = cy - chLen, X2 = cx, Y2 = cy + chLen, Stroke = chBrush, StrokeThickness = 0.9 });
         }
 
         private void CalcSprockets()
@@ -559,11 +1000,33 @@ namespace ToolArmory
             double disc = bTerm * bTerm - 8.0 * Math.Pow((z2 - z1) / (2.0 * Math.PI), 2);
             double cExact = disc > 0 ? (t / 4.0) * (bTerm + Math.Sqrt(disc)) : cReq;
 
+            _lastSprPitch = t;
+            _lastSprRoller = d1r;
+            _lastSprLabel = ch.Label;
+            _lastSprZ1 = z1;
+            _lastSprZ2 = z2;
+            _lastSprDa1 = da1Max;
+            _lastSprDf1 = df1;
+            _lastSprDa2 = da2Max;
+            _lastSprDf2 = df2;
+            _lastSprSingle = single;
+            if (ExportSprDxfZ2Btn != null)
+                ExportSprDxfZ2Btn.Visibility = single ? Visibility.Collapsed : Visibility.Visible;
+
+            var (bore, useKey, keyB, keyT2) = ReadHubInputs(
+                SprBoreDiaBox, SprKeywayCheck, SprKeywayDimsPanel, SprKeywayBBox, SprKeywayT2Box, SprHubHintText, df1);
+
             var sb = new StringBuilder();
             sb.AppendLine(Loc.T("cs.x0437", ch.Label));
             sb.AppendLine(Loc.T("cs.x0603", $"{t:0.###}", $"{d1r:0.##}", $"{toothWidth:0.##}"));
             sb.AppendLine();
             sb.AppendLine(Loc.T("cs.x0208", z1, $"{d1:0.##}", $"{da1Min:0.#}", $"{da1Max:0.#}", $"{df1:0.##}"));
+            if (bore > 0.1)
+            {
+                sb.AppendLine(useKey
+                    ? string.Format(Loc.T("gear.hub.summary_key"), bore, keyB, keyT2, bore + keyT2)
+                    : string.Format(Loc.T("gear.hub.summary_bore"), bore));
+            }
             if (!single)
             {
                 sb.AppendLine(Loc.T("cs.x0210", z2, $"{d2:0.##}", $"{da2Min:0.#}", $"{da2Max:0.#}", $"{df2:0.##}"));
@@ -577,10 +1040,13 @@ namespace ToolArmory
             sb.AppendLine($"d={d1:0.##}; da={da1Max:0.#}; df={df1:0.##}");
 
             SprocketResultBox.Text = sb.ToString();
-            DrawSprocketDiagram(single, z1, z2, d1, da1Max, df1, d2, da2Max, df2, cExact);
+            DrawSprocketDiagram(single, t, d1r, z1, z2, d1, da1Max, df1, d2, da2Max, df2, cExact, bore, useKey, keyB, keyT2);
         }
 
-        private void DrawSprocketDiagram(bool single, int z1, int z2, double d1, double da1, double df1, double d2, double da2, double df2, double cExact)
+        private void DrawSprocketDiagram(
+            bool single, double pitchMm, double rollerDiaMm, int z1, int z2,
+            double d1, double da1, double df1, double d2, double da2, double df2, double cExact,
+            double bore, bool useKey, double keyB, double keyT2)
         {
             SprocketCanvas.Children.Clear();
             double cw = SprocketCanvas.ActualWidth;
@@ -590,13 +1056,21 @@ namespace ToolArmory
             double pad = 55;
             double cy = ch / 2.0;
 
+            var greenFill = ThemeManager.AdaptiveBrush("#ECFDF5", "#064E3B");
+            var greenStroke = ThemeManager.AdaptiveBrush("#059669", "#34D399");
+            var blueFill = ThemeManager.AdaptiveBrush("#EFF6FF", "#1E3A5F");
+            var blueStroke = ThemeManager.AdaptiveBrush("#2563EB", "#60A5FA");
+            var textGreen = ThemeManager.AdaptiveBrush("#059669", "#6EE7B7");
+            var textBlue = ThemeManager.AdaptiveBrush("#1E40AF", "#93C5FD");
+            var textMain = ThemeManager.AdaptiveBrush("#0F172A", "#F1F5F9");
+
             if (single)
             {
                 double scale = Math.Min((cw - 2 * pad) / da1, (ch - 2 * pad) / da1);
                 if (scale <= 0) return;
                 double cx = cw / 2.0;
-                DrawGearWheel(SprocketCanvas, cx, cy, d1 * scale / 2.0, da1 * scale / 2.0, df1 * scale / 2.0, z1, "#ECFDF5", "#059669");
-                AddCanvasText(SprocketCanvas, $"z={z1} | da={da1:0.#} | d={d1:0.#}", cx - 65, cy + da1 * scale / 2.0 + 10, "#059669", true);
+                DrawSprocketWheel(SprocketCanvas, cx, cy, scale, pitchMm, rollerDiaMm, z1, d1, da1, df1, bore, useKey, keyB, keyT2, greenFill, greenStroke);
+                AddCanvasText(SprocketCanvas, $"z={z1} | da={da1:0.#} | d={d1:0.#}", cx - 65, cy + da1 * scale / 2.0 + 10, textGreen, true);
                 return;
             }
 
@@ -612,8 +1086,8 @@ namespace ToolArmory
             double r1 = d1 * pairScale / 2.0;
             double r2 = d2 * pairScale / 2.0;
 
-            DrawGearWheel(SprocketCanvas, cx1, cy, r1, da1 * pairScale / 2.0, df1 * pairScale / 2.0, z1, "#ECFDF5", "#059669");
-            DrawGearWheel(SprocketCanvas, cx2, cy, r2, da2 * pairScale / 2.0, df2 * pairScale / 2.0, z2, "#EFF6FF", "#2563EB");
+            DrawSprocketWheel(SprocketCanvas, cx1, cy, pairScale, pitchMm, rollerDiaMm, z1, d1, da1, df1, bore, useKey, keyB, keyT2, greenFill, greenStroke);
+            DrawSprocketWheel(SprocketCanvas, cx2, cy, pairScale, pitchMm, rollerDiaMm, z2, d2, da2, df2, bore, useKey, keyB, keyT2, blueFill, blueStroke);
 
             // Exact external tangent points for top & bottom chain spans
             double distPx = Math.Max(1.0, cx2 - cx1);
@@ -644,7 +1118,7 @@ namespace ToolArmory
                 Y1 = cy,
                 X2 = cx2,
                 Y2 = cy,
-                Stroke = Brushes.DarkSlateGray,
+                Stroke = ThemeManager.AdaptiveBrush("#475569", "#94A3B8"),
                 StrokeThickness = 1.2,
                 StrokeDashArray = new DoubleCollection { 4, 3 }
             };
@@ -652,19 +1126,57 @@ namespace ToolArmory
             SprocketCanvas.Children.Add(topChain);
             SprocketCanvas.Children.Add(botChain);
 
-            AddCanvasText(SprocketCanvas, Loc.T("cs.x0128", $"{cExact:0.#}"), (cx1 + cx2) / 2.0 - 32, cy - 20, "#0F172A", true);
-            AddCanvasText(SprocketCanvas, $"z₁={z1}\nda₁={da1:0.#}", cx1 - 24, cy + da1 * pairScale / 2.0 + 8, "#059669", true);
-            AddCanvasText(SprocketCanvas, $"z₂={z2}\nda₂={da2:0.#}", cx2 - 24, cy + da2 * pairScale / 2.0 + 8, "#1E40AF", true);
+            AddCanvasText(SprocketCanvas, Loc.T("cs.x0128", $"{cExact:0.#}"), (cx1 + cx2) / 2.0 - 32, cy - 20, textMain, true);
+            AddCanvasText(SprocketCanvas, $"z₁={z1}\nda₁={da1:0.#}", cx1 - 24, cy + da1 * pairScale / 2.0 + 8, textGreen, true);
+            AddCanvasText(SprocketCanvas, $"z₂={z2}\nda₂={da2:0.#}", cx2 - 24, cy + da2 * pairScale / 2.0 + 8, textBlue, true);
         }
 
-        private static void AddCanvasText(Canvas c, string text, double x, double y, string hex, bool bold)
+        private static void DrawSprocketWheel(
+            Canvas canvas, double cx, double cy, double scale,
+            double pitchMm, double rollerDiaMm, int z, double d, double da, double df,
+            double bore, bool useKey, double keyB, double keyT2,
+            Brush fill, Brush stroke)
+        {
+            var geo = GearGeometryBuilder.BuildSprocketWpfGeometry(
+                cx, cy, scale, pitchMm, rollerDiaMm, z, da, bore, useKey, keyB, keyT2);
+            canvas.Children.Add(new System.Windows.Shapes.Path
+            {
+                Data = geo,
+                Fill = fill,
+                Stroke = stroke,
+                StrokeThickness = 1.4,
+                StrokeLineJoin = PenLineJoin.Round
+            });
+
+            double rPitchPx = d * scale / 2.0;
+            var pitchCircle = new Ellipse
+            {
+                Width = rPitchPx * 2,
+                Height = rPitchPx * 2,
+                Stroke = stroke,
+                StrokeThickness = 1.0,
+                Opacity = 0.75,
+                StrokeDashArray = new DoubleCollection { 4, 3 },
+                Fill = Brushes.Transparent
+            };
+            Canvas.SetLeft(pitchCircle, cx - rPitchPx);
+            Canvas.SetTop(pitchCircle, cy - rPitchPx);
+            canvas.Children.Add(pitchCircle);
+
+            double chLen = Math.Clamp(df * scale * 0.14, 5, 14);
+            var chBrush = ThemeManager.AdaptiveBrush("#94A3B8", "#64748B");
+            canvas.Children.Add(new Line { X1 = cx - chLen, Y1 = cy, X2 = cx + chLen, Y2 = cy, Stroke = chBrush, StrokeThickness = 0.9 });
+            canvas.Children.Add(new Line { X1 = cx, Y1 = cy - chLen, X2 = cx, Y2 = cy + chLen, Stroke = chBrush, StrokeThickness = 0.9 });
+        }
+
+        private static void AddCanvasText(Canvas c, string text, double x, double y, Brush brush, bool bold)
         {
             var tb = new TextBlock
             {
                 Text = text,
                 FontSize = 11.5,
                 FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
-                Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex))
+                Foreground = brush
             };
             Canvas.SetLeft(tb, x);
             Canvas.SetTop(tb, y);
@@ -675,6 +1187,208 @@ namespace ToolArmory
         {
             if (!string.IsNullOrWhiteSpace(GearResultBox.Text))
                 Clipboard.SetText(GearResultBox.Text);
+        }
+
+        private List<(string Name, string Symbol, string Value)> BuildEskdParameterRows()
+        {
+            double m = _lastM;
+            int z = _lastZ1;
+            double x = _lastX1;
+            double d = m * z;
+            double h = 2.25 * m;
+            var (k, w) = ComputeBaseTangent(m, z, x);
+
+            string xStr = Math.Abs(x) < 1e-5 ? "—" : x.ToString("+0.###;-0.###;0", CultureInfo.InvariantCulture);
+            string awStr = _lastSingle ? "—" : _lastAw.ToString("0.###", CultureInfo.InvariantCulture);
+
+            return new List<(string, string, string)>
+            {
+                (Loc.T("gear.eskd.row.m"), "m", m.ToString("0.##", CultureInfo.InvariantCulture)),
+                (Loc.T("gear.eskd.row.z"), "z", z.ToString(CultureInfo.InvariantCulture)),
+                (Loc.T("gear.eskd.row.beta"), "β", "—"),
+                (Loc.T("gear.eskd.row.dir"), "—", "—"),
+                (Loc.T("gear.eskd.row.contour"), "—", Loc.T("gear.eskd.row.contour_val")),
+                (Loc.T("gear.eskd.row.x"), "x", xStr),
+                (Loc.T("gear.eskd.row.accuracy"), "—", Loc.T("gear.eskd.row.accuracy_val")),
+                (Loc.T("gear.eskd.row.w"), $"W (k={k})", w.ToString("0.###", CultureInfo.InvariantCulture)),
+                (Loc.T("gear.eskd.row.d"), "d", d.ToString("0.###", CultureInfo.InvariantCulture)),
+                (Loc.T("gear.eskd.row.h"), "h", h.ToString("0.###", CultureInfo.InvariantCulture)),
+                (Loc.T("gear.eskd.row.aw"), "a_w", awStr)
+            };
+        }
+
+        private void CopyEskdTable_Click(object sender, RoutedEventArgs e)
+        {
+            var rows = BuildEskdParameterRows();
+            var sb = new StringBuilder();
+            foreach (var r in rows)
+                sb.AppendLine($"{r.Name}\t{r.Symbol}\t{r.Value}");
+            Clipboard.SetText(sb.ToString());
+            MessageBox.Show(this, Loc.T("gear.eskd.copied"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        private void ExportEskdCsv_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new SaveFileDialog
+            {
+                Title = Loc.T("gear.btn.eskd_csv"),
+                Filter = "CSV (Excel / SolidWorks Table) (*.csv)|*.csv",
+                DefaultExt = ".csv",
+                FileName = $"Gear_ESKD_m{_lastM:0.##}_z{_lastZ1}.csv"
+            };
+            if (dlg.ShowDialog(this) != true) return;
+
+            var rows = BuildEskdParameterRows();
+            var sb = new StringBuilder();
+            sb.AppendLine($"{Loc.T("gear.eskd.col.param")};{Loc.T("gear.eskd.col.sym")};{Loc.T("gear.eskd.col.val")}");
+            foreach (var r in rows)
+                sb.AppendLine($"\"{r.Name}\";\"{r.Symbol}\";\"{r.Value}\"");
+            File.WriteAllText(dlg.FileName, sb.ToString(), new UTF8Encoding(true));
+            MessageBox.Show(this, string.Format(Loc.T("gear.export.saved"), dlg.FileName), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        private void ExportSwEquations_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new SaveFileDialog
+            {
+                Title = Loc.T("gear.btn.sw_eq"),
+                Filter = "SolidWorks Equations (*.txt)|*.txt",
+                DefaultExt = ".txt",
+                FileName = $"Gear_Equations_m{_lastM:0.##}_z{_lastZ1}.txt"
+            };
+            if (dlg.ShowDialog(this) != true) return;
+
+            double m = _lastM;
+            int z = _lastZ1;
+            double x = _lastX1;
+            double d = m * z;
+            double db = d * CosAlpha;
+            double da = m * (z + 2.0 + 2.0 * x);
+            double df = m * (z - 2.5 + 2.0 * x);
+            var (k, w) = ComputeBaseTangent(m, z, x);
+
+            var sb = new StringBuilder();
+            sb.AppendLine($"\"m\"= {m.ToString("0.####", CultureInfo.InvariantCulture)}mm");
+            sb.AppendLine($"\"z\"= {z}");
+            sb.AppendLine("\"alpha\"= 20deg");
+            sb.AppendLine($"\"x\"= {x.ToString("0.####", CultureInfo.InvariantCulture)}");
+            sb.AppendLine($"\"d\"= \"m\" * \"z\"");
+            sb.AppendLine("\"db\"= \"d\" * cos(\"alpha\")");
+            sb.AppendLine("\"da\"= \"m\" * (\"z\" + 2 + 2 * \"x\")");
+            sb.AppendLine("\"df\"= \"m\" * (\"z\" - 2.5 + 2 * \"x\")");
+            sb.AppendLine($"\"k_span\"= {k}");
+            sb.AppendLine($"\"W_ref\"= {w.ToString("0.####", CultureInfo.InvariantCulture)}mm");
+            if (!_lastSingle)
+            {
+                sb.AppendLine($"\"z2\"= {_lastZ2}");
+                sb.AppendLine($"\"x2\"= {_lastX2.ToString("0.####", CultureInfo.InvariantCulture)}");
+                sb.AppendLine($"\"aw\"= {_lastAw.ToString("0.####", CultureInfo.InvariantCulture)}mm");
+            }
+
+            File.WriteAllText(dlg.FileName, sb.ToString(), new UTF8Encoding(false));
+            MessageBox.Show(this, string.Format(Loc.T("gear.export.sw_eq_saved"), dlg.FileName), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        private void ExportSwInvoluteCurve_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new SaveFileDialog
+            {
+                Title = Loc.T("gear.btn.sw_crv"),
+                Filter = "SolidWorks XYZ Curve (*.sldcrv;*.txt)|*.sldcrv;*.txt",
+                DefaultExt = ".sldcrv",
+                FileName = $"Involute_m{_lastM:0.##}_z{_lastZ1}_x{_lastX1:0.###}.sldcrv"
+            };
+            if (dlg.ShowDialog(this) != true) return;
+
+            // Exact shifted involute flank from max(rb, rf) to ra in millimeters (X Y Z)
+            double m = _lastM;
+            int z = _lastZ1;
+            double x = _lastX1;
+            double r = m * z / 2.0;
+            double rb = r * CosAlpha;
+            double ra = m * (z + 2.0 + 2.0 * x) / 2.0;
+            double rf = m * (z - 2.5 + 2.0 * x) / 2.0;
+
+            double rStart = Math.Max(rb, rf);
+            double tStart = rStart > rb ? Math.Sqrt((rStart * rStart) / (rb * rb) - 1.0) : 0.0;
+            double tEnd = ra > rb ? Math.Sqrt((ra * ra) / (rb * rb) - 1.0) : 0.0;
+
+            // Half-tooth angular offset on base circle so tooth is symmetric around +X axis
+            double psiB = (Math.PI + 4.0 * x * TanAlpha) / (2.0 * z) + InvAlpha;
+
+            const int steps = 40;
+            var sb = new StringBuilder();
+            for (int i = 0; i <= steps; i++)
+            {
+                double t = tStart + (tEnd - tStart) * i / steps;
+                double phi = t - Math.Atan(t);
+                double rad = rb * Math.Sqrt(1.0 + t * t);
+                double ang = psiB - phi;
+                double px = rad * Math.Cos(ang);
+                double py = rad * Math.Sin(ang);
+                sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0:0.######}\t{1:0.######}\t0", px, py));
+            }
+
+            File.WriteAllText(dlg.FileName, sb.ToString(), new UTF8Encoding(false));
+            MessageBox.Show(this, string.Format(Loc.T("gear.export.sw_crv_saved"), dlg.FileName), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        private void ExportGearDxfZ1_Click(object sender, RoutedEventArgs e)
+            => ExportGearDxfWheel(_lastM, _lastZ1, _lastX1, _lastDa1, _lastDf1);
+
+        private void ExportGearDxfZ2_Click(object sender, RoutedEventArgs e)
+            => ExportGearDxfWheel(_lastM, _lastZ2, _lastX2, _lastDa2, _lastDf2);
+
+        private void ExportGearDxfWheel(double m, int z, double x, double da, double df)
+        {
+            var (bore, useKey, keyB, keyT2) = ReadHubInputs(
+                GearBoreDiaBox, GearKeywayCheck, GearKeywayDimsPanel, GearKeywayBBox, GearKeywayT2Box, GearHubHintText, df);
+
+            string hubSuffix = bore > 0.1
+                ? (useKey ? $"_d{bore:0.#}_k{keyB:0.#}" : $"_d{bore:0.#}")
+                : "";
+            var dlg = new SaveFileDialog
+            {
+                Title = Loc.T("gear.btn.dxf_z1"),
+                Filter = "AutoCAD DXF (*.dxf)|*.dxf",
+                DefaultExt = ".dxf",
+                FileName = $"Gear_m{m:0.##}_z{z}_x{x:0.###}{hubSuffix}.dxf"
+            };
+            if (dlg.ShowDialog(this) != true) return;
+
+            var doc = GearGeometryBuilder.BuildSpurGearDxf(
+                m, z, x, da, df, bore, useKey, keyB, keyT2, includePitchCircle: true, involuteSegments: 14);
+            SimpleDxfEngine.WriteDxf(dlg.FileName, doc);
+            MessageBox.Show(this, string.Format(Loc.T("gear.export.dxf_saved"), dlg.FileName, z), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        private void ExportSprocketDxfZ1_Click(object sender, RoutedEventArgs e)
+            => ExportSprocketDxfWheel(_lastSprPitch, _lastSprRoller, _lastSprZ1, _lastSprDa1, _lastSprDf1);
+
+        private void ExportSprocketDxfZ2_Click(object sender, RoutedEventArgs e)
+            => ExportSprocketDxfWheel(_lastSprPitch, _lastSprRoller, _lastSprZ2, _lastSprDa2, _lastSprDf2);
+
+        private void ExportSprocketDxfWheel(double pitchMm, double rollerDiaMm, int z, double da, double df)
+        {
+            var (bore, useKey, keyB, keyT2) = ReadHubInputs(
+                SprBoreDiaBox, SprKeywayCheck, SprKeywayDimsPanel, SprKeywayBBox, SprKeywayT2Box, SprHubHintText, df);
+
+            string hubSuffix = bore > 0.1
+                ? (useKey ? $"_d{bore:0.#}_k{keyB:0.#}" : $"_d{bore:0.#}")
+                : "";
+            var dlg = new SaveFileDialog
+            {
+                Title = Loc.T("gear.btn.dxf_z1"),
+                Filter = "AutoCAD DXF (*.dxf)|*.dxf",
+                DefaultExt = ".dxf",
+                FileName = $"Sprocket_p{pitchMm:0.##}_z{z}{hubSuffix}.dxf"
+            };
+            if (dlg.ShowDialog(this) != true) return;
+
+            var doc = GearGeometryBuilder.BuildSprocketDxf(
+                pitchMm, rollerDiaMm, z, da, bore, useKey, keyB, keyT2, includePitchCircle: true);
+            SimpleDxfEngine.WriteDxf(dlg.FileName, doc);
+            MessageBox.Show(this, string.Format(Loc.T("gear.export.dxf_saved"), dlg.FileName, z), Title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void CopySprocketResult_Click(object sender, RoutedEventArgs e)

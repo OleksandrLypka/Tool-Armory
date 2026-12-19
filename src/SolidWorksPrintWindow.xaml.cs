@@ -1045,6 +1045,13 @@ namespace ToolArmory
             }
         }
 
+        private void BlankSheetPrint_Click(object sender, RoutedEventArgs e)
+        {
+            string preferred = PresetPrinterCombo.SelectedValue as string;
+            var dlg = new BlankSheetPrintWindow(preferred) { Owner = this };
+            dlg.ShowDialog();
+        }
+
         private void Cancel_Click(object sender, RoutedEventArgs e)
         {
             _cts?.Cancel();

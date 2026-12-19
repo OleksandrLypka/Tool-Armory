@@ -83,6 +83,18 @@ namespace ToolArmory
                 },
                 new MacroDefinition
                 {
+                    Id = "builtin-save-prev-version",
+                    Name = Loc.T("swmacro.builtin.prevver.name"),
+                    Category = Loc.T("swmacro.cat.export"),
+                    Description = Loc.T("swmacro.builtin.prevver.desc"),
+                    Kind = MacroKind.BuiltInSavePreviousVersion,
+                    IsBuiltIn = true,
+                    SupportsPrt = true,
+                    SupportsAsm = true,
+                    SupportsDrw = true
+                },
+                new MacroDefinition
+                {
                     Id = "builtin-launch-print",
                     Name = Loc.T("swmacro.builtin.print.name"),
                     Category = Loc.T("swmacro.cat.export"),
@@ -398,7 +410,6 @@ namespace ToolArmory
                 IsBuiltIn = true,
                 Rules = new List<PropertyRuleItem>
                 {
-                    new() { Action = PropertyActionType.MoveToConfigs, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.TitleSynonym, PropertyValue = d.Title },
                     new() { Action = PropertyActionType.MoveToConfigs, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Title, PropertyValue = "" },
                     new() { Action = PropertyActionType.MoveToConfigs, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Code, PropertyValue = "" },
                     new() { Action = PropertyActionType.MoveToConfigs, Scope = PropertyScopeType.AllConfigurations, PropertyName = d.Format, PropertyValue = "" },

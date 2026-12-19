@@ -55,10 +55,12 @@
                     <TextBlock Grid.Column="0" Text="{local:Loc swp.relink.find}" VerticalAlignment="Center"
                                Foreground="{DynamicResource TaTextSecondary}" Margin="0,0,6,0" />
                     <TextBox x:Name="FindTextBox" Grid.Column="1" Padding="6,4" Margin="0,0,10,0"
+                             local:MathExpressionHelper.IsDisabled="True"
                              ToolTip="{local:Loc swp.relink.find.tip}" TextChanged="Inputs_Changed" />
                     <TextBlock Grid.Column="2" Text="{local:Loc swp.relink.replace}" VerticalAlignment="Center"
                                Foreground="{DynamicResource TaTextSecondary}" Margin="0,0,6,0" />
                     <TextBox x:Name="ReplaceTextBox" Grid.Column="3" Padding="6,4" Margin="0,0,10,0"
+                             local:MathExpressionHelper.IsDisabled="True"
                              ToolTip="{local:Loc swp.relink.replace.tip}" TextChanged="Inputs_Changed" />
                     <CheckBox x:Name="SmartNumberMatchCheck" Grid.Column="4" Content="{local:Loc swp.relink.smart_num}"
                               IsChecked="True" VerticalAlignment="Center"
@@ -98,9 +100,9 @@
             <Button x:Name="RemoveUnresolvedBtn" DockPanel.Dock="Left" Content="{local:Loc swp.relink.btn_remove_missing}"
                     Style="{DynamicResource TaBtnDanger}" Padding="10,6" Click="RemoveUnresolved_Click" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="{local:Loc common.cancel}" Padding="14,6" Margin="0,0,8,0" IsCancel="True" />
-                <Button x:Name="ApplyBtn" Content="{local:Loc swp.relink.btn_apply}" Padding="16,6"
+                <Button x:Name="ApplyBtn" Content="{local:Loc swp.relink.btn_apply}" Padding="16,6" Margin="0,0,8,0"
                         Style="{DynamicResource TaBtnSuccess}" Click="Apply_Click" />
+                <Button Content="{local:Loc common.cancel}" Padding="14,6" IsCancel="True" />
             </StackPanel>
         </DockPanel>
     </Grid>

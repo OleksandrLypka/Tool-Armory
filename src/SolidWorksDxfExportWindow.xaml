@@ -92,6 +92,7 @@
                             </ComboBox>
                             <TextBlock Text="{local:Loc q.lbl.exclude}" FontSize="11" Foreground="#334155" Margin="0,0,0,2" />
                             <TextBox x:Name="ExcludeMaskBox" Padding="4,2" FontSize="11"
+                                     local:MathExpressionHelper.IsDisabled="True"
                                      ToolTip="{local:Loc q.tip.exclude}" TextChanged="OptionChanged" />
                         </StackPanel>
                     </Border>
@@ -131,9 +132,9 @@
                             <Button Content="{local:Loc swp.btn.dis_all}" Click="DeselectAll_Click" Padding="8,6" Margin="0,0,6,4" />
                             <Button Content="{local:Loc swp.btn.find_missing}" Click="FindMissing_Click" Padding="8,6" Margin="0,0,6,4" />
                             <Button Content="{local:Loc swp.btn.del_sel}" Click="RemoveSelected_Click" Padding="8,6" Margin="0,0,6,4" />
+                            <Button Content="{local:Loc swp.btn.clear}" Click="ClearItems_Click" Padding="8,6" Margin="0,0,6,4" />
                             <Button Content="{local:Loc swp.btn.save_q}" Click="SaveQueueFile_Click" Padding="8,6" Margin="0,0,6,4" />
-                            <Button Content="{local:Loc swp.btn.load_q}" Click="LoadQueueFile_Click" Padding="8,6" Margin="0,0,6,4" />
-                            <Button Content="{local:Loc swd.btn.clear}" Click="ClearItems_Click" Padding="8,6" Margin="0,0,10,4" />
+                            <Button Content="{local:Loc swp.btn.load_q}" Click="LoadQueueFile_Click" Padding="8,6" Margin="0,0,10,4" />
                             <CheckBox x:Name="ShowThumbnailsCheck" Content="{local:Loc swp.chk.thumbs}" IsChecked="False"
                                       VerticalAlignment="Center" Margin="0,0,10,4"
                                       Checked="ShowThumbnailsCheck_Changed" Unchecked="ShowThumbnailsCheck_Changed" />
@@ -165,6 +166,7 @@
                             <WrapPanel VerticalAlignment="Center">
                                 <TextBlock Text="{local:Loc q.lbl.search}" VerticalAlignment="Center" FontSize="11" Foreground="#334155" Margin="0,0,5,0" />
                                 <TextBox x:Name="QueueSearchBox" Width="185" Padding="5,3" FontSize="11" Margin="0,0,10,0"
+                                         local:MathExpressionHelper.IsDisabled="True"
                                          ToolTip="{local:Loc q.tip.search}" TextChanged="QueueFilter_Changed" />
                                 <TextBlock Text="{local:Loc q.lbl.filter}" VerticalAlignment="Center" FontSize="11" Foreground="#334155" Margin="0,0,5,0" />
                                 <ComboBox x:Name="QueueStatusFilterCombo" Width="185" FontSize="11" Margin="0,0,8,0"

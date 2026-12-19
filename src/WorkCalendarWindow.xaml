@@ -165,6 +165,7 @@
 
                                 <TextBlock Grid.Row="0" Text="{local:Loc cal.notes.hdr}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,6" />
                                 <TextBox x:Name="NotesSearchBox" Grid.Row="1" Padding="6,4" Margin="0,0,0,6"
+                                         local:MathExpressionHelper.IsDisabled="True"
                                          ToolTip="{local:Loc cal.notes.search_tip}" TextChanged="NotesSearchBox_TextChanged" />
                                 <ListBox x:Name="NotesListBox" Grid.Row="2" BorderBrush="#E2E8F0" SelectionChanged="NotesListBox_SelectionChanged">
                                     <ListBox.ItemTemplate>
@@ -217,8 +218,10 @@
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="8" />
                                         <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="1.2*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="{local:Loc cal.vac.days}" FontSize="11" Foreground="#64748B" Margin="0,0,0,3" />
@@ -228,13 +231,32 @@
                                         <TextBlock Text="{local:Loc cal.vac.annual}" FontSize="11" Foreground="#64748B" Margin="0,0,0,3" />
                                         <TextBox x:Name="VacAnnualBox" Text="24" Padding="6,4" HorizontalContentAlignment="Center" LostFocus="VacAnnualBox_LostFocus" TextChanged="VacInputs_TextChanged" />
                                     </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="{local:Loc cal.vac.split_lbl}" FontSize="11" Foreground="#64748B" Margin="0,0,0,3" />
+                                        <TextBox x:Name="VacSplitBox" Text="14+10" Padding="6,4" HorizontalContentAlignment="Center"
+                                                 local:MathExpressionHelper.IsDisabled="True"
+                                                 ToolTip="{local:Loc cal.vac.split_tip}"
+                                                 LostFocus="VacSplitBox_LostFocus" TextChanged="VacSplitBox_TextChanged" />
+                                    </StackPanel>
                                 </Grid>
+
+                                <!-- Dynamic split chunk & half-month quick buttons -->
+                                <WrapPanel x:Name="VacSplitButtonsPanel" Margin="0,0,0,6" />
+                                <WrapPanel Margin="0,0,0,8">
+                                    <Button Click="VacFirstHalf_Click" Content="{local:Loc cal.vac.half1}" Padding="8,3" Margin="0,0,5,4" FontSize="11"
+                                            Background="#ECFDF5" BorderBrush="#6EE7B7" Foreground="#065F46" FontWeight="SemiBold" Cursor="Hand"
+                                            ToolTip="{local:Loc cal.vac.half1.tip}" />
+                                    <Button Click="VacSecondHalf_Click" Content="{local:Loc cal.vac.half2}" Padding="8,3" Margin="0,0,5,4" FontSize="11"
+                                            Background="#ECFDF5" BorderBrush="#6EE7B7" Foreground="#065F46" FontWeight="SemiBold" Cursor="Hand"
+                                            ToolTip="{local:Loc cal.vac.half2.tip}" />
+                                </WrapPanel>
 
                                 <!-- Quick duration presets -->
                                 <WrapPanel Margin="0,0,0,10">
                                     <Button Tag="5" Click="VacPresetDays_Click" Content="{local:Loc ui.x148}" Padding="8,3" Margin="0,0,5,0" FontSize="11" Background="#E0F2FE" BorderBrush="#7DD3FC" Foreground="#075985" FontWeight="SemiBold" Cursor="Hand" />
                                     <Button Tag="7" Click="VacPresetDays_Click" Content="{local:Loc ui.x154}" Padding="8,3" Margin="0,0,5,0" FontSize="11" Background="#E0F2FE" BorderBrush="#7DD3FC" Foreground="#075985" FontWeight="SemiBold" Cursor="Hand" />
                                     <Button Tag="10" Click="VacPresetDays_Click" Content="{local:Loc ui.x111}" Padding="8,3" Margin="0,0,5,0" FontSize="11" Background="#E0F2FE" BorderBrush="#7DD3FC" Foreground="#075985" FontWeight="SemiBold" Cursor="Hand" />
+                                    <Button Tag="12" Click="VacPresetDays_Click" Content="{local:Loc cal.vac.btn_12d}" Padding="8,3" Margin="0,0,5,0" FontSize="11" Background="#E0F2FE" BorderBrush="#7DD3FC" Foreground="#075985" FontWeight="SemiBold" Cursor="Hand" />
                                     <Button Tag="14" Click="VacPresetDays_Click" Content="{local:Loc ui.x115}" Padding="8,3" Margin="0,0,5,0" FontSize="11" Background="#E0F2FE" BorderBrush="#7DD3FC" Foreground="#075985" FontWeight="SemiBold" Cursor="Hand" />
                                     <Button Tag="24" Click="VacPresetDays_Click" Content="{local:Loc ui.x132}" Padding="8,3" FontSize="11" Background="#E0F2FE" BorderBrush="#7DD3FC" Foreground="#075985" FontWeight="SemiBold" Cursor="Hand" />
                                 </WrapPanel>

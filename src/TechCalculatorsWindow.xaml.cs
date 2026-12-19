@@ -28,6 +28,13 @@ namespace ToolArmory
 
         public TechCalculatorsWindow() : this(-1) { }
 
+        public void SelectTab(int tabIndex)
+        {
+            if (TechTabs == null) return;
+            if (tabIndex >= 0 && tabIndex < TechTabs.Items.Count)
+                TechTabs.SelectedIndex = tabIndex;
+        }
+
         public TechCalculatorsWindow(int initialTabIndex)
         {
             InitializeComponent();
