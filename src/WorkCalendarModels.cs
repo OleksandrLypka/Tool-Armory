@@ -25,7 +25,8 @@ namespace ToolArmory
         WeekendHours = 9,  // Weekend work (custom hours)
         BusinessTrip = 10, // Business trip / on-site installation
         Remote = 11,       // Remote work
-        Holiday = 12       // Holiday / comp day off
+        Holiday = 12,      // Holiday / comp day off
+        Hired = 13         // Employment start date (hire date)
     }
 
     public class WorkDayRecord
@@ -58,6 +59,10 @@ namespace ToolArmory
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public DateTime ReturnToWorkDate { get; set; }
+        public DateTime PeriodStart { get; set; }
+        public DateTime PeriodEnd { get; set; }
+        public bool BasedOnHireDate { get; set; }
+        public int WorkingYearNumber { get; set; }
         public int RequestedDays { get; set; }
         public int CalendarDays { get; set; }
         public int WorkDays { get; set; }
@@ -67,6 +72,21 @@ namespace ToolArmory
         public int AnnualAllowance { get; set; }
         public int RemainingAfter => AnnualAllowance - UsedVacationInYear - RequestedDays;
         public List<DateTime> VacationDates { get; set; } = new();
+    }
+
+    public sealed class VacationBalanceSummary
+    {
+        public DateTime? HireDate { get; set; }
+        public bool BasedOnHireDate => HireDate.HasValue;
+        public DateTime PeriodStart { get; set; }
+        public DateTime PeriodEnd { get; set; }
+        public int WorkingYearNumber { get; set; }
+        public int AnnualAllowance { get; set; }
+        public int UsedInPeriod { get; set; }
+        public int RemainingInPeriod => AnnualAllowance - UsedInPeriod;
+        public double AccruedSinceHire { get; set; }
+        public int UsedTotalSinceHire { get; set; }
+        public double RemainingAccrued => AccruedSinceHire - UsedTotalSinceHire;
     }
 
     public class WorkCalendarSummary
@@ -211,9 +231,98 @@ namespace ToolArmory
                     case WorkDayStatus.Holiday:
                         sum.HolidayDays++;
                         break;
+                    case WorkDayStatus.Hired:
+                        sum.PresentDays++;
+                        sum.RegularWorkedHours += std;
+                        break;
                 }
             }
             return sum;
+        }
+
+        /// <summary>Returns the latest date marked with WorkDayStatus.Hired in the calendar, if any.</summary>
+        public static DateTime? GetHireDate(WorkCalendarData data)
+        {
+            if (data?.Days == null) return null;
+            DateTime? latest = null;
+            foreach (var kv in data.Days)
+            {
+                if (kv.Value?.Status != WorkDayStatus.Hired) continue;
+                if (TryParseKey(kv.Key, out var dt))
+                {
+                    if (!latest.HasValue || dt > latest.Value)
+                        latest = dt.Date;
+                }
+            }
+            return latest;
+        }
+
+        /// <summary>
+        /// Resolves the 12-month working year [PeriodStart .. PeriodEnd] containing referenceDate.
+        /// Uses the HireDate anniversary when available; falls back to calendar year otherwise.
+        /// </summary>
+        public static (DateTime PeriodStart, DateTime PeriodEnd, int YearNumber, bool BasedOnHireDate) GetWorkingYearRange(
+            DateTime referenceDate,
+            DateTime? hireDate)
+        {
+            DateTime refDay = referenceDate.Date;
+            if (hireDate.HasValue && refDay >= hireDate.Value.Date)
+            {
+                DateTime h = hireDate.Value.Date;
+                int years = refDay.Year - h.Year;
+                DateTime start = h.AddYears(years);
+                if (start > refDay)
+                {
+                    years--;
+                    start = h.AddYears(years);
+                }
+                DateTime end = h.AddYears(years + 1).AddDays(-1);
+                return (start, end, years + 1, true);
+            }
+            return (new DateTime(refDay.Year, 1, 1), new DateTime(refDay.Year, 12, 31), refDay.Year, false);
+        }
+
+        public static VacationBalanceSummary ComputeVacationBalance(WorkCalendarData data, DateTime asOfDate)
+        {
+            DateTime refDay = asOfDate.Date;
+            DateTime? hireDate = GetHireDate(data);
+            var (periodStart, periodEnd, yearNum, basedOnHire) = GetWorkingYearRange(refDay, hireDate);
+            int allowance = data?.AnnualVacationDays > 0 ? data.AnnualVacationDays : 24;
+
+            int usedInPeriod = 0;
+            int usedTotalSinceHire = 0;
+            if (data?.Days != null)
+            {
+                foreach (var kv in data.Days)
+                {
+                    if (kv.Value?.Status != WorkDayStatus.Vacation) continue;
+                    if (!TryParseKey(kv.Key, out var d)) continue;
+                    DateTime day = d.Date;
+                    if (day >= periodStart && day <= periodEnd)
+                        usedInPeriod++;
+                    if (hireDate.HasValue && day >= hireDate.Value.Date)
+                        usedTotalSinceHire++;
+                }
+            }
+
+            double accrued = 0;
+            if (hireDate.HasValue && refDay >= hireDate.Value.Date)
+            {
+                double totalDaysWorked = (refDay - hireDate.Value.Date).TotalDays + 1.0;
+                accrued = Math.Round(allowance * (totalDaysWorked / 365.25), 1);
+            }
+
+            return new VacationBalanceSummary
+            {
+                HireDate = hireDate,
+                PeriodStart = periodStart,
+                PeriodEnd = periodEnd,
+                WorkingYearNumber = yearNum,
+                AnnualAllowance = allowance,
+                UsedInPeriod = usedInPeriod,
+                AccruedSinceHire = accrued,
+                UsedTotalSinceHire = usedTotalSinceHire
+            };
         }
 
         public static VacationCalcResult CalculateVacation(
@@ -289,7 +398,9 @@ namespace ToolArmory
                 else if (!(skipCalendarHolidays && IsCalHoliday(d))) workDaysInSpan++;
             }
 
-            // Count already-marked Vacation days in start.Year (excluding dates that overlap this proposed range so Remaining isn't double-counted)
+            // Count already-marked Vacation days in the working year (from HireDate if set, else calendar year)
+            DateTime? hireDate = GetHireDate(data);
+            var (periodStart, periodEnd, yearNum, basedOnHire) = GetWorkingYearRange(start, hireDate);
             var proposedSet = new HashSet<DateTime>(dates);
             int usedOther = 0;
             if (data?.Days != null)
@@ -297,7 +408,7 @@ namespace ToolArmory
                 foreach (var kv in data.Days)
                 {
                     if (kv.Value?.Status != WorkDayStatus.Vacation) continue;
-                    if (TryParseKey(kv.Key, out var d) && d.Year == start.Year && !proposedSet.Contains(d.Date))
+                    if (TryParseKey(kv.Key, out var d) && d.Date >= periodStart && d.Date <= periodEnd && !proposedSet.Contains(d.Date))
                         usedOther++;
                 }
             }
@@ -307,6 +418,10 @@ namespace ToolArmory
                 StartDate = start,
                 EndDate = end,
                 ReturnToWorkDate = ret,
+                PeriodStart = periodStart,
+                PeriodEnd = periodEnd,
+                BasedOnHireDate = basedOnHire,
+                WorkingYearNumber = yearNum,
                 RequestedDays = daysCount,
                 CalendarDays = calSpan,
                 WorkDays = workDaysInSpan,
@@ -336,6 +451,7 @@ namespace ToolArmory
                     WorkDayStatus.BusinessTrip => ("🚗", Loc.T("cal.st.trip.short"), "#134E4A", "#0D9488", "#5EEAD4"),
                     WorkDayStatus.Remote => ("🏠", Loc.T("cal.st.remote.short"), "#1E3A8A", "#2563EB", "#93C5FD"),
                     WorkDayStatus.Holiday => ("🎉", Loc.T("cal.st.holiday.short"), "#334155", "#64748B", "#CBD5E1"),
+                    WorkDayStatus.Hired => ("💼", Loc.T("cal.st.hired.short"), "#064E3B", "#10B981", "#6EE7B7"),
                     _ => ("", "", "#1E293B", "#334155", "#94A3B8")
                 };
             }
@@ -353,6 +469,7 @@ namespace ToolArmory
                 WorkDayStatus.BusinessTrip => ("🚗", Loc.T("cal.st.trip.short"), "#CCFBF1", "#5EEAD4", "#115E59"),
                 WorkDayStatus.Remote => ("🏠", Loc.T("cal.st.remote.short"), "#DBEAFE", "#93C5FD", "#1E40AF"),
                 WorkDayStatus.Holiday => ("🎉", Loc.T("cal.st.holiday.short"), "#F1F5F9", "#CBD5E1", "#475569"),
+                WorkDayStatus.Hired => ("💼", Loc.T("cal.st.hired.short"), "#D1FAE5", "#10B981", "#065F46"),
                 _ => ("", "", "#FFFFFF", "#E2E8F0", "#64748B")
             };
         }
@@ -371,6 +488,7 @@ namespace ToolArmory
             WorkDayStatus.BusinessTrip => Loc.T("cal.st.trip"),
             WorkDayStatus.Remote => Loc.T("cal.st.remote"),
             WorkDayStatus.Holiday => Loc.T("cal.st.holiday"),
+            WorkDayStatus.Hired => Loc.T("cal.st.hired"),
             _ => Loc.T("cal.st.none")
         };
     }

@@ -250,7 +250,63 @@ namespace ToolArmory
             MonthSumText.Text = FormatSummary(mSum);
 
             YearSumHeader.Text = $"{Loc.T("cal.sum.year")}: {_viewYear}";
-            YearSumText.Text = FormatSummary(ySum);
+            var bal = WorkCalendarStore.ComputeVacationBalance(_data, DateTime.Today);
+            string vacLine = bal.BasedOnHireDate
+                ? Loc.T("cal.sum.vac_workyear", bal.RemainingInPeriod, bal.AnnualAllowance, bal.PeriodStart.ToString("dd.MM.yy"), bal.PeriodEnd.ToString("dd.MM.yy"))
+                : Loc.T("cal.sum.vac_calyear", bal.RemainingInPeriod, bal.AnnualAllowance, bal.WorkingYearNumber);
+            YearSumText.Text = FormatSummary(ySum) + Environment.NewLine + vacLine;
+
+            UpdateVacationBalanceCard(bal);
+        }
+
+        private void UpdateVacationBalanceCard(VacationBalanceSummary bal)
+        {
+            if (VacBalanceHeaderText == null) return;
+
+            if (bal.BasedOnHireDate && bal.HireDate.HasValue)
+            {
+                VacBalanceHeaderText.Text = Loc.T("cal.vac.bal.hdr_hire",
+                    bal.WorkingYearNumber,
+                    bal.PeriodStart.ToString("dd.MM.yyyy"),
+                    bal.PeriodEnd.ToString("dd.MM.yyyy"));
+                JumpToHireDateBtn.Visibility = Visibility.Visible;
+
+                VacBalanceRemainingText.Text = bal.RemainingInPeriod >= 0
+                    ? Loc.T("cal.vac.bal.rem_ok", bal.RemainingInPeriod, bal.AnnualAllowance)
+                    : Loc.T("cal.vac.bal.rem_over", Math.Abs(bal.RemainingInPeriod), bal.AnnualAllowance);
+
+                VacBalanceDetailsText.Text = Loc.T("cal.vac.bal.det_hire",
+                    bal.HireDate.Value.ToString("dd.MM.yyyy"),
+                    bal.UsedInPeriod,
+                    $"{bal.AccruedSinceHire:0.#}",
+                    bal.UsedTotalSinceHire,
+                    $"{bal.RemainingAccrued:0.#}");
+            }
+            else
+            {
+                VacBalanceHeaderText.Text = Loc.T("cal.vac.bal.hdr_cal", bal.WorkingYearNumber);
+                JumpToHireDateBtn.Visibility = Visibility.Collapsed;
+
+                VacBalanceRemainingText.Text = bal.RemainingInPeriod >= 0
+                    ? Loc.T("cal.vac.bal.rem_ok", bal.RemainingInPeriod, bal.AnnualAllowance)
+                    : Loc.T("cal.vac.bal.rem_over", Math.Abs(bal.RemainingInPeriod), bal.AnnualAllowance);
+
+                VacBalanceDetailsText.Text = Loc.T("cal.vac.bal.det_nohire", bal.UsedInPeriod);
+            }
+        }
+
+        private void JumpToHireDate_Click(object sender, RoutedEventArgs e)
+        {
+            var hire = WorkCalendarStore.GetHireDate(_data);
+            if (!hire.HasValue) return;
+            _viewYear = hire.Value.Year;
+            _viewMonth = hire.Value.Month;
+            _selectedDate = hire.Value;
+            _selectedDates.Clear();
+            _selectedDates.Add(hire.Value);
+            LoadSelectedDayEditor();
+            RenderMonth();
+            RightTabControl.SelectedIndex = 0;
         }
 
         private static string FormatSummary(WorkCalendarSummary s)
@@ -813,8 +869,12 @@ namespace ToolArmory
             sb.AppendLine(Loc.T("cal.vac.res.counts", res.CalendarDays, res.WorkDays, res.WeekendDays));
             if (res.HolidayDaysSkipped > 0)
                 sb.AppendLine(Loc.T("cal.vac.res.hol", res.HolidayDaysSkipped));
-            sb.Append(Loc.T("cal.vac.res.balance", res.StartDate.Year, res.UsedVacationInYear, res.RequestedDays, remNote));
+            string periodLabel = res.BasedOnHireDate
+                ? $"{res.PeriodStart:dd.MM.yy}–{res.PeriodEnd:dd.MM.yy}"
+                : res.StartDate.Year.ToString(CultureInfo.InvariantCulture);
+            sb.Append(Loc.T("cal.vac.res.balance", periodLabel, res.UsedVacationInYear, res.RequestedDays, remNote));
             VacDetailsText.Text = sb.ToString();
+            UpdateVacationBalanceCard(WorkCalendarStore.ComputeVacationBalance(_data, DateTime.Today));
         }
 
         private void VacMarkCalendar_Click(object sender, RoutedEventArgs e)

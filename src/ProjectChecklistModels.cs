@@ -348,6 +348,10 @@ namespace ToolArmory
         [JsonIgnore]
         public bool IsClosedStatus => Status == ProjectStatus.Done || Status == ProjectStatus.Cancelled;
 
+        /// <summary>True when deadline reminders and overdue styling should be suppressed (Done, Cancelled, or already submitted for Review).</summary>
+        [JsonIgnore]
+        public bool SuppressDeadlineAlerts => IsClosedStatus || Status == ProjectStatus.Review;
+
         [JsonIgnore]
         public string StatusBadge => Status switch
         {
@@ -466,7 +470,7 @@ namespace ToolArmory
         public int? DeadlineDaysLeft => Deadline.HasValue ? (Deadline.Value.Date - DateTime.Today).Days : null;
 
         [JsonIgnore]
-        public bool IsOverdue => Deadline.HasValue && !IsClosedStatus && Deadline.Value.Date < DateTime.Today;
+        public bool IsOverdue => Deadline.HasValue && !SuppressDeadlineAlerts && Deadline.Value.Date < DateTime.Today;
 
         [JsonIgnore]
         public string DeadlineBadge
@@ -479,6 +483,8 @@ namespace ToolArmory
                     return $"✓ {dStr}";
                 if (Status == ProjectStatus.Cancelled)
                     return $"✕ {dStr}";
+                if (Status == ProjectStatus.Review)
+                    return $"👁 {dStr}";
                 int days = (Deadline.Value.Date - DateTime.Today).Days;
                 if (days < 0) return Loc.T("proj.dl.badge_overdue", dStr, -days);
                 if (days == 0) return Loc.T("proj.dl.badge_today", dStr);
@@ -496,6 +502,7 @@ namespace ToolArmory
                 {
                     if (!Deadline.HasValue || Status == ProjectStatus.Cancelled) return "#334155";
                     if (Status == ProjectStatus.Done) return "#14532D";
+                    if (Status == ProjectStatus.Review) return "#332205";
                     int d = (Deadline.Value.Date - DateTime.Today).Days;
                     if (d <= 0) return "#7F1D1D";
                     if (d <= 3) return "#78350F";
@@ -503,6 +510,7 @@ namespace ToolArmory
                 }
                 if (!Deadline.HasValue || Status == ProjectStatus.Cancelled) return "#F1F5F9";
                 if (Status == ProjectStatus.Done) return "#DCFCE7";
+                if (Status == ProjectStatus.Review) return "#FFFBEB";
                 int days = (Deadline.Value.Date - DateTime.Today).Days;
                 if (days <= 0) return "#FEE2E2";
                 if (days <= 3) return "#FEF3C7";
@@ -519,6 +527,7 @@ namespace ToolArmory
                 {
                     if (!Deadline.HasValue || Status == ProjectStatus.Cancelled) return "#CBD5E1";
                     if (Status == ProjectStatus.Done) return "#86EFAC";
+                    if (Status == ProjectStatus.Review) return "#FCD34D";
                     int d = (Deadline.Value.Date - DateTime.Today).Days;
                     if (d <= 0) return "#FCA5A5";
                     if (d <= 3) return "#FCD34D";
@@ -526,6 +535,7 @@ namespace ToolArmory
                 }
                 if (!Deadline.HasValue || Status == ProjectStatus.Cancelled) return "#64748B";
                 if (Status == ProjectStatus.Done) return "#15803D";
+                if (Status == ProjectStatus.Review) return "#B45309";
                 int days = (Deadline.Value.Date - DateTime.Today).Days;
                 if (days <= 0) return "#B91C1C";
                 if (days <= 3) return "#B45309";
@@ -542,6 +552,7 @@ namespace ToolArmory
                 {
                     if (!Deadline.HasValue || Status == ProjectStatus.Cancelled) return "#475569";
                     if (Status == ProjectStatus.Done) return "#166534";
+                    if (Status == ProjectStatus.Review) return "#92400E";
                     int d = (Deadline.Value.Date - DateTime.Today).Days;
                     if (d <= 0) return "#991B1B";
                     if (d <= 3) return "#B45309";
@@ -549,6 +560,7 @@ namespace ToolArmory
                 }
                 if (!Deadline.HasValue || Status == ProjectStatus.Cancelled) return "#CBD5E1";
                 if (Status == ProjectStatus.Done) return "#86EFAC";
+                if (Status == ProjectStatus.Review) return "#FDE68A";
                 int days = (Deadline.Value.Date - DateTime.Today).Days;
                 if (days <= 0) return "#FECACA";
                 if (days <= 3) return "#FCD34D";

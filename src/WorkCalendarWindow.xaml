@@ -125,7 +125,8 @@
                                     <Button Tag="Vacation" Click="QuickStatus_Click" Content="{local:Loc cal.q.vac}" Padding="8,4" Margin="0,0,5,5" Background="#E0F2FE" BorderBrush="#7DD3FC" Foreground="#075985" FontWeight="SemiBold" FontSize="11" Cursor="Hand" />
                                     <Button Tag="WeekendFull" Click="QuickStatus_Click" Content="{local:Loc cal.q.wkfull}" Padding="8,4" Margin="0,0,5,5" Background="#EDE9FE" BorderBrush="#C4B5FD" Foreground="#5B21B6" FontWeight="SemiBold" FontSize="11" Cursor="Hand" />
                                     <Button Tag="WeekendHalf" Click="QuickStatus_Click" Content="{local:Loc cal.q.wkhalf}" Padding="8,4" Margin="0,0,5,5" Background="#EDE9FE" BorderBrush="#C4B5FD" Foreground="#6D28D9" FontWeight="SemiBold" FontSize="11" Cursor="Hand" />
-                                    <Button Tag="WeekendHours" Click="QuickStatus_Click" Content="{local:Loc cal.q.wkhours}" Padding="8,4" Margin="0,0,0,5" Background="#EDE9FE" BorderBrush="#C4B5FD" Foreground="#6D28D9" FontWeight="SemiBold" FontSize="11" Cursor="Hand" />
+                                    <Button Tag="WeekendHours" Click="QuickStatus_Click" Content="{local:Loc cal.q.wkhours}" Padding="8,4" Margin="0,0,5,5" Background="#EDE9FE" BorderBrush="#C4B5FD" Foreground="#6D28D9" FontWeight="SemiBold" FontSize="11" Cursor="Hand" />
+                                    <Button Tag="Hired" Click="QuickStatus_Click" Content="{local:Loc cal.q.hired}" Padding="8,4" Margin="0,0,0,5" Background="#D1FAE5" BorderBrush="#10B981" Foreground="#065F46" FontWeight="SemiBold" FontSize="11" Cursor="Hand" ToolTip="{local:Loc cal.q.hired.tip}" />
                                 </WrapPanel>
 
                                 <TextBlock Text="{local:Loc cal.lbl.status}" FontSize="11" Foreground="#64748B" Margin="0,0,0,3" />
@@ -188,6 +189,23 @@
                         <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12">
                             <StackPanel>
                                 <TextBlock Text="{local:Loc cal.vac.title}" FontSize="14.5" FontWeight="Bold" Foreground="#075985" Margin="0,0,0,8" />
+
+                                <!-- Current Working-Year Vacation Balance Card -->
+                                <Border Background="{DynamicResource TaBgBadgeInfo}" BorderBrush="{DynamicResource TaBorderInfo}" BorderThickness="1.2" CornerRadius="6" Padding="9,8" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,4">
+                                            <Button x:Name="JumpToHireDateBtn" DockPanel.Dock="Right" Click="JumpToHireDate_Click"
+                                                    Content="{local:Loc cal.vac.bal.goto_hire}" Padding="6,2" FontSize="10.5"
+                                                    Visibility="Collapsed" Cursor="Hand" />
+                                            <TextBlock x:Name="VacBalanceHeaderText" FontSize="12.5" FontWeight="Bold"
+                                                       Foreground="{DynamicResource TaTextInfo}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                        <TextBlock x:Name="VacBalanceRemainingText" FontSize="13.5" FontWeight="Bold"
+                                                   Foreground="{DynamicResource TaTextPrimary}" TextWrapping="Wrap" Margin="0,0,0,3" />
+                                        <TextBlock x:Name="VacBalanceDetailsText" FontSize="11"
+                                                   Foreground="{DynamicResource TaTextSecondary}" TextWrapping="Wrap" LineHeight="16" />
+                                    </StackPanel>
+                                </Border>
 
                                 <TextBlock Text="{local:Loc cal.vac.start}" FontSize="11" Foreground="#64748B" Margin="0,0,0,3" />
                                 <DockPanel Margin="0,0,0,8">

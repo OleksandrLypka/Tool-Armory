@@ -551,6 +551,8 @@ namespace ToolArmory
             var opt = includeSub ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
             int count = 0;
 
+            var renamedMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
             foreach (var st in steps)
             {
                 var currentFiles = Directory.GetFiles(folder, "*.*", opt);
@@ -591,9 +593,43 @@ namespace ToolArmory
                     }
 
                     File.Move(oldFull, newFull);
+                    renamedMap[Path.GetFullPath(oldFull)] = Path.GetFullPath(newFull);
                     count++;
                     Dispatcher.Invoke(() => LogBox.AppendText($"[OK] {Path.GetFileName(oldFull)} -> {Path.GetFileName(newFull)}\n"));
                 }
+            }
+
+            // Keep saved Print & DXF queues synchronized so renamed files never break saved queues
+            if (renamedMap.Count > 0)
+            {
+                try
+                {
+                    SettingsStore.Update(s =>
+                    {
+                        if (s.PrintQueue != null)
+                        {
+                            foreach (var q in s.PrintQueue)
+                            {
+                                if (string.IsNullOrWhiteSpace(q.FilePath)) continue;
+                                if (renamedMap.TryGetValue(Path.GetFullPath(q.FilePath), out string updated))
+                                    q.FilePath = updated;
+                            }
+                        }
+                        if (s.SwDxfQueue != null)
+                        {
+                            foreach (var q in s.SwDxfQueue)
+                            {
+                                if (string.IsNullOrWhiteSpace(q.PartPath)) continue;
+                                if (renamedMap.TryGetValue(Path.GetFullPath(q.PartPath), out string updated))
+                                {
+                                    q.PartPath = updated;
+                                    q.PartName = Path.GetFileName(updated);
+                                }
+                            }
+                        }
+                    });
+                }
+                catch { }
             }
 
             return count;

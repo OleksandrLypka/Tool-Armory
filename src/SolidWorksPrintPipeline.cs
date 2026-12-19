@@ -63,6 +63,19 @@ namespace ToolArmory
         public event PropertyChangedEventHandler PropertyChanged;
         private void OnChanged(string prop) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
 
+        public void UpdateFilePath(string newPath)
+        {
+            if (string.IsNullOrWhiteSpace(newPath)) return;
+            FilePath = newPath;
+            FileName = Path.GetFileName(newPath);
+            Thumbnail = null;
+            StatusText = File.Exists(newPath) ? Loc.T("swmacro.status.pending") : Loc.T("cs.x1478");
+            OnChanged(nameof(FilePath));
+            OnChanged(nameof(FileName));
+            OnChanged(nameof(FolderPath));
+            OnChanged(nameof(FileIcon));
+        }
+
         public void ApplyPreset(PrintPreset preset)
         {
             if (preset == null) return;

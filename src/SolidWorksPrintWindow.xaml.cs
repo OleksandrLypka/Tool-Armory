@@ -57,6 +57,7 @@ namespace ToolArmory
             LoadSavedQueue();
             ApplyFolderGrouping();
             ApplyQueueFilter();
+            UpdateMissingFilesAlert();
             _queue.CollectionChanged += (_, _) => UpdateFilterCount();
             _undo = UndoRedoManager.Attach(this, CaptureQueueSnapshot, RestoreQueueSnapshot);
 
@@ -779,6 +780,85 @@ namespace ToolArmory
             QueueGrid.Items.Refresh();
             SaveQueue();
             StatusText.Text = Loc.T("cs.x0384", folder, removed, _queue.Count);
+        }
+
+        private void FolderRelink_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy || sender is not Button btn || btn.Tag is not string folder) return;
+            var targets = _queue.Where(q => string.Equals(q.FolderPath, folder, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (targets.Count == 0) return;
+            OpenRelinkDialog(targets);
+        }
+
+        private void RelinkMissing_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+            var missing = _queue.Where(q => !File.Exists(q.FilePath)).ToList();
+            if (missing.Count == 0)
+            {
+                // If no files are missing, let the user relink selected items (or inform that all paths are valid)
+                var selected = QueueGrid.SelectedItems.OfType<PrintJobItem>().ToList();
+                if (selected.Count > 0)
+                {
+                    OpenRelinkDialog(selected);
+                    return;
+                }
+                MessageBox.Show(this, Loc.T("swp.relink.all_ok"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            OpenRelinkDialog(missing);
+        }
+
+        private void OpenRelinkDialog(List<PrintJobItem> targets)
+        {
+            var dlg = new PrintQueueRelinkWindow(targets) { Owner = this };
+            if (dlg.ShowDialog() != true) return;
+
+            int updated = 0;
+            foreach (var kv in dlg.ResolvedMappings)
+            {
+                kv.Key.UpdateFilePath(kv.Value);
+                updated++;
+            }
+
+            int removed = 0;
+            if (dlg.RemoveUnresolvedRequested)
+            {
+                foreach (var dead in dlg.UnresolvedItems)
+                {
+                    if (_queue.Remove(dead)) removed++;
+                }
+            }
+
+            // Re-index and refresh grouping so items move cleanly into their new folder group
+            for (int i = 0; i < _queue.Count; i++) _queue[i].Index = i + 1;
+            ApplyFolderGrouping();
+            ApplyQueueFilter();
+            QueueGrid.Items.Refresh();
+            if (ShowThumbnailsCheck.IsChecked == true && updated > 0)
+                _ = LoadThumbnailsAsync(_queue.ToList());
+            SaveQueue();
+            UpdateMissingFilesAlert();
+            StatusText.Text = string.Format(Loc.T("swp.relink.done"), updated, removed);
+        }
+
+        private void UpdateMissingFilesAlert()
+        {
+            int missing = _queue.Count(q => !File.Exists(q.FilePath));
+            if (missing > 0)
+            {
+                StatusText.Text = string.Format(Loc.T("swp.relink.banner"), missing);
+                if (RelinkBtn != null)
+                {
+                    RelinkBtn.Background = ThemeManager.AdaptiveBrush("#FEF3C7", "#78350F");
+                    RelinkBtn.BorderBrush = ThemeManager.AdaptiveBrush("#F59E0B", "#D97706");
+                }
+            }
+            else if (RelinkBtn != null)
+            {
+                RelinkBtn.ClearValue(Control.BackgroundProperty);
+                RelinkBtn.ClearValue(Control.BorderBrushProperty);
+            }
         }
 
         private void ApplyFolderGrouping()

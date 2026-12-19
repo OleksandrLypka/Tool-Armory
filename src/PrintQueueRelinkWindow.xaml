@@ -1,0 +1,107 @@
+<Window x:Class="ToolArmory.PrintQueueRelinkWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc swp.relink.title}"
+        Width="1040" Height="640" MinWidth="800" MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource TaBgWindow}">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="{DynamicResource TaBgBadgeInfo}" BorderBrush="{DynamicResource TaBorderInfo}"
+                BorderThickness="1" CornerRadius="6" Padding="12,9" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock Text="{local:Loc swp.relink.header}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TaTextInfo}" />
+                <TextBlock Text="{local:Loc swp.relink.desc}" FontSize="11.5" Foreground="{DynamicResource TaTextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0" />
+            </StackPanel>
+        </Border>
+
+        <!-- Recovery Controls -->
+        <Border Grid.Row="1" Background="{DynamicResource TaBgCard}" BorderBrush="{DynamicResource TaBorder}"
+                BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+            <StackPanel>
+                <!-- 1. Relocate folder -->
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{local:Loc swp.relink.new_folder}" VerticalAlignment="Center"
+                               FontWeight="SemiBold" Foreground="{DynamicResource TaTextPrimary}" Margin="0,0,8,0" />
+                    <TextBox x:Name="NewFolderBox" Grid.Column="1" Padding="6,4" Margin="0,0,6,0" TextChanged="Inputs_Changed" />
+                    <Button Grid.Column="2" Content="{local:Loc common.browse}" Padding="10,4" Margin="0,0,8,0" Click="BrowseFolder_Click" />
+                    <CheckBox x:Name="SubfoldersCheck" Grid.Column="3" Content="{local:Loc swp.chk.subfolders}" IsChecked="True"
+                              VerticalAlignment="Center" Checked="Inputs_Changed" Unchecked="Inputs_Changed" />
+                </Grid>
+
+                <!-- 2. Path / Filename Find & Replace -->
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{local:Loc swp.relink.find}" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TaTextSecondary}" Margin="0,0,6,0" />
+                    <TextBox x:Name="FindTextBox" Grid.Column="1" Padding="6,4" Margin="0,0,10,0"
+                             ToolTip="{local:Loc swp.relink.find.tip}" TextChanged="Inputs_Changed" />
+                    <TextBlock Grid.Column="2" Text="{local:Loc swp.relink.replace}" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TaTextSecondary}" Margin="0,0,6,0" />
+                    <TextBox x:Name="ReplaceTextBox" Grid.Column="3" Padding="6,4" Margin="0,0,10,0"
+                             ToolTip="{local:Loc swp.relink.replace.tip}" TextChanged="Inputs_Changed" />
+                    <CheckBox x:Name="SmartNumberMatchCheck" Grid.Column="4" Content="{local:Loc swp.relink.smart_num}"
+                              IsChecked="True" VerticalAlignment="Center"
+                              ToolTip="{local:Loc swp.relink.smart_num.tip}"
+                              Checked="Inputs_Changed" Unchecked="Inputs_Changed" />
+                </Grid>
+
+                <DockPanel>
+                    <TextBlock x:Name="SummaryText" DockPanel.Dock="Left" VerticalAlignment="Center" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TaTextPrimary}" />
+                    <TextBlock DockPanel.Dock="Right" Text="{local:Loc swp.relink.dblclick_hint}" FontSize="11"
+                               Foreground="{DynamicResource TaTextMuted}" VerticalAlignment="Center" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Preview Table -->
+        <DataGrid x:Name="RelinkGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True"
+                  CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                  BorderBrush="{DynamicResource TaBorder}" BorderThickness="1"
+                  MouseDoubleClick="RelinkGrid_MouseDoubleClick">
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                    <Setter Property="Background" Value="{Binding RowBackground}" />
+                </Style>
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{local:Loc swp.relink.col.status}" Binding="{Binding StatusBadge}" Width="145" />
+                <DataGridTextColumn Header="{local:Loc swp.relink.col.old}" Binding="{Binding OldPath}" Width="*" />
+                <DataGridTextColumn Header="{local:Loc swp.relink.col.new}" Binding="{Binding NewPathDisplay}" Width="*" />
+                <DataGridTextColumn Header="{local:Loc swp.relink.col.method}" Binding="{Binding MatchReason}" Width="150" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Bottom Action Bar -->
+        <DockPanel Grid.Row="3" Margin="0,10,0,0">
+            <Button x:Name="RemoveUnresolvedBtn" DockPanel.Dock="Left" Content="{local:Loc swp.relink.btn_remove_missing}"
+                    Style="{DynamicResource TaBtnDanger}" Padding="10,6" Click="RemoveUnresolved_Click" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="{local:Loc common.cancel}" Padding="14,6" Margin="0,0,8,0" IsCancel="True" />
+                <Button x:Name="ApplyBtn" Content="{local:Loc swp.relink.btn_apply}" Padding="16,6"
+                        Style="{DynamicResource TaBtnSuccess}" Click="Apply_Click" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>
