@@ -55,8 +55,8 @@
                           BorderBrush="#E2E8F0" BorderThickness="1">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="{local:Loc bolt.col.class}" Width="95" Binding="{Binding ClassName}" />
-                        <DataGridTextColumn Header="Rm (МПа)" Width="85" Binding="{Binding Rm}" />
-                        <DataGridTextColumn Header="Re (МПа)" Width="85" Binding="{Binding Re}" />
+                        <DataGridTextColumn Header="{local:Loc ui.x190}" Width="85" Binding="{Binding Rm}" />
+                        <DataGridTextColumn Header="{local:Loc ui.x189}" Width="85" Binding="{Binding Re}" />
                         <DataGridTextColumn Header="{local:Loc bolt.col.fy}" Width="110" Binding="{Binding YieldKn}" />
                         <DataGridTextColumn Header="{local:Loc bolt.col.fallow}" Width="125" Binding="{Binding AllowTensionKn}" />
                         <DataGridTextColumn Header="{local:Loc bolt.col.fshear}" Width="115" Binding="{Binding AllowShearKn}" />

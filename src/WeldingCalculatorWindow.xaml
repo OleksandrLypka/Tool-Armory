@@ -26,13 +26,13 @@
                         <StackPanel>
                             <TextBlock Text="{local:Loc weld.joint_type}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
                             <ComboBox x:Name="JointTypeCombo" SelectionChanged="ParamChanged">
-                                <ComboBoxItem Content="Таврове (Т1/Т3) — ребра, полиці" IsSelected="True" />
-                                <ComboBoxItem Content="Кутове (У4/У5) — кути коробів, рамки" />
-                                <ComboBoxItem Content="Внапуск (Н1/Н2) — накладки, планки" />
-                                <ComboBoxItem Content="Стикове (С2/С8) — листи в стик" />
-                                <ComboBoxItem Content="Хрестове / Двостороннє (Т8) — обидві сторони" />
-                                <ComboBoxItem Content="Прорізне / Електрозаклепка (П) — через отвір/паз" />
-                                <ComboBoxItem Content="Торцеве (С1) — відбортовка / торець" />
+                                <ComboBoxItem Content="{local:Loc ui.x636}" IsSelected="True" />
+                                <ComboBoxItem Content="{local:Loc ui.x423}" />
+                                <ComboBoxItem Content="{local:Loc ui.x274}" />
+                                <ComboBoxItem Content="{local:Loc ui.x624}" />
+                                <ComboBoxItem Content="{local:Loc ui.x673}" />
+                                <ComboBoxItem Content="{local:Loc ui.x570}" />
+                                <ComboBoxItem Content="{local:Loc ui.x656}" />
                             </ComboBox>
                         </StackPanel>
                     </Border>
@@ -42,9 +42,9 @@
                         <StackPanel>
                             <TextBlock Text="{local:Loc weld.method}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
                             <ComboBox x:Name="MethodCombo" SelectionChanged="ParamChanged">
-                                <ComboBoxItem Content="Напівавтомат MIG/MAG (дріт у CO₂/Ar)" IsSelected="True" />
-                                <ComboBoxItem Content="Ручне дугове MMA (покритий електрод)" />
-                                <ComboBoxItem Content="Аргонодугове TIG (неплавкий електрод)" />
+                                <ComboBoxItem Content="{local:Loc ui.x478}" IsSelected="True" />
+                                <ComboBoxItem Content="{local:Loc ui.x605}" />
+                                <ComboBoxItem Content="{local:Loc ui.x202}" />
                             </ComboBox>
                         </StackPanel>
                     </Border>
@@ -126,13 +126,13 @@
                             <TextBlock Text="{local:Loc weld.thick_hdr}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
                             <TextBlock Text="{local:Loc weld.quick_thick}" FontSize="10" Foreground="#64748B" Margin="0,0,0,4" />
                             <WrapPanel Margin="0,0,0,6">
-                                <Button Content="0.8 мм" Click="PresetThickness_Click" Tag="0.8" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
-                                <Button Content="1.0 мм" Click="PresetThickness_Click" Tag="1.0" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
-                                <Button Content="1.2 мм" Click="PresetThickness_Click" Tag="1.2" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
-                                <Button Content="1.5 мм" Click="PresetThickness_Click" Tag="1.5" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
-                                <Button Content="2.0 мм" Click="PresetThickness_Click" Tag="2.0" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
-                                <Button Content="3.0 мм" Click="PresetThickness_Click" Tag="3.0" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
-                                <Button Content="4.0 мм" Click="PresetThickness_Click" Tag="4.0" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
+                                <Button Content="{local:Loc ui.x091}" Click="PresetThickness_Click" Tag="0.8" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
+                                <Button Content="{local:Loc ui.x106}" Click="PresetThickness_Click" Tag="1.0" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
+                                <Button Content="{local:Loc ui.x107}" Click="PresetThickness_Click" Tag="1.2" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
+                                <Button Content="{local:Loc ui.x108}" Click="PresetThickness_Click" Tag="1.5" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
+                                <Button Content="{local:Loc ui.x130}" Click="PresetThickness_Click" Tag="2.0" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
+                                <Button Content="{local:Loc ui.x139}" Click="PresetThickness_Click" Tag="3.0" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
+                                <Button Content="{local:Loc ui.x145}" Click="PresetThickness_Click" Tag="4.0" Padding="5,2" Margin="0,0,4,4" FontSize="11" />
                             </WrapPanel>
 
                             <Grid Margin="0,0,0,6">
@@ -188,10 +188,10 @@
                             </Grid>
                             <CheckBox x:Name="StitchModeCheck" Content="{local:Loc weld.stitch_mode}" Checked="ParamChanged" Unchecked="ParamChanged" Margin="0,2,0,4" />
                             <WrapPanel Margin="0,0,0,6">
-                                <Button Content="15/50" Click="PresetStitch_Click" Tag="15|50" Padding="5,2" Margin="0,0,4,2" FontSize="11" ToolTip="Тонкий метал 0.8–1.5 мм" />
-                                <Button Content="20/50" Click="PresetStitch_Click" Tag="20|50" Padding="5,2" Margin="0,0,4,2" FontSize="11" ToolTip="Лист 2–3 мм (заповнення 40%)" />
-                                <Button Content="30/100" Click="PresetStitch_Click" Tag="30|100" Padding="5,2" Margin="0,0,4,2" FontSize="11" ToolTip="Каркаси, рами (крок 100 мм)" />
-                                <Button Content="50/150" Click="PresetStitch_Click" Tag="50|150" Padding="5,2" Margin="0,0,0,2" FontSize="11" ToolTip="Товстий метал ≥ 4 мм" />
+                                <Button Content="15/50" Click="PresetStitch_Click" Tag="15|50" Padding="5,2" Margin="0,0,4,2" FontSize="11" ToolTip="{local:Loc ui.x655}" />
+                                <Button Content="20/50" Click="PresetStitch_Click" Tag="20|50" Padding="5,2" Margin="0,0,4,2" FontSize="11" ToolTip="{local:Loc ui.x425}" />
+                                <Button Content="30/100" Click="PresetStitch_Click" Tag="30|100" Padding="5,2" Margin="0,0,4,2" FontSize="11" ToolTip="{local:Loc ui.x378}" />
+                                <Button Content="50/150" Click="PresetStitch_Click" Tag="50|150" Padding="5,2" Margin="0,0,0,2" FontSize="11" ToolTip="{local:Loc ui.x645}" />
                             </WrapPanel>
                             <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
@@ -199,9 +199,9 @@
                                     <ColumnDefinition Width="10" />
                                     <ColumnDefinition Width="*" /><ColumnDefinition Width="55" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="l (мм):" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="{local:Loc ui.x177}" VerticalAlignment="Center" />
                                 <TextBox x:Name="StitchLBox" Grid.Column="1" Text="20" TextChanged="ParamChanged" Padding="4,2" />
-                                <TextBlock Grid.Column="3" Text="e (мм):" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="3" Text="{local:Loc ui.x168}" VerticalAlignment="Center" />
                                 <TextBox x:Name="StitchEBox" Grid.Column="4" Text="50" TextChanged="ParamChanged" Padding="4,2" />
                             </Grid>
                             <CheckBox x:Name="OutdoorCheck" Content="{local:Loc weld.outdoor}" Checked="ParamChanged" Unchecked="ParamChanged" Margin="0,0,0,6" />
@@ -245,14 +245,14 @@
         <!-- RIGHT PANEL: Calculation Results -->
         <Border Grid.Column="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="📊 Результати розрахунку" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+                <TextBlock DockPanel.Dock="Top" Text="{local:Loc ui.x718}" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
 
                 <!-- Action buttons -->
                 <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
-                    <Button x:Name="CopyWeldBtn" Click="CopyWeld_Click" Content="📋 Копіювати розрахунок"
+                    <Button x:Name="CopyWeldBtn" Click="CopyWeld_Click" Content="{local:Loc ui.x728}"
                             Padding="12,6" Background="#0284C7" Foreground="White" FontWeight="SemiBold"
                             BorderThickness="0" Cursor="Hand" Margin="0,0,8,0" />
-                    <Button x:Name="ExportWeldTxtBtn" Click="ExportWeldTxt_Click" Content="💾 У файл TXT…"
+                    <Button x:Name="ExportWeldTxtBtn" Click="ExportWeldTxt_Click" Content="{local:Loc ui.x710}"
                             Padding="10,6" Cursor="Hand" />
                 </WrapPanel>
 
@@ -265,17 +265,17 @@
                         <UniformGrid Columns="2" Margin="0,0,0,10">
                             <Border Background="#FEF3C7" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,4,0">
                                 <StackPanel>
-                                    <TextBlock Text="Катет шва (k):" FontSize="11" Foreground="#92400E" />
-                                    <TextBlock x:Name="KpiLegText" Text="k = 3.0 мм" FontSize="17" FontWeight="Bold" Foreground="#B45309" />
-                                    <TextBlock x:Name="KpiThroatText" Text="Висота a = 2.12 мм" FontSize="11" Foreground="#92400E" />
+                                    <TextBlock Text="{local:Loc ui.x380}" FontSize="11" Foreground="#92400E" />
+                                    <TextBlock x:Name="KpiLegText" Text="{local:Loc ui.x172}" FontSize="17" FontWeight="Bold" Foreground="#B45309" />
+                                    <TextBlock x:Name="KpiThroatText" Text="{local:Loc ui.x239}" FontSize="11" Foreground="#92400E" />
                                 </StackPanel>
                             </Border>
 
                             <Border Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="6" Padding="8" Margin="4,0,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="Дріт / електроди:" FontSize="11" Foreground="#166534" />
-                                    <TextBlock x:Name="KpiWireText" Text="0.046 кг" FontSize="17" FontWeight="Bold" Foreground="#15803D" />
-                                    <TextBlock x:Name="KpiMetalText" Text="Наплавлено: 0.040 кг" FontSize="11" Foreground="#166534" />
+                                    <TextBlock Text="{local:Loc ui.x332}" FontSize="11" Foreground="#166534" />
+                                    <TextBlock x:Name="KpiWireText" Text="{local:Loc ui.x089}" FontSize="17" FontWeight="Bold" Foreground="#15803D" />
+                                    <TextBlock x:Name="KpiMetalText" Text="{local:Loc ui.x479}" FontSize="11" Foreground="#166534" />
                                 </StackPanel>
                             </Border>
                         </UniformGrid>
@@ -283,25 +283,25 @@
                         <!-- Standard limits card -->
                         <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="📏 Норми та діапазон катетів" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,6" />
-                                <TextBlock x:Name="RangeLegText" Text="• Допустимий катет: k_min = 2.0 мм ... k_max = 3.6 мм" Margin="0,0,0,3" />
-                                <TextBlock x:Name="RecLegText" Text="• Рекомендовано за нормою: k = 3.0 мм" Margin="0,0,0,3" FontWeight="Medium" Foreground="#0284C7" />
-                                <TextBlock x:Name="AreaText" Text="• Площа перерізу шва: 4.95 мм²" Margin="0,0,0,3" />
-                                <TextBlock x:Name="LengthText" Text="• Загальна довжина швів: 1.00 м" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x741}" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,6" />
+                                <TextBlock x:Name="RangeLegText" Text="{local:Loc ui.x050}" Margin="0,0,0,3" />
+                                <TextBlock x:Name="RecLegText" Text="{local:Loc ui.x067}" Margin="0,0,0,3" FontWeight="Medium" Foreground="#0284C7" />
+                                <TextBlock x:Name="AreaText" Text="{local:Loc ui.x065}" Margin="0,0,0,3" />
+                                <TextBlock x:Name="LengthText" Text="{local:Loc ui.x052}" Margin="0,0,0,3" />
                             </StackPanel>
                         </Border>
 
                         <!-- Gas and Time card -->
                         <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="⏱️ Час та витрата газу" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,6" />
-                                <TextBlock x:Name="TimeText" Text="• Час горіння дуги: ~3.0 хв" Margin="0,0,0,3" />
-                                <TextBlock x:Name="GasText" Text="• Витрата захисного газу: ~36 л (0.01 балона)" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x011}" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,6" />
+                                <TextBlock x:Name="TimeText" Text="{local:Loc ui.x077}" Margin="0,0,0,3" />
+                                <TextBlock x:Name="GasText" Text="{local:Loc ui.x043}" Margin="0,0,0,3" />
                             </StackPanel>
                         </Border>
 
                         <!-- Report textbox preview -->
-                        <TextBlock Text="Текст для кошторису / цеху:" FontSize="11" Foreground="#64748B" Margin="0,4,0,4" />
+                        <TextBlock Text="{local:Loc ui.x637}" FontSize="11" Foreground="#64748B" Margin="0,4,0,4" />
                         <TextBox x:Name="WeldTextBox" IsReadOnly="True" AcceptsReturn="True"
                                  FontFamily="Consolas, monospace" FontSize="11"
                                  Background="#F1F5F9" Foreground="#334155" BorderBrush="#CBD5E1"

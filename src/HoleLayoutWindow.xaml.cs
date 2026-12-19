@@ -130,50 +130,50 @@ namespace ToolArmory
 
             if (baseShape == 1) // Circle / Flange
             {
-                LengthLabel.Text = "Зовнішній діаметр деталі D, мм:";
-                CountLabel.Text = "Кількість отворів по колу N:";
-                CountYLabel.Text = "Початковий кут φ0, °:";
+                LengthLabel.Text = Loc.T("cs.x0548");
+                CountLabel.Text = Loc.T("cs.x0620");
+                CountYLabel.Text = Loc.T("cs.x0842");
                 CountRow.Visibility = Visibility.Visible;
                 LeftMarginRow.Visibility = Visibility.Visible;
-                LeftMarginLabel.Text = "Відступ від краю a (або 0):";
+                LeftMarginLabel.Text = Loc.T("cs.x0427");
                 RightMarginRow.Visibility = Visibility.Collapsed;
                 PitchRow.Visibility = Visibility.Collapsed;
                 if (CountYBox.Text == "2") CountYBox.Text = "0";
             }
             else if (baseShape == 2) // Plate grid
             {
-                LengthLabel.Text = "Ширина плити L, мм:";
-                PartHeightLabel.Text = "Висота плити H, мм:";
-                CountLabel.Text = "Кількість по X (стовпців):";
-                CountYLabel.Text = "Кількість по Y (рядів):";
+                LengthLabel.Text = Loc.T("cs.x1120");
+                PartHeightLabel.Text = Loc.T("hole.h");
+                CountLabel.Text = Loc.T("cs.x0621");
+                CountYLabel.Text = Loc.T("hole.cnt_y");
                 CountRow.Visibility = Visibility.Visible;
                 LeftMarginRow.Visibility = Visibility.Visible;
-                LeftMarginLabel.Text = "Відступ від країв X/Y, мм:";
+                LeftMarginLabel.Text = Loc.T("cs.x0429");
                 RightMarginRow.Visibility = Visibility.Collapsed;
                 PitchRow.Visibility = Visibility.Collapsed;
                 if (CountYBox.Text == "0") CountYBox.Text = "2";
             }
             else // Linear Bar
             {
-                LengthLabel.Text = "Загальна довжина L, мм:";
-                CountLabel.Text = "Кількість отворів N, шт:";
+                LengthLabel.Text = Loc.T("hole.len");
+                CountLabel.Text = Loc.T("hole.cnt");
                 CountRow.Visibility = (mode == 4 || mode == 5) ? Visibility.Collapsed : Visibility.Visible;
                 LeftMarginRow.Visibility = (mode == 0 || mode == 1 || mode == 4 || mode == 5) ? Visibility.Visible : Visibility.Collapsed;
                 RightMarginRow.Visibility = mode == 0 ? Visibility.Visible : Visibility.Collapsed;
                 PitchRow.Visibility = (mode == 3 || mode == 4 || mode == 5) ? Visibility.Visible : Visibility.Collapsed;
-                LeftMarginLabel.Text = mode == 0 ? "Відступ зліва a1, мм:" : "Відступ від країв a, мм:";
-                PitchLabel.Text = mode == 4 ? "Макс. крок p_max, мм:" : (mode == 5 ? "Бажаний крок p, мм:" : "Крок p, мм:");
+                LeftMarginLabel.Text = mode == 0 ? Loc.T("hole.a1") : Loc.T("cs.x0430");
+                PitchLabel.Text = mode == 4 ? Loc.T("cs.x0662") : (mode == 5 ? Loc.T("cs.x0332") : Loc.T("hole.pitch"));
             }
 
             int shape = Math.Max(0, ShapeCombo.SelectedIndex);
             HeightRow.Visibility = (shape == 2 || shape == 3) ? Visibility.Visible : Visibility.Collapsed;
             DiamLabel.Text = shape switch
             {
-                1 => "Сторона квадрата a, мм:",
-                2 => "Ширина прямокутника W, мм:",
-                3 => "Довжина пазу W, мм:",
-                4 => "Під ключ (шестикутник) S, мм:",
-                _ => "Діаметр отвору d, мм:"
+                1 => Loc.T("cs.x0958"),
+                2 => Loc.T("cs.x1121"),
+                3 => Loc.T("cs.x0473"),
+                4 => Loc.T("cs.x0884"),
+                _ => Loc.T("hole.diam")
             };
         }
 
@@ -200,7 +200,7 @@ namespace ToolArmory
 
             if (L <= 0)
             {
-                warning = "Розмір деталі має бути більшим за 0.";
+                warning = Loc.T("cs.x0914");
             }
             else if (baseShape == 1) // Circle / Flange (PCD)
             {
@@ -211,9 +211,9 @@ namespace ToolArmory
                 pitch = chord;
 
                 if (a1 < effW / 2.0)
-                    warning = "Увага: відступ від зовнішнього краю менший за піврозмір отвору!";
+                    warning = Loc.T("cs.x1059");
                 else if (N > 1 && chord <= effW)
-                    warning = $"Увага: відстань між центрами по хорді ({chord:0.##} мм) менша за ширину отвору ({effW:0.##} мм)!";
+                    warning = Loc.T("cs.x1058", $"{chord:0.##}", $"{effW:0.##}");
 
                 for (int i = 0; i < N; i++)
                 {
@@ -226,17 +226,17 @@ namespace ToolArmory
                         Index = i + 1,
                         XFromLeft = x,
                         YMm = y,
-                        YOrAngle = $"{y:0.##} мм ({deg:0.#}°)",
+                        YOrAngle = Loc.T("cs.x0252", $"{y:0.##}", $"{deg:0.#}"),
                         XFromRight = Math.Round(pcd, 2),
                         StepFromPrev = N > 1 ? Math.Round(chord, 2).ToString("0.##") : "—",
                         ClearGap = N > 1 ? Math.Round(chord - effW, 2).ToString("0.##") : "—"
                     });
                 }
 
-                KpiPitch.Text = $"PCD: {pcd:0.##} мм | Хорда: {chord:0.##} мм";
-                KpiMargins.Text = $"Відступ від краю: {a1:0.##} мм";
-                KpiCount.Text = $"Отворів: {N} шт";
-                KpiEdgeClearance.Text = $"Перемичка до краю: {(a1 - effW / 2.0):0.##} мм";
+                KpiPitch.Text = Loc.T("cs.x0170", $"{pcd:0.##}", $"{chord:0.##}");
+                KpiMargins.Text = Loc.T("cs.x0428", $"{a1:0.##}");
+                KpiCount.Text = Loc.T("cs.x0759", N);
+                KpiEdgeClearance.Text = Loc.T("cs.x0775", $"{(a1 - effW / 2.0):0.##}");
             }
             else if (baseShape == 2) // Plate Grid (L x H)
             {
@@ -246,9 +246,9 @@ namespace ToolArmory
                 pitch = px;
 
                 if (a1 < effW / 2.0)
-                    warning = "Увага: відступ від краю менший за піврозмір отвору!";
+                    warning = Loc.T("cs.x1060");
                 else if ((N > 1 && px <= effW) || (ny > 1 && py <= holeH))
-                    warning = "Увага: отвори у сітці перетинаються!";
+                    warning = Loc.T("cs.x1064");
 
                 int idx = 1;
                 for (int r = 0; r < ny; r++)
@@ -262,7 +262,7 @@ namespace ToolArmory
                             Index = idx++,
                             XFromLeft = Math.Round(x, 2),
                             YMm = Math.Round(y, 2),
-                            YOrAngle = $"{y:0.##} мм",
+                            YOrAngle = Loc.T("cs.x0249", $"{y:0.##}"),
                             XFromRight = Math.Round(L - x, 2),
                             StepFromPrev = N > 1 ? Math.Round(px, 2).ToString("0.##") : "—",
                             ClearGap = N > 1 ? Math.Round(px - effW, 2).ToString("0.##") : "—"
@@ -270,10 +270,10 @@ namespace ToolArmory
                     }
                 }
 
-                KpiPitch.Text = $"Крок X: {px:0.##} | Y: {py:0.##} мм";
-                KpiMargins.Text = $"Відступ: {a1:0.##} мм";
-                KpiCount.Text = $"Отворів: {N * ny} шт ({N}×{ny})";
-                KpiEdgeClearance.Text = $"Перемичка: {(a1 - effW / 2.0):0.##} мм";
+                KpiPitch.Text = Loc.T("cs.x0601", $"{px:0.##}", $"{py:0.##}");
+                KpiMargins.Text = Loc.T("cs.x0431", $"{a1:0.##}");
+                KpiCount.Text = Loc.T("cs.x0760", N * ny, N, ny);
+                KpiEdgeClearance.Text = Loc.T("cs.x0776", $"{(a1 - effW / 2.0):0.##}");
             }
             else // Linear Bar
             {
@@ -344,11 +344,11 @@ namespace ToolArmory
                 }
 
                 if (a1 < 0 || a2 < 0)
-                    warning = "Увага: відступи від країв від'ємні (отвори виходять за межі довжини)!";
+                    warning = Loc.T("cs.x1061");
                 else if (N > 1 && pitch <= effW)
-                    warning = $"Увага: крок ({pitch:0.##} мм) менший або дорівнює ширині отвору ({effW:0.##} мм) — отвори перетинаються!";
+                    warning = Loc.T("cs.x1062", $"{pitch:0.##}", $"{effW:0.##}");
                 else if (a1 < effW / 2.0 || a2 < effW / 2.0)
-                    warning = "Увага: центр крайнього отвору ближче до краю, ніж півширина отвору (" + (effW / 2.0).ToString("0.##") + " мм)!";
+                    warning = Loc.T("cs.x1065") + (effW / 2.0).ToString("0.##") + Loc.T("cs.x0041");
 
                 for (int i = 0; i < N; i++)
                 {
@@ -358,18 +358,18 @@ namespace ToolArmory
                         Index = i + 1,
                         XFromLeft = Math.Round(x, 2),
                         YMm = 0,
-                        YOrAngle = "Центр",
+                        YOrAngle = Loc.T("cs.x1091"),
                         XFromRight = Math.Round(L - x, 2),
                         StepFromPrev = i == 0 ? "—" : Math.Round(pitch, 2).ToString("0.##"),
                         ClearGap = i == 0 ? "—" : Math.Round(pitch - effW, 2).ToString("0.##")
                     });
                 }
 
-                KpiPitch.Text = N > 1 ? $"Крок: {pitch:0.##} мм" : "Крок: — (1 отвір)";
-                KpiMargins.Text = $"Відступи: {a1:0.##} / {a2:0.##} мм";
-                KpiCount.Text = $"Отворів: {N} шт";
+                KpiPitch.Text = N > 1 ? Loc.T("cs.x0609", $"{pitch:0.##}") : Loc.T("cs.x0610");
+                KpiMargins.Text = Loc.T("cs.x0432", $"{a1:0.##}", $"{a2:0.##}");
+                KpiCount.Text = Loc.T("cs.x0759", N);
                 double minEdgeBody = Math.Min(a1, a2) - effW / 2.0;
-                KpiEdgeClearance.Text = $"Перемичка до краю: {minEdgeBody:0.##} мм";
+                KpiEdgeClearance.Text = Loc.T("cs.x0775", $"{minEdgeBody:0.##}");
             }
 
             WarningText.Text = warning;
@@ -454,7 +454,7 @@ namespace ToolArmory
                 DiagramCanvas.Children.Add(bar);
 
                 DiagramCanvas.Children.Add(new Line { X1 = padX - 8, X2 = padX + availW + 8, Y1 = barTop + barH / 2, Y2 = barTop + barH / 2, Stroke = new SolidColorBrush(Color.FromRgb(148, 163, 184)), StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 6, 3 } });
-                DrawDimLine(padX, padX + availW, barTop - 22, $"L = {_lastLength:0.##} мм", Color.FromRgb(15, 23, 42));
+                DrawDimLine(padX, padX + availW, barTop - 22, Loc.T("cs.x0142", $"{_lastLength:0.##}"), Color.FromRgb(15, 23, 42));
 
                 double wPx = Math.Clamp(_lastDiam * scale, 8, barH * 1.4);
                 double hPx = Math.Clamp(_lastHoleH * scale, 8, barH * 0.84);
@@ -537,11 +537,11 @@ namespace ToolArmory
         private void CopyCoords_Click(object sender, RoutedEventArgs e)
         {
             var sb = new StringBuilder();
-            sb.AppendLine($"Деталь: L = {_lastLength:0.##} мм | Отворів: {_lastRows.Count} | Крок/хорда = {_lastPitch:0.##} мм");
+            sb.AppendLine(Loc.T("cs.x0462", $"{_lastLength:0.##}", _lastRows.Count, $"{_lastPitch:0.##}"));
             foreach (var r in _lastRows)
-                sb.AppendLine($"{r.Index}. X = {r.XFromLeft:0.##} мм | Y/Кут: {r.YOrAngle}");
+                sb.AppendLine(Loc.T("cs.x0259", r.Index, $"{r.XFromLeft:0.##}", r.YOrAngle));
             Clipboard.SetText(sb.ToString());
-            MessageBox.Show(this, "Координати отворів скопійовано в буфер обміну.", "Готово", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.T("cs.x0591"), Loc.T("proj.parts.col.done"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void CopySummary_Click(object sender, RoutedEventArgs e)

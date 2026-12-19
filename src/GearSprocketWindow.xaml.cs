@@ -23,13 +23,13 @@ namespace ToolArmory
         private readonly double[] _modules = { 0.5, 0.8, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0 };
         private readonly List<ChainSpec> _chains = new()
         {
-            new() { Label = "06B-1 (ПР-9.525 / 3/8\")", PitchMm = 9.525, RollerDiaMm = 6.35, InnerWidthMm = 5.72 },
-            new() { Label = "08B-1 (ПР-12.7 / 1/2\")", PitchMm = 12.70, RollerDiaMm = 8.51, InnerWidthMm = 7.75 },
-            new() { Label = "10B-1 (ПР-15.875 / 5/8\")", PitchMm = 15.875, RollerDiaMm = 10.16, InnerWidthMm = 9.65 },
-            new() { Label = "12B-1 (ПР-19.05 / 3/4\")", PitchMm = 19.05, RollerDiaMm = 12.07, InnerWidthMm = 11.68 },
-            new() { Label = "16B-1 (ПР-25.4 / 1\")", PitchMm = 25.40, RollerDiaMm = 15.88, InnerWidthMm = 17.02 },
-            new() { Label = "20B-1 (ПР-31.75 / 1-1/4\")", PitchMm = 31.75, RollerDiaMm = 19.05, InnerWidthMm = 19.56 },
-            new() { Label = "24B-1 (ПР-38.1 / 1-1/2\")", PitchMm = 38.10, RollerDiaMm = 25.40, InnerWidthMm = 25.40 }
+            new() { Label = Loc.T("cs.x0047"), PitchMm = 9.525, RollerDiaMm = 6.35, InnerWidthMm = 5.72 },
+            new() { Label = Loc.T("cs.x0048"), PitchMm = 12.70, RollerDiaMm = 8.51, InnerWidthMm = 7.75 },
+            new() { Label = Loc.T("cs.x0063"), PitchMm = 15.875, RollerDiaMm = 10.16, InnerWidthMm = 9.65 },
+            new() { Label = Loc.T("cs.x0069"), PitchMm = 19.05, RollerDiaMm = 12.07, InnerWidthMm = 11.68 },
+            new() { Label = Loc.T("cs.x0073"), PitchMm = 25.40, RollerDiaMm = 15.88, InnerWidthMm = 17.02 },
+            new() { Label = Loc.T("cs.x0080"), PitchMm = 31.75, RollerDiaMm = 19.05, InnerWidthMm = 19.56 },
+            new() { Label = Loc.T("cs.x0083"), PitchMm = 38.10, RollerDiaMm = 25.40, InnerWidthMm = 25.40 }
         };
 
         private static readonly double AlphaRad = 20.0 * Math.PI / 180.0;
@@ -409,29 +409,29 @@ namespace ToolArmory
             var (cStd, cHeavy) = ComputeRecommendedChamfers(m);
 
             var sb = new StringBuilder();
-            sb.AppendLine($"ГОСТ 13755 / ISO 53 (α=20°, ha*=1, c*=0.25, m={m:0.##} мм)");
-            sb.AppendLine($"Крок p = {pitch:0.###} мм | h = {toothH:0.###} мм");
-            sb.AppendLine($"Торцева фаска зубців: {cStd:0.##}×45° (станд., ~0.4m) або {cHeavy:0.##}×45° (термообр./монтаж, ~0.6m)");
+            sb.AppendLine(Loc.T("cs.x0438", $"{m:0.##}"));
+            sb.AppendLine(Loc.T("cs.x0602", $"{pitch:0.###}", $"{toothH:0.###}"));
+            sb.AppendLine(Loc.T("cs.x0999", $"{cStd:0.##}", $"{cHeavy:0.##}"));
             sb.AppendLine();
-            sb.AppendLine($"[1] Колесо z₁={z1}, x₁={x1:+0.###;-0.###;0}:");
-            sb.AppendLine($"  d₁={d1:0.###} | da₁={da1:0.###} | df₁={df1:0.###} мм");
-            sb.AppendLine($"  Спільна нормаль: W₁ = {w1:0.###} мм (через k₁ = {k1} зуб.)");
+            sb.AppendLine(Loc.T("cs.x0209", z1, $"{x1:+0.###;-0.###;0}"));
+            sb.AppendLine(Loc.T("cs.x0015", $"{d1:0.###}", $"{da1:0.###}", $"{df1:0.###}"));
+            sb.AppendLine(Loc.T("cs.x0017", $"{w1:0.###}", k1));
             if (!single)
             {
-                sb.AppendLine($"[2] Колесо z₂={z2}, x₂={x2:+0.###;-0.###;0}:");
-                sb.AppendLine($"  d₂={d2:0.###} | da₂={da2:0.###} | df₂={df2:0.###} мм");
-                sb.AppendLine($"  Спільна нормаль: W₂ = {w2:0.###} мм (через k₂ = {k2} зуб.)");
+                sb.AppendLine(Loc.T("cs.x0211", z2, $"{x2:+0.###;-0.###;0}"));
+                sb.AppendLine(Loc.T("cs.x0016", $"{d2:0.###}", $"{da2:0.###}", $"{df2:0.###}"));
+                sb.AppendLine(Loc.T("cs.x0018", $"{w2:0.###}", k2));
                 sb.AppendLine();
-                sb.AppendLine($"Міжосьова: a = {aRef:0.###} мм | aw = {awCur:0.###} мм (αw = {alphaWCur * 180.0 / Math.PI:0.##}°) | u = {ratio:0.###}");
+                sb.AppendLine(Loc.T("cs.x0675", $"{aRef:0.###}", $"{awCur:0.###}", $"{alphaWCur * 180.0 / Math.PI:0.##}", $"{ratio:0.###}"));
             }
             sb.AppendLine();
-            sb.AppendLine("── Таблиця ГОСТ 2.402 / ISO 2203 ──");
-            sb.AppendLine($"m = {m:0.##} мм | z = {z1} | α = 20° | x = {x1:+0.###;-0.###;0}");
-            sb.AppendLine($"d = {d1:0.###} | da = {da1:0.###} | df = {df1:0.###} мм");
-            sb.AppendLine($"W (k={k1}) = {w1:0.###} мм | Фаска: {cStd:0.##}×45° (або {cHeavy:0.##}×45°) | ст. точн. 8-B");
+            sb.AppendLine(Loc.T("cs.x1408"));
+            sb.AppendLine(Loc.T("cs.x0222", $"{m:0.##}", z1, $"{x1:+0.###;-0.###;0}"));
+            sb.AppendLine(Loc.T("cs.x0214", $"{d1:0.###}", $"{da1:0.###}", $"{df1:0.###}"));
+            sb.AppendLine(Loc.T("cs.x0206", k1, $"{w1:0.###}", $"{cStd:0.##}", $"{cHeavy:0.##}"));
             if (!single)
             {
-                sb.AppendLine($"[Колесо 2] z₂={z2}; x₂={x2:+0.###;-0.###;0}; d₂={d2:0.###}; da₂={da2:0.###}; df₂={df2:0.###}; W₂(k={k2})={w2:0.###} мм");
+                sb.AppendLine(Loc.T("cs.x0212", z2, $"{x2:+0.###;-0.###;0}", $"{d2:0.###}", $"{da2:0.###}", $"{df2:0.###}", k2, $"{w2:0.###}"));
             }
 
             GearResultBox.Text = sb.ToString();
@@ -472,7 +472,7 @@ namespace ToolArmory
 
             var cLine = new Line { X1 = cx1, Y1 = cy, X2 = cx2, Y2 = cy, Stroke = Brushes.DarkSlateGray, StrokeThickness = 1.5, StrokeDashArray = new DoubleCollection { 4, 3 } };
             GearCanvas.Children.Add(cLine);
-            AddCanvasText(GearCanvas, $"a = {center:0.#} мм", (cx1 + cx2) / 2.0 - 32, cy - 22, "#0F172A", true);
+            AddCanvasText(GearCanvas, Loc.T("cs.x0213", $"{center:0.#}"), (cx1 + cx2) / 2.0 - 32, cy - 22, "#0F172A", true);
             AddCanvasText(GearCanvas, $"z₁={z1}\nda₁={da1:0.#}", cx1 - 24, cy + da1 * pairScale / 2.0 + 8, "#1E40AF", true);
             AddCanvasText(GearCanvas, $"z₂={z2}\nda₂={da2:0.#}", cx2 - 24, cy + da2 * pairScale / 2.0 + 8, "#B45309", true);
         }
@@ -560,20 +560,20 @@ namespace ToolArmory
             double cExact = disc > 0 ? (t / 4.0) * (bTerm + Math.Sqrt(disc)) : cReq;
 
             var sb = new StringBuilder();
-            sb.AppendLine($"ГОСТ 13568 / ISO 606: {ch.Label}");
-            sb.AppendLine($"Крок t={t:0.###} мм | Ролик d₁={d1r:0.##} мм | B₁≈{toothWidth:0.##} мм");
+            sb.AppendLine(Loc.T("cs.x0437", ch.Label));
+            sb.AppendLine(Loc.T("cs.x0603", $"{t:0.###}", $"{d1r:0.##}", $"{toothWidth:0.##}"));
             sb.AppendLine();
-            sb.AppendLine($"[1] z₁={z1}: d={d1:0.##}, da={da1Min:0.#}..{da1Max:0.#}, df={df1:0.##} мм");
+            sb.AppendLine(Loc.T("cs.x0208", z1, $"{d1:0.##}", $"{da1Min:0.#}", $"{da1Max:0.#}", $"{df1:0.##}"));
             if (!single)
             {
-                sb.AppendLine($"[2] z₂={z2}: d={d2:0.##}, da={da2Min:0.#}..{da2Max:0.#}, df={df2:0.##} мм");
+                sb.AppendLine(Loc.T("cs.x0210", z2, $"{d2:0.##}", $"{da2Min:0.#}", $"{da2Max:0.#}", $"{df2:0.##}"));
                 sb.AppendLine();
-                sb.AppendLine($"Ланцюг: {linksEven} ланок (≈ {linksEven * t / 1000.0:0.###} м)");
-                sb.AppendLine($"Точна міжосьова C = {cExact:0.##} мм");
+                sb.AppendLine(Loc.T("cs.x0624", linksEven, $"{linksEven * t / 1000.0:0.###}"));
+                sb.AppendLine(Loc.T("cs.x1021", $"{cExact:0.##}"));
             }
             sb.AppendLine();
-            sb.AppendLine("── На кресленні (ГОСТ 2.408 / ISO 606) ──");
-            sb.AppendLine($"Зірочка z={z1}; ланцюг {ch.Label}; B₁={toothWidth:0.#}");
+            sb.AppendLine(Loc.T("cs.x1400"));
+            sb.AppendLine(Loc.T("cs.x0559", z1, ch.Label, $"{toothWidth:0.#}"));
             sb.AppendLine($"d={d1:0.##}; da={da1Max:0.#}; df={df1:0.##}");
 
             SprocketResultBox.Text = sb.ToString();
@@ -652,7 +652,7 @@ namespace ToolArmory
             SprocketCanvas.Children.Add(topChain);
             SprocketCanvas.Children.Add(botChain);
 
-            AddCanvasText(SprocketCanvas, $"C = {cExact:0.#} мм", (cx1 + cx2) / 2.0 - 32, cy - 20, "#0F172A", true);
+            AddCanvasText(SprocketCanvas, Loc.T("cs.x0128", $"{cExact:0.#}"), (cx1 + cx2) / 2.0 - 32, cy - 20, "#0F172A", true);
             AddCanvasText(SprocketCanvas, $"z₁={z1}\nda₁={da1:0.#}", cx1 - 24, cy + da1 * pairScale / 2.0 + 8, "#059669", true);
             AddCanvasText(SprocketCanvas, $"z₂={z2}\nda₂={da2:0.#}", cx2 - 24, cy + da2 * pairScale / 2.0 + 8, "#1E40AF", true);
         }

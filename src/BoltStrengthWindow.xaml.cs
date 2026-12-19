@@ -39,20 +39,20 @@ namespace ToolArmory
 
         private readonly List<ThreadSpec> _threads = new()
         {
-            new() { Name = "M4 (крок 0.7)", D = 4, Pitch = 0.7, StressAreaMm2 = 8.78, WrenchMm = 7 },
-            new() { Name = "M5 (крок 0.8)", D = 5, Pitch = 0.8, StressAreaMm2 = 14.2, WrenchMm = 8 },
-            new() { Name = "M6 (крок 1.0)", D = 6, Pitch = 1.0, StressAreaMm2 = 20.1, WrenchMm = 10 },
-            new() { Name = "M8 (крок 1.25)", D = 8, Pitch = 1.25, StressAreaMm2 = 36.6, WrenchMm = 13 },
-            new() { Name = "M10 (крок 1.5)", D = 10, Pitch = 1.5, StressAreaMm2 = 58.0, WrenchMm = 17 },
-            new() { Name = "M12 (крок 1.75)", D = 12, Pitch = 1.75, StressAreaMm2 = 84.3, WrenchMm = 19 },
-            new() { Name = "M14 (крок 2.0)", D = 14, Pitch = 2.0, StressAreaMm2 = 115.0, WrenchMm = 22 },
-            new() { Name = "M16 (крок 2.0)", D = 16, Pitch = 2.0, StressAreaMm2 = 157.0, WrenchMm = 24 },
-            new() { Name = "M18 (крок 2.5)", D = 18, Pitch = 2.5, StressAreaMm2 = 192.0, WrenchMm = 27 },
-            new() { Name = "M20 (крок 2.5)", D = 20, Pitch = 2.5, StressAreaMm2 = 245.0, WrenchMm = 30 },
-            new() { Name = "M24 (крок 3.0)", D = 24, Pitch = 3.0, StressAreaMm2 = 353.0, WrenchMm = 36 },
-            new() { Name = "M27 (крок 3.0)", D = 27, Pitch = 3.0, StressAreaMm2 = 459.0, WrenchMm = 41 },
-            new() { Name = "M30 (крок 3.5)", D = 30, Pitch = 3.5, StressAreaMm2 = 561.0, WrenchMm = 46 },
-            new() { Name = "M36 (крок 4.0)", D = 36, Pitch = 4.0, StressAreaMm2 = 817.0, WrenchMm = 55 }
+            new() { Name = Loc.T("cs.x0163"), D = 4, Pitch = 0.7, StressAreaMm2 = 8.78, WrenchMm = 7 },
+            new() { Name = Loc.T("cs.x0165"), D = 5, Pitch = 0.8, StressAreaMm2 = 14.2, WrenchMm = 8 },
+            new() { Name = Loc.T("cs.x0167"), D = 6, Pitch = 1.0, StressAreaMm2 = 20.1, WrenchMm = 10 },
+            new() { Name = Loc.T("cs.x0169"), D = 8, Pitch = 1.25, StressAreaMm2 = 36.6, WrenchMm = 13 },
+            new() { Name = Loc.T("cs.x0146"), D = 10, Pitch = 1.5, StressAreaMm2 = 58.0, WrenchMm = 17 },
+            new() { Name = Loc.T("cs.x0147"), D = 12, Pitch = 1.75, StressAreaMm2 = 84.3, WrenchMm = 19 },
+            new() { Name = Loc.T("cs.x0149"), D = 14, Pitch = 2.0, StressAreaMm2 = 115.0, WrenchMm = 22 },
+            new() { Name = Loc.T("cs.x0150"), D = 16, Pitch = 2.0, StressAreaMm2 = 157.0, WrenchMm = 24 },
+            new() { Name = Loc.T("cs.x0152"), D = 18, Pitch = 2.5, StressAreaMm2 = 192.0, WrenchMm = 27 },
+            new() { Name = Loc.T("cs.x0154"), D = 20, Pitch = 2.5, StressAreaMm2 = 245.0, WrenchMm = 30 },
+            new() { Name = Loc.T("cs.x0156"), D = 24, Pitch = 3.0, StressAreaMm2 = 353.0, WrenchMm = 36 },
+            new() { Name = Loc.T("cs.x0158"), D = 27, Pitch = 3.0, StressAreaMm2 = 459.0, WrenchMm = 41 },
+            new() { Name = Loc.T("cs.x0160"), D = 30, Pitch = 3.5, StressAreaMm2 = 561.0, WrenchMm = 46 },
+            new() { Name = Loc.T("cs.x0162"), D = 36, Pitch = 4.0, StressAreaMm2 = 817.0, WrenchMm = 55 }
         };
 
         private readonly List<StrengthClassSpec> _classes;
@@ -76,7 +76,7 @@ namespace ToolArmory
             foreach (var t in _threads) ThreadCombo.Items.Add(t.Name);
             ThreadCombo.SelectedIndex = 5; // M12
 
-            foreach (var c in _classes) ClassCombo.Items.Add($"{c.Code}  (Rm={c.Rm}, Re={c.Re} МПа)");
+            foreach (var c in _classes) ClassCombo.Items.Add(Loc.T("cs.x0226", c.Code, c.Rm, c.Re));
             ClassCombo.SelectedIndex = 3; // 8.8
 
             Recalculate();
@@ -111,15 +111,15 @@ namespace ToolArmory
             double torqueDryNm = fPreloadN * (th.D / 1000.0) * 0.18;
             double torqueLubNm = fPreloadN * (th.D / 1000.0) * 0.14;
 
-            SummaryHeaderText.Text = $"{th.Name}  •  Клас {cl.Code}  (ключ S{th.WrenchMm}, As = {th.StressAreaMm2:0.##} мм²)";
+            SummaryHeaderText.Text = Loc.T("cs.x0227", th.Name, cl.Code, th.WrenchMm, $"{th.StressAreaMm2:0.##}");
 
             var sb = new StringBuilder();
-            sb.AppendLine($"• Розривне зусилля (1 болт):        {fUltKn:0.2} кН  (≈ {fUltKn * 101.97:0} кгс)");
-            sb.AppendLine($"• Межа текучості Fy (початок потягу): {fYieldKn:0.2} кН  (≈ {fYieldKn * 101.97:0} кгс)");
-            sb.AppendLine($"• Допустиме на розтяг (запас {sf:0.##}): {fAllowTenKn * qty:0.2} кН  (≈ {fAllowTenKn * qty * 101.97:0} кгс)  [{qty} шт.]");
-            sb.AppendLine($"• Допустиме на зріз (по різьбі):    {fAllowShearKn * qty:0.2} кН  (≈ {fAllowShearKn * qty * 101.97:0} кгс)  [{qty} шт.]");
-            sb.AppendLine($"• Рекомендований момент затяжки:    {torqueLubNm:0.#} … {torqueDryNm:0.#} Н·м  (змащ. / сухий)");
-            sb.AppendLine($"• Застосування: {cl.Note}");
+            sb.AppendLine(Loc.T("cs.x1348", $"{fUltKn:0.2}", $"{fUltKn * 101.97:0}"));
+            sb.AppendLine(Loc.T("cs.x1276", $"{fYieldKn:0.2}", $"{fYieldKn * 101.97:0}"));
+            sb.AppendLine(Loc.T("cs.x1229", $"{sf:0.##}", $"{fAllowTenKn * qty:0.2}", $"{fAllowTenKn * qty * 101.97:0}", qty));
+            sb.AppendLine(Loc.T("cs.x1228", $"{fAllowShearKn * qty:0.2}", $"{fAllowShearKn * qty * 101.97:0}", qty));
+            sb.AppendLine(Loc.T("cs.x1336", $"{torqueLubNm:0.#}", $"{torqueDryNm:0.#}"));
+            sb.AppendLine(Loc.T("cs.x1254", cl.Note));
             ResultBox.Text = sb.ToString();
 
             TableHeaderText.Text = string.Format(Loc.T("bolt.tbl.header"), th.Name, th.StressAreaMm2, sf);
@@ -138,10 +138,10 @@ namespace ToolArmory
                     ClassName = c.Code,
                     Rm = c.Rm.ToString("0"),
                     Re = c.Re.ToString("0"),
-                    YieldKn = $"{fy:0.1} кН",
-                    AllowTensionKn = $"{fa:0.2} кН ({fa * 101.97:0} кг)",
-                    AllowShearKn = $"{fs:0.2} кН",
-                    TorqueNm = $"{tMin:0.#}–{tMax:0.#} Н·м",
+                    YieldKn = Loc.T("cs.x0244", $"{fy:0.1}"),
+                    AllowTensionKn = Loc.T("cs.x0245", $"{fa:0.2}", $"{fa * 101.97:0}"),
+                    AllowShearKn = Loc.T("cs.x0244", $"{fs:0.2}"),
+                    TorqueNm = Loc.T("cs.x0266", $"{tMin:0.#}", $"{tMax:0.#}"),
                     Note = c.Note
                 });
             }

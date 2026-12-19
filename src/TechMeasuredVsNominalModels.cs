@@ -26,44 +26,44 @@ namespace ToolArmory
     {
         private record ThreadSpec(string Name, double NominalD, double Pitch, double TapDrill, double PitchDia, string Note);
 
-        private static readonly List<ThreadSpec> Threads = new()
+        private static List<ThreadSpec> Threads => new()
         {
-            new("M1.6 × 0.35", 1.6, 0.35, 1.25, 1.373, "Основний крок"),
-            new("M2 × 0.4",    2.0, 0.40, 1.60, 1.740, "Основний крок"),
-            new("M2.5 × 0.45", 2.5, 0.45, 2.05, 2.208, "Основний крок"),
-            new("M3 × 0.5",    3.0, 0.50, 2.50, 2.675, "Основний крок"),
-            new("M4 × 0.7",    4.0, 0.70, 3.30, 3.545, "Основний крок"),
-            new("M5 × 0.8",    5.0, 0.80, 4.20, 4.480, "Основний крок"),
-            new("M6 × 1.0",    6.0, 1.00, 5.00, 5.350, "Основний крок"),
-            new("M6 × 0.75",   6.0, 0.75, 5.25, 5.513, "Дрібний крок"),
-            new("M8 × 1.25",   8.0, 1.25, 6.80, 7.188, "Основний крок"),
-            new("M8 × 1.0",    8.0, 1.00, 7.00, 7.350, "Дрібний крок"),
-            new("M10 × 1.5",  10.0, 1.50, 8.50, 9.026, "Основний крок"),
-            new("M10 × 1.25", 10.0, 1.25, 8.80, 9.188, "Дрібний крок"),
-            new("M10 × 1.0",  10.0, 1.00, 9.00, 9.350, "Дрібний крок"),
-            new("M12 × 1.75", 12.0, 1.75, 10.2, 10.863, "Основний крок"),
-            new("M12 × 1.5",  12.0, 1.50, 10.5, 11.026, "Дрібний крок"),
-            new("M12 × 1.25", 12.0, 1.25, 10.8, 11.188, "Дрібний крок"),
-            new("M14 × 2.0",  14.0, 2.00, 12.0, 12.701, "Основний крок"),
-            new("M14 × 1.5",  14.0, 1.50, 12.5, 13.026, "Дрібний крок"),
-            new("M16 × 2.0",  16.0, 2.00, 14.0, 14.701, "Основний крок"),
-            new("M16 × 1.5",  16.0, 1.50, 14.5, 15.026, "Дрібний крок"),
-            new("M18 × 2.5",  18.0, 2.50, 15.5, 16.376, "Основний крок"),
-            new("M18 × 1.5",  18.0, 1.50, 16.5, 17.026, "Дрібний крок"),
-            new("M20 × 2.5",  20.0, 2.50, 17.5, 18.376, "Основний крок"),
-            new("M20 × 1.5",  20.0, 1.50, 18.5, 19.026, "Дрібний крок"),
-            new("M22 × 2.5",  22.0, 2.50, 19.5, 20.376, "Основний крок"),
-            new("M24 × 3.0",  24.0, 3.00, 21.0, 22.051, "Основний крок"),
-            new("M24 × 2.0",  24.0, 2.00, 22.0, 22.701, "Дрібний крок"),
-            new("M27 × 3.0",  27.0, 3.00, 24.0, 25.051, "Основний крок"),
-            new("M30 × 3.5",  30.0, 3.50, 26.5, 27.727, "Основний крок"),
-            new("M36 × 4.0",  36.0, 4.00, 32.0, 33.402, "Основний крок"),
-            new("G 1/8\" (BSPP)", 9.728,  0.907, 8.8,  9.147, "Трубна циліндрична (28 ниток/дюйм)"),
-            new("G 1/4\" (BSPP)", 13.157, 1.337, 11.8, 12.301, "Трубна циліндрична (19 ниток/дюйм)"),
-            new("G 3/8\" (BSPP)", 16.662, 1.337, 15.3, 15.806, "Трубна циліндрична (19 ниток/дюйм)"),
-            new("G 1/2\" (BSPP)", 20.955, 1.814, 19.0, 19.793, "Трубна циліндрична (14 ниток/дюйм)"),
-            new("G 3/4\" (BSPP)", 26.441, 1.814, 24.5, 25.279, "Трубна циліндрична (14 ниток/дюйм)"),
-            new("G 1\" (BSPP)",   33.249, 2.309, 30.8, 31.770, "Трубна циліндрична (11 ниток/дюйм)")
+            new("M1.6 × 0.35", 1.6, 0.35, 1.25, 1.373, Loc.T("cs.x0758")),
+            new("M2 × 0.4",    2.0, 0.40, 1.60, 1.740, Loc.T("cs.x0758")),
+            new("M2.5 × 0.45", 2.5, 0.45, 2.05, 2.208, Loc.T("cs.x0758")),
+            new("M3 × 0.5",    3.0, 0.50, 2.50, 2.675, Loc.T("cs.x0758")),
+            new("M4 × 0.7",    4.0, 0.70, 3.30, 3.545, Loc.T("cs.x0758")),
+            new("M5 × 0.8",    5.0, 0.80, 4.20, 4.480, Loc.T("cs.x0758")),
+            new("M6 × 1.0",    6.0, 1.00, 5.00, 5.350, Loc.T("cs.x0758")),
+            new("M6 × 0.75",   6.0, 0.75, 5.25, 5.513, Loc.T("cs.x0488")),
+            new("M8 × 1.25",   8.0, 1.25, 6.80, 7.188, Loc.T("cs.x0758")),
+            new("M8 × 1.0",    8.0, 1.00, 7.00, 7.350, Loc.T("cs.x0488")),
+            new("M10 × 1.5",  10.0, 1.50, 8.50, 9.026, Loc.T("cs.x0758")),
+            new("M10 × 1.25", 10.0, 1.25, 8.80, 9.188, Loc.T("cs.x0488")),
+            new("M10 × 1.0",  10.0, 1.00, 9.00, 9.350, Loc.T("cs.x0488")),
+            new("M12 × 1.75", 12.0, 1.75, 10.2, 10.863, Loc.T("cs.x0758")),
+            new("M12 × 1.5",  12.0, 1.50, 10.5, 11.026, Loc.T("cs.x0488")),
+            new("M12 × 1.25", 12.0, 1.25, 10.8, 11.188, Loc.T("cs.x0488")),
+            new("M14 × 2.0",  14.0, 2.00, 12.0, 12.701, Loc.T("cs.x0758")),
+            new("M14 × 1.5",  14.0, 1.50, 12.5, 13.026, Loc.T("cs.x0488")),
+            new("M16 × 2.0",  16.0, 2.00, 14.0, 14.701, Loc.T("cs.x0758")),
+            new("M16 × 1.5",  16.0, 1.50, 14.5, 15.026, Loc.T("cs.x0488")),
+            new("M18 × 2.5",  18.0, 2.50, 15.5, 16.376, Loc.T("cs.x0758")),
+            new("M18 × 1.5",  18.0, 1.50, 16.5, 17.026, Loc.T("cs.x0488")),
+            new("M20 × 2.5",  20.0, 2.50, 17.5, 18.376, Loc.T("cs.x0758")),
+            new("M20 × 1.5",  20.0, 1.50, 18.5, 19.026, Loc.T("cs.x0488")),
+            new("M22 × 2.5",  22.0, 2.50, 19.5, 20.376, Loc.T("cs.x0758")),
+            new("M24 × 3.0",  24.0, 3.00, 21.0, 22.051, Loc.T("cs.x0758")),
+            new("M24 × 2.0",  24.0, 2.00, 22.0, 22.701, Loc.T("cs.x0488")),
+            new("M27 × 3.0",  27.0, 3.00, 24.0, 25.051, Loc.T("cs.x0758")),
+            new("M30 × 3.5",  30.0, 3.50, 26.5, 27.727, Loc.T("cs.x0758")),
+            new("M36 × 4.0",  36.0, 4.00, 32.0, 33.402, Loc.T("cs.x0758")),
+            new("G 1/8\" (BSPP)", 9.728,  0.907, 8.8,  9.147, Loc.T("cs.x1050")),
+            new("G 1/4\" (BSPP)", 13.157, 1.337, 11.8, 12.301, Loc.T("cs.x1049")),
+            new("G 3/8\" (BSPP)", 16.662, 1.337, 15.3, 15.806, Loc.T("cs.x1049")),
+            new("G 1/2\" (BSPP)", 20.955, 1.814, 19.0, 19.793, Loc.T("cs.x1048")),
+            new("G 3/4\" (BSPP)", 26.441, 1.814, 24.5, 25.279, Loc.T("cs.x1048")),
+            new("G 1\" (BSPP)",   33.249, 2.309, 30.8, 31.770, Loc.T("cs.x1047"))
         };
 
         private static readonly (string Bolt, double Close, double Medium, double Loose)[] ClearanceHoles =
@@ -91,7 +91,7 @@ namespace ToolArmory
 
         public static List<MeasuredMatchRow> AnalyzeHole(double measuredMm, int subMode)
         {
-            // subMode: 0 = Усе (різьба + кріплення + свердло), 1 = Отвір під різьбу, 2 = Вільний отвір під болт (DIN EN 20273)
+            // subMode: 0=All (thread + fastener + drill), 1=Tapped hole, 2=Clearance hole (DIN EN 20273)
             var candidates = new List<MeasuredMatchRow>();
 
             if (subMode == 0 || subMode == 1)
@@ -100,12 +100,12 @@ namespace ToolArmory
                 {
                     double delta = measuredMm - t.TapDrill;
                     string verdict = Math.Abs(delta) <= 0.12
-                        ? "✔ В межах норми під нарізання різьби"
-                        : delta < 0 ? "⚠ Замалий (може зламати мітчик)" : "⚠ Завеликий (неповний профіль різьби)";
+                        ? Loc.T("cs.x1462")
+                        : delta < 0 ? Loc.T("cs.x1420") : Loc.T("cs.x1417");
                     candidates.Add(new MeasuredMatchRow
                     {
-                        StandardName = $"Під різьбу {t.Name}",
-                        ShouldBeText = $"Ø{t.TapDrill:0.##} мм",
+                        StandardName = Loc.T("cs.x0885", t.Name),
+                        ShouldBeText = Loc.T("cs.x0313", $"{t.TapDrill:0.##}"),
                         NominalMm = t.TapDrill,
                         DeltaMm = delta,
                         DeltaText = FormatDelta(delta),
@@ -119,9 +119,9 @@ namespace ToolArmory
             {
                 foreach (var c in ClearanceHoles)
                 {
-                    AddClearance(candidates, measuredMm, c.Bolt, "тісний", c.Close);
-                    AddClearance(candidates, measuredMm, c.Bolt, "середній", c.Medium);
-                    AddClearance(candidates, measuredMm, c.Bolt, "вільний", c.Loose);
+                    AddClearance(candidates, measuredMm, c.Bolt, Loc.T("cs.x1171"), c.Close);
+                    AddClearance(candidates, measuredMm, c.Bolt, Loc.T("cs.x1170"), c.Medium);
+                    AddClearance(candidates, measuredMm, c.Bolt, Loc.T("cs.x1164"), c.Loose);
                 }
             }
 
@@ -133,13 +133,13 @@ namespace ToolArmory
                     double delta = measuredMm - nearestDrill;
                     candidates.Add(new MeasuredMatchRow
                     {
-                        StandardName = $"Свердло Ø{nearestDrill:0.#} мм",
-                        ShouldBeText = $"Ø{nearestDrill:0.#} мм",
+                        StandardName = Loc.T("cs.x0928", $"{nearestDrill:0.#}"),
+                        ShouldBeText = Loc.T("cs.x0313", $"{nearestDrill:0.#}"),
                         NominalMm = nearestDrill,
                         DeltaMm = delta,
                         DeltaText = FormatDelta(delta),
-                        Verdict = Math.Abs(delta) <= 0.08 ? "✔ Стандартне свердло" : "ℹ Найближчий крок 0.5 мм",
-                        Note = "Стандартний ряд свердел"
+                        Verdict = Math.Abs(delta) <= 0.08 ? Loc.T("cs.x1470") : Loc.T("cs.x1389"),
+                        Note = Loc.T("cs.x0952")
                     });
                 }
             }
@@ -154,17 +154,17 @@ namespace ToolArmory
         {
             double delta = measured - nom;
             string verdict = Math.Abs(delta) <= 0.15
-                ? "✔ Відповідає DIN EN 20273"
-                : delta < 0 ? "⚠ Тісніше стандарту" : "ℹ Вільніше стандарту";
+                ? Loc.T("cs.x1463")
+                : delta < 0 ? Loc.T("cs.x1427") : Loc.T("cs.x1386");
             list.Add(new MeasuredMatchRow
             {
-                StandardName = $"Отвір під {bolt} ({series})",
-                ShouldBeText = $"Ø{nom:0.##} мм",
+                StandardName = Loc.T("cs.x0762", bolt, series),
+                ShouldBeText = Loc.T("cs.x0313", $"{nom:0.##}"),
                 NominalMm = nom,
                 DeltaMm = delta,
                 DeltaText = FormatDelta(delta),
                 Verdict = verdict,
-                Note = $"DIN EN 20273 ({series} ряд)"
+                Note = Loc.T("cs.x0129", series)
             });
         }
 
@@ -181,28 +181,28 @@ namespace ToolArmory
                 {
                     // External bolt outer diameter is typically slightly under nominal (-0.03 to -0.25 mm)
                     if (delta <= 0.02 && delta >= -0.25)
-                        verdict = "✔ Норма для зовнішньої різьби";
+                        verdict = Loc.T("cs.x1468");
                     else if (delta > 0.02)
-                        verdict = "⚠ Більше номіналу";
+                        verdict = Loc.T("cs.x1415");
                     else
-                        verdict = "⚠ Прослаблена / зношена різьба";
+                        verdict = Loc.T("cs.x1425");
                 }
                 else
                 {
                     verdict = Math.Abs(delta) <= 0.12
-                        ? "✔ Норма для отвору під різьбу"
-                        : delta < 0 ? "⚠ Замалий отвір" : "⚠ Завеликий отвір";
+                        ? Loc.T("cs.x1469")
+                        : delta < 0 ? Loc.T("cs.x1421") : Loc.T("cs.x1418");
                 }
 
                 list.Add(new MeasuredMatchRow
                 {
                     StandardName = t.Name,
-                    ShouldBeText = isInternalHole ? $"Отвір Ø{t.TapDrill:0.##} мм" : $"Ø{t.NominalD:0.###} мм",
+                    ShouldBeText = isInternalHole ? Loc.T("cs.x0761", $"{t.TapDrill:0.##}") : Loc.T("cs.x0313", $"{t.NominalD:0.###}"),
                     NominalMm = target,
                     DeltaMm = delta,
                     DeltaText = FormatDelta(delta),
                     Verdict = verdict,
-                    Note = $"Крок {t.Pitch:0.###} мм | d₂={t.PitchDia:0.###} | Свердло Ø{t.TapDrill:0.##}"
+                    Note = Loc.T("cs.x0606", $"{t.Pitch:0.###}", $"{t.PitchDia:0.###}", $"{t.TapDrill:0.##}")
                 });
             }
 
@@ -214,7 +214,7 @@ namespace ToolArmory
 
         public static List<MeasuredMatchRow> AnalyzeSheetMetal(double measuredMm, int materialMode)
         {
-            // materialMode: 0=Холоднокатана (EN 10131), 1=Гарячокатана (EN 10051), 2=Нержавійка, 3=Алюміній, 4=Оцинковка (+0.03мм)
+            // materialMode: 0=Cold-rolled (EN 10131), 1=Hot-rolled (EN 10051), 2=Stainless, 3=Aluminum, 4=Galvanized (+0.03mm)
             double zincOffset = materialMode == 4 ? 0.03 : 0.0;
             var list = new List<MeasuredMatchRow>();
 
@@ -227,21 +227,21 @@ namespace ToolArmory
 
                 string verdict;
                 if (Math.Abs(delta) <= tol)
-                    verdict = $"✔ В допуску (±{tol:0.##} мм)";
+                    verdict = Loc.T("cs.x1461", $"{tol:0.##}");
                 else if (delta < -tol)
-                    verdict = "⚠ Прокатано в мінус (економ-лист!)";
+                    verdict = Loc.T("cs.x1423");
                 else
-                    verdict = "⚠ Товстіше стандарту";
+                    verdict = Loc.T("cs.x1426");
 
                 list.Add(new MeasuredMatchRow
                 {
-                    StandardName = $"Лист {nom:0.##} мм",
-                    ShouldBeText = materialMode == 4 ? $"{nom:0.##} мм (+цинк ~{expected:0.##} мм)" : $"{nom:0.##} мм",
+                    StandardName = Loc.T("cs.x0632", $"{nom:0.##}"),
+                    ShouldBeText = materialMode == 4 ? Loc.T("cs.x0250", $"{nom:0.##}", $"{expected:0.##}") : Loc.T("cs.x0249", $"{nom:0.##}"),
                     NominalMm = expected,
                     DeltaMm = delta,
                     DeltaText = $"{FormatDelta(delta)} ({pct:+0.#;-0.#;0}%)",
                     Verdict = verdict,
-                    Note = $"Допуск ±{tol:0.##} мм"
+                    Note = Loc.T("cs.x0484", $"{tol:0.##}")
                 });
             }
 
@@ -272,7 +272,7 @@ namespace ToolArmory
         private static string FormatDelta(double delta)
         {
             double um = delta * 1000.0;
-            return $"{delta:+0.###;-0.###;0} мм ({um:+0;-0;0} мкм)";
+            return Loc.T("cs.x0251", $"{delta:+0.###;-0.###;0}", $"{um:+0;-0;0}");
         }
     }
 }

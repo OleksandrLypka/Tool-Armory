@@ -435,6 +435,7 @@ namespace ToolArmory
             if (HomeSubtitleText != null) HomeSubtitleText.Text = Loc.T("home.subtitle");
             if (HomeHideToTrayButton != null) HomeHideToTrayButton.Content = Loc.T("home.hide_tray");
             if (HomeSettingsButton != null) HomeSettingsButton.Content = Loc.T("btn.settings");
+            if (HomeShortcutsButton != null) HomeShortcutsButton.ToolTip = Loc.T("hk.btn_tip");
             if (BackToLauncherButton != null) BackToLauncherButton.Content = Loc.T("home.back");
 
             if (HomeCatSwText != null) HomeCatSwText.Text = Loc.T("home.cat.sw");
@@ -495,6 +496,23 @@ namespace ToolArmory
             if (CardGearDesc != null) CardGearDesc.Text = Loc.T("home.card.gear.desc");
             if (CardBoltTitle != null) CardBoltTitle.Text = Loc.T("btn.bolt");
             if (CardBoltDesc != null) CardBoltDesc.Text = Loc.T("home.card.bolt.desc");
+            if (CardDxfStudioTitle != null) CardDxfStudioTitle.Text = Loc.T("btn.dxfstudio");
+            if (CardDxfStudioDesc != null) CardDxfStudioDesc.Text = Loc.T("home.card.dxfstudio.desc");
+            if (CardDxfFixerTitle != null) CardDxfFixerTitle.Text = Loc.T("btn.dxffixer");
+            if (CardDxfFixerDesc != null) CardDxfFixerDesc.Text = Loc.T("home.card.dxffixer.desc");
+            if (CardCalTitle != null) CardCalTitle.Text = Loc.T("btn.cal");
+            if (CardCalDesc != null) CardCalDesc.Text = Loc.T("home.card.cal.desc");
+            if (CardStairsTitle != null) CardStairsTitle.Text = Loc.T("btn.stairs");
+            if (CardStairsDesc != null) CardStairsDesc.Text = Loc.T("home.card.stairs.desc");
+            if (CardWardTitle != null) CardWardTitle.Text = Loc.T("btn.ward");
+            if (CardWardDesc != null) CardWardDesc.Text = Loc.T("home.card.ward.desc");
+            if (CardSwDocTitle != null) CardSwDocTitle.Text = Loc.T("btn.swdoc");
+            if (CardSwDocDesc != null) CardSwDocDesc.Text = Loc.T("home.card.swdoc.desc");
+            UpdateThemeButtonText();
+            if (CardBendSimTitle != null) CardBendSimTitle.Text = Loc.T("btn.bendsim");
+            if (CardBendSimDesc != null) CardBendSimDesc.Text = Loc.T("home.card.bendsim.desc");
+            if (CardThreadsTitle != null) CardThreadsTitle.Text = Loc.T("btn.threads");
+            if (CardThreadsDesc != null) CardThreadsDesc.Text = Loc.T("home.card.threads.desc");
         }
 
         private void BackToLauncher_Click(object sender, RoutedEventArgs e)
@@ -529,6 +547,11 @@ namespace ToolArmory
             OpenOrFocusLauncher();
             var mw = Application.Current.Windows.OfType<MainWindow>().FirstOrDefault();
             mw?.Settings_Click(mw, new RoutedEventArgs());
+        }
+
+        private void Shortcuts_Click(object sender, RoutedEventArgs e)
+        {
+            ShortcutsWindow.OpenOrFocus(this);
         }
 
         private void HideToTray_Click(object sender, RoutedEventArgs e)
@@ -574,6 +597,60 @@ namespace ToolArmory
         private void BoltStrength_Click(object sender, RoutedEventArgs e)
         {
             new BoltStrengthWindow().Show();
+        }
+
+        private void ToggleTheme_Click(object sender, RoutedEventArgs e)
+        {
+            var next = ThemeManager.IsDark ? AppTheme.Light : AppTheme.Dark;
+            ThemeManager.Apply(next);
+            SettingsStore.Update(s => s.Theme = next);
+            UpdateThemeButtonText();
+        }
+
+        private void UpdateThemeButtonText()
+        {
+            if (HomeThemeButton != null)
+                HomeThemeButton.Content = ThemeManager.IsDark ? Loc.T("btn.theme.light") : Loc.T("btn.theme.dark");
+        }
+
+        private void DxfStudio_Click(object sender, RoutedEventArgs e)
+        {
+            new DxfStudioWindow().Show();
+        }
+
+        private void DxfFixer_Click(object sender, RoutedEventArgs e)
+        {
+            new DxfFixerWindow().Show();
+        }
+
+        private void WorkCalendar_Click(object sender, RoutedEventArgs e)
+        {
+            new WorkCalendarWindow().Show();
+        }
+
+        private void StairsRailing_Click(object sender, RoutedEventArgs e)
+        {
+            new StairsRailingWindow().Show();
+        }
+
+        private void WardrobeCabinet_Click(object sender, RoutedEventArgs e)
+        {
+            new WardrobeCabinetWindow().Show();
+        }
+
+        private void SolidWorksDoctor_Click(object sender, RoutedEventArgs e)
+        {
+            new SolidWorksDoctorWindow().Show();
+        }
+
+        private void BendSimulator_Click(object sender, RoutedEventArgs e)
+        {
+            new BendSimulatorWindow().Show();
+        }
+
+        private void ThreadReference_Click(object sender, RoutedEventArgs e)
+        {
+            new ThreadReferenceWindow().Show();
         }
 
         private void ProjectChecklist_Click(object sender, RoutedEventArgs e)
@@ -703,7 +780,7 @@ namespace ToolArmory
             var u = UnitHelper.Name(_displayUnit);
             var sb = new StringBuilder();
 
-            // Header line: (Під’їзд.НомерНіші, 1.1 = 1 під’їзд 1 ніша)
+            // Header line: (Entrance.NicheNumber, e.g. 1.1 = entrance 1, niche 1)
             sb.AppendLine(Loc.T("report.header"));
 
             for (int i = 0; i < _lastGroups.Count && i < _rows.Count; i++)
@@ -1047,6 +1124,8 @@ namespace ToolArmory
                 SeparateTolerance = _separateTolerance,
                 BoxRounding = _boxRounding,
                 Language = Loc.Current,
+                Theme = ThemeManager.Current,
+                StandardWorkdayHours = persisted.StandardWorkdayHours,
                 SwPropertyLanguage = persisted.SwPropertyLanguage,
                 MinimizeToTray = persisted.MinimizeToTray,
                 StartWithWindows = WindowsStartupHelper.IsEnabled(),
@@ -1054,9 +1133,28 @@ namespace ToolArmory
                 DeadlineReminderDaysBefore = persisted.DeadlineReminderDaysBefore
             };
             var dlg = new SettingsWindow(current) { Owner = this };
-            if (dlg.ShowDialog() != true) return;
+            if (dlg.ShowDialog() != true)
+            {
+                if (dlg.ImportedFullBackup)
+                {
+                    var reloaded = SettingsStore.Load();
+                    ThemeManager.Apply(reloaded.Theme);
+                    ApplySettings(reloaded);
+                    App.TrayService?.OnSettingsChanged();
+                }
+                return;
+            }
+
+            if (dlg.ImportedFullBackup)
+            {
+                var reloaded = SettingsStore.Load();
+                ThemeManager.Apply(reloaded.Theme);
+                ApplySettings(reloaded);
+            }
 
             bool systemChanged =
+                dlg.SelectedTheme != current.Theme ||
+                Math.Abs(dlg.StandardWorkdayHours - current.StandardWorkdayHours) > 1e-4 ||
                 dlg.SelectedSwPropertyLanguage != current.SwPropertyLanguage ||
                 dlg.MinimizeToTray != current.MinimizeToTray ||
                 dlg.StartWithWindows != current.StartWithWindows ||
@@ -1067,12 +1165,25 @@ namespace ToolArmory
             {
                 SettingsStore.Update(s =>
                 {
+                    s.Theme = dlg.SelectedTheme;
+                    s.StandardWorkdayHours = dlg.StandardWorkdayHours;
                     s.SwPropertyLanguage = dlg.SelectedSwPropertyLanguage;
                     s.MinimizeToTray = dlg.MinimizeToTray;
                     s.StartWithWindows = dlg.StartWithWindows;
                     s.DeadlineRemindersEnabled = dlg.DeadlineRemindersEnabled;
                     s.DeadlineReminderDaysBefore = dlg.DeadlineReminderDaysBefore;
                 });
+                if (Math.Abs(dlg.StandardWorkdayHours - current.StandardWorkdayHours) > 1e-4)
+                {
+                    var cal = WorkCalendarStore.Load();
+                    cal.StandardDayHours = dlg.StandardWorkdayHours;
+                    WorkCalendarStore.Save(cal);
+                }
+                if (dlg.SelectedTheme != ThemeManager.Current)
+                {
+                    ThemeManager.Apply(dlg.SelectedTheme);
+                    UpdateThemeButtonText();
+                }
                 WindowsStartupHelper.SetEnabled(dlg.StartWithWindows);
                 App.TrayService?.OnSettingsChanged();
             }
@@ -1211,6 +1322,7 @@ namespace ToolArmory
             if (HomeSubtitleText != null) HomeSubtitleText.Text = Loc.T("home.subtitle");
             if (HomeHideToTrayButton != null) HomeHideToTrayButton.Content = Loc.T("home.hide_tray");
             if (HomeSettingsButton != null) HomeSettingsButton.Content = Loc.T("btn.settings");
+            if (HomeShortcutsButton != null) HomeShortcutsButton.ToolTip = Loc.T("hk.btn_tip");
             if (BackToLauncherButton != null) BackToLauncherButton.Content = Loc.T("home.back");
 
             if (HomeCatSwText != null) HomeCatSwText.Text = Loc.T("home.cat.sw");
@@ -1271,6 +1383,23 @@ namespace ToolArmory
             if (CardGearDesc != null) CardGearDesc.Text = Loc.T("home.card.gear.desc");
             if (CardBoltTitle != null) CardBoltTitle.Text = Loc.T("btn.bolt");
             if (CardBoltDesc != null) CardBoltDesc.Text = Loc.T("home.card.bolt.desc");
+            if (CardDxfStudioTitle != null) CardDxfStudioTitle.Text = Loc.T("btn.dxfstudio");
+            if (CardDxfStudioDesc != null) CardDxfStudioDesc.Text = Loc.T("home.card.dxfstudio.desc");
+            if (CardDxfFixerTitle != null) CardDxfFixerTitle.Text = Loc.T("btn.dxffixer");
+            if (CardDxfFixerDesc != null) CardDxfFixerDesc.Text = Loc.T("home.card.dxffixer.desc");
+            if (CardCalTitle != null) CardCalTitle.Text = Loc.T("btn.cal");
+            if (CardCalDesc != null) CardCalDesc.Text = Loc.T("home.card.cal.desc");
+            if (CardStairsTitle != null) CardStairsTitle.Text = Loc.T("btn.stairs");
+            if (CardStairsDesc != null) CardStairsDesc.Text = Loc.T("home.card.stairs.desc");
+            if (CardWardTitle != null) CardWardTitle.Text = Loc.T("btn.ward");
+            if (CardWardDesc != null) CardWardDesc.Text = Loc.T("home.card.ward.desc");
+            if (CardSwDocTitle != null) CardSwDocTitle.Text = Loc.T("btn.swdoc");
+            if (CardSwDocDesc != null) CardSwDocDesc.Text = Loc.T("home.card.swdoc.desc");
+            UpdateThemeButtonText();
+            if (CardBendSimTitle != null) CardBendSimTitle.Text = Loc.T("btn.bendsim");
+            if (CardBendSimDesc != null) CardBendSimDesc.Text = Loc.T("home.card.bendsim.desc");
+            if (CardThreadsTitle != null) CardThreadsTitle.Text = Loc.T("btn.threads");
+            if (CardThreadsDesc != null) CardThreadsDesc.Text = Loc.T("home.card.threads.desc");
             InputLabel.Text = Loc.T("input.label", inU);
 
             WidthRowPrefix.Text = Loc.T("p.width.prefix");

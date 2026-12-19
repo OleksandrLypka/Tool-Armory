@@ -6,26 +6,26 @@ namespace ToolArmory
 {
     public enum GateStructureType
     {
-        DoubleSwing = 0, // Двостулкові розпашні
-        SingleSwing = 1, // Одностулкові розпашні
-        Sliding = 2      // Відкатні (їздять на стіну)
+        DoubleSwing = 0, // Double-leaf swing gate
+        SingleSwing = 1, // Single-leaf swing gate
+        Sliding = 2      // Sliding (slides along wall)
     }
 
     public enum GateHingeMode
     {
-        Inward90 = 0,     // Всередину (0°..90°)
-        Outward90 = 1,    // Назовні (0°..90°)
-        Swing180 = 2,     // Подвійна завіса 180° до стіни
-        PendulumBoth = 3  // Маятникові -90°..+90° (і всередину, і назовні)
+        Inward90 = 0,     // Inward (0..90 deg)
+        Outward90 = 1,    // Outward (0..90 deg)
+        Swing180 = 2,     // Double 180 deg wall-mount hinge
+        PendulumBoth = 3  // Swinging -90..+90 deg (both inward and outward)
     }
 
     public enum GateInfillStyle
     {
-        SingleDiagonal = 0, // Одна діагональ
-        CrossDiagonals = 1, // Дві діагоналі (хрест X)
-        VerticalBars = 2,   // Вертикальні стійки (з кроком)
-        HorizontalBars = 3, // Горизонтальні перемички (з кроком)
-        Mixed = 4           // Суміш (діагональ + вертикалі + горизонталь)
+        SingleDiagonal = 0, // Single diagonal
+        CrossDiagonals = 1, // Two diagonals (X-brace)
+        VerticalBars = 2,   // Vertical pickets (by pitch)
+        HorizontalBars = 3, // Horizontal crossbars (by pitch)
+        Mixed = 4           // Mixed pattern (diagonal + verticals + horizontal)
     }
 
     public class GateProfileSpec
@@ -48,22 +48,22 @@ namespace ToolArmory
         public double BottomOffsetMm { get; set; } = 50;
         public double HingeGapMm { get; set; } = 30;
         public double CenterGapMm { get; set; } = 5;
-        public double DualHingeOffsetMm { get; set; } = 60; // Міжцентрова відстань подвійної завіси 180°
+        public double DualHingeOffsetMm { get; set; } = 60; // Center-to-center distance of double 180 deg hinge
 
         // Sliding gate extras
         public double SlidingOverlapMm { get; set; } = 150;
         public double CounterweightPct { get; set; } = 40;
-        public bool SlidingLeft { get; set; } = true; // true = вліво (від хвіртки), false = вправо
+        public bool SlidingLeft { get; set; } = true; // true = left (away from wicket), false = right
 
-        // Wicket (хвіртка) — незалежні налаштування
+        // Wicket gate - independent settings
         public bool HasWicket { get; set; } = true;
         public double WicketOpeningWMm { get; set; } = 1000;
         public double WicketTopOffsetMm { get; set; } = 20;
         public double WicketBottomOffsetMm { get; set; } = 50;
         public double WicketHingeGapMm { get; set; } = 30;
-        public bool WicketHingeOnRight { get; set; } = true; // true = завіси справа, false = зліва
+        public bool WicketHingeOnRight { get; set; } = true; // true = hinges on right, false = on left
         public GateHingeMode WicketHingeMode { get; set; } = GateHingeMode.Outward90;
-        public double MidWallWMm { get; set; } = 550; // Ширина середнього стовпа між воротами та хвірткою
+        public double MidWallWMm { get; set; } = 550; // Width of middle post between gate and wicket
 
         // Profiles: Frame (gates), Wicket frame, Posts, Brace/Infill
         public GateProfileSpec FrameProfile { get; set; } = new() { Name = "60×40×2", W = 60, H = 40, T = 2 };
@@ -71,7 +71,7 @@ namespace ToolArmory
         public GateProfileSpec PostProfile { get; set; } = new() { Name = "80×80×3", W = 80, H = 80, T = 3 };
         public GateProfileSpec BraceProfile { get; set; } = new() { Name = "40×20×2", W = 40, H = 20, T = 2 };
         public GateInfillStyle InfillStyle { get; set; } = GateInfillStyle.SingleDiagonal;
-        public int GateSectionsCount { get; set; } = 1; // Ділення кожної стулки на 1..4 секції
+        public int GateSectionsCount { get; set; } = 1; // Divide each leaf into 1..4 sections
         public bool UseDiag1 { get; set; } = true;
         public bool UseDiag2 { get; set; } = false;
         public bool UseVerticals { get; set; } = false;
@@ -114,7 +114,7 @@ namespace ToolArmory
         public double HorizontalPitchMm { get; set; }
         public double SectionInnerW { get; set; }
         public bool HasCollision { get; set; }
-        public string CollisionMessage { get; set; } = "✔ Зіткнень не виявлено";
+        public string CollisionMessage { get; set; } = Loc.T("ui.x022");
 
         public List<GateCutItem> CutList { get; set; } = new();
         public string SummaryText { get; set; } = "";
@@ -133,15 +133,14 @@ namespace ToolArmory
             new() { Name = "20×20×1.5", W = 20, H = 20, T = 1.5 }
         };
 
-        public static readonly GateProfileSpec[] StandardPostProfiles =
-        {
+        public static GateProfileSpec[] StandardPostProfiles => new GateProfileSpec[] {
             new() { Name = "80×80×3", W = 80, H = 80, T = 3 },
             new() { Name = "80×80×2", W = 80, H = 80, T = 2 },
             new() { Name = "100×100×4", W = 100, H = 100, T = 4 },
             new() { Name = "100×100×3", W = 100, H = 100, T = 3 },
             new() { Name = "60×60×3", W = 60, H = 60, T = 3 },
             new() { Name = "60×60×2", W = 60, H = 60, T = 2 },
-            new() { Name = "Закладна пластина 4мм", W = 40, H = 4, T = 4 }
+            new() { Name = Loc.T("cs.x0514"), W = 40, H = 4, T = 4 }
         };
 
         public static GateCalcResult Calculate(GateConfig cfg)
@@ -164,7 +163,7 @@ namespace ToolArmory
                 double w = cfg.GateOpeningWMm - 2 * cfg.HingeGapMm;
                 res.LeafW = Math.Round(Math.Max(200, w), 1);
             }
-            else // Sliding (їздять на стіну)
+            else // Sliding (slides along wall)
             {
                 res.LeafCount = 1;
                 double clearLeaf = cfg.GateOpeningWMm + cfg.SlidingOverlapMm;
@@ -177,7 +176,7 @@ namespace ToolArmory
             double gateWidthForCuts = cfg.StructureType == GateStructureType.Sliding ? res.SlidingTotalW : res.LeafW;
             res.CutList.Add(new GateCutItem
             {
-                Element = cfg.StructureType == GateStructureType.Sliding ? "Рама воріт (горизонталі)" : "Рама стулки (горизонталі)",
+                Element = cfg.StructureType == GateStructureType.Sliding ? Loc.T("cs.x0893") : Loc.T("cs.x0896"),
                 Profile = cfg.FrameProfile.Name,
                 Qty = res.LeafCount * 2,
                 LengthMm = Math.Round(gateWidthForCuts, 1),
@@ -185,7 +184,7 @@ namespace ToolArmory
             });
             res.CutList.Add(new GateCutItem
             {
-                Element = cfg.StructureType == GateStructureType.Sliding ? "Рама воріт (вертикалі)" : "Рама стулки (вертикалі)",
+                Element = cfg.StructureType == GateStructureType.Sliding ? Loc.T("cs.x0892") : Loc.T("cs.x0895"),
                 Profile = cfg.FrameProfile.Name,
                 Qty = res.LeafCount * 2,
                 LengthMm = Math.Round(res.LeafH, 1),
@@ -203,7 +202,7 @@ namespace ToolArmory
             {
                 res.CutList.Add(new GateCutItem
                 {
-                    Element = $"Стійка секцій стулки ({sections} секц.)",
+                    Element = Loc.T("cs.x0966", sections),
                     Profile = cfg.BraceProfile.Name,
                     Qty = res.LeafCount * (sections - 1),
                     LengthMm = Math.Round(innerH, 1),
@@ -214,20 +213,20 @@ namespace ToolArmory
             double diagLen = Math.Round(Math.Sqrt(secW * secW + innerH * innerH), 1);
             double diagAngle = Math.Round(Math.Atan2(innerH, secW) * 180.0 / Math.PI, 1);
             var pitchParts = new List<string>();
-            if (sections > 1) pitchParts.Add($"{sections} секц. по {secW:0.#} мм");
+            if (sections > 1) pitchParts.Add(Loc.T("cs.x0256", sections, $"{secW:0.#}"));
 
             int diagCountPerSec = (cfg.UseDiag1 ? 1 : 0) + (cfg.UseDiag2 ? 1 : 0);
             if (diagCountPerSec > 0)
             {
                 res.CutList.Add(new GateCutItem
                 {
-                    Element = diagCountPerSec == 2 ? "Оранжевий розкіс (хрест X)" : "Оранжевий розкіс (діагональ)",
+                    Element = diagCountPerSec == 2 ? Loc.T("cs.x0748") : Loc.T("cs.x0747"),
                     Profile = cfg.BraceProfile.Name,
                     Qty = res.LeafCount * sections * diagCountPerSec,
                     LengthMm = diagLen,
                     CutAngles = $"{diagAngle:0.#}° / {90 - diagAngle:0.#}°"
                 });
-                pitchParts.Add($"{diagCountPerSec} діаг. ({diagLen:0.#} мм, {diagAngle:0.#}°)");
+                pitchParts.Add(Loc.T("cs.x0242", diagCountPerSec, $"{diagLen:0.#}", $"{diagAngle:0.#}"));
             }
 
             if (cfg.UseVerticals)
@@ -238,13 +237,13 @@ namespace ToolArmory
                 res.VerticalPitchMm = pitchX;
                 res.CutList.Add(new GateCutItem
                 {
-                    Element = $"Оранжеві верт. стійки (крок {pitchX:0.#} мм)",
+                    Element = Loc.T("cs.x0752", $"{pitchX:0.#}"),
                     Profile = cfg.BraceProfile.Name,
                     Qty = res.LeafCount * sections * vCnt,
                     LengthMm = Math.Round(innerH, 1),
                     CutAngles = "90° / 90°"
                 });
-                pitchParts.Add($"Верт. {vCnt} шт/секц: крок {pitchX:0.#} мм (просвіт {clearX:0.#} мм)");
+                pitchParts.Add(Loc.T("cs.x0367", vCnt, $"{pitchX:0.#}", $"{clearX:0.#}"));
             }
 
             if (cfg.UseHorizontals)
@@ -255,16 +254,16 @@ namespace ToolArmory
                 res.HorizontalPitchMm = pitchY;
                 res.CutList.Add(new GateCutItem
                 {
-                    Element = $"Оранжеві гориз. перемички (крок {pitchY:0.#} мм)",
+                    Element = Loc.T("cs.x0754", $"{pitchY:0.#}"),
                     Profile = cfg.BraceProfile.Name,
                     Qty = res.LeafCount * sections * hCnt,
                     LengthMm = Math.Round(secW, 1),
                     CutAngles = "90° / 90°"
                 });
-                pitchParts.Add($"Гориз. {hCnt} шт/секц: крок {pitchY:0.#} мм (просвіт {clearY:0.#} мм)");
+                pitchParts.Add(Loc.T("cs.x0442", hCnt, $"{pitchY:0.#}", $"{clearY:0.#}"));
             }
 
-            res.InfillPitchInfo = pitchParts.Count > 0 ? string.Join(" | ", pitchParts) : "Без розкосів (порожня рама)";
+            res.InfillPitchInfo = pitchParts.Count > 0 ? string.Join(" | ", pitchParts) : Loc.T("cs.x0335");
 
             if (cfg.StructureType == GateStructureType.Sliding && res.SlidingTotalW > res.LeafW)
             {
@@ -272,7 +271,7 @@ namespace ToolArmory
                 double tailDiag = Math.Round(Math.Sqrt(tailW * tailW + innerH * innerH), 1);
                 res.CutList.Add(new GateCutItem
                 {
-                    Element = "Стійка межі противаги",
+                    Element = Loc.T("cs.x0965"),
                     Profile = cfg.FrameProfile.Name,
                     Qty = 1,
                     LengthMm = Math.Round(innerH, 1),
@@ -280,15 +279,15 @@ namespace ToolArmory
                 });
                 res.CutList.Add(new GateCutItem
                 {
-                    Element = "Оранжевий розкіс противаги",
+                    Element = Loc.T("cs.x0749"),
                     Profile = cfg.BraceProfile.Name,
                     Qty = 1,
                     LengthMm = tailDiag,
-                    CutAngles = "за місцем"
+                    CutAngles = Loc.T("cs.x1165")
                 });
             }
 
-            // Wicket (хвіртка) — незалежні розміри та налаштування
+            // Wicket gate - independent dimensions and settings
             if (cfg.HasWicket)
             {
                 var wFrame = cfg.WicketFrameProfile ?? cfg.FrameProfile;
@@ -298,7 +297,7 @@ namespace ToolArmory
 
                 res.CutList.Add(new GateCutItem
                 {
-                    Element = "Рама хвіртки (горизонталі)",
+                    Element = Loc.T("cs.x0898"),
                     Profile = wFrame.Name,
                     Qty = 2,
                     LengthMm = res.WicketW,
@@ -306,7 +305,7 @@ namespace ToolArmory
                 });
                 res.CutList.Add(new GateCutItem
                 {
-                    Element = "Рама хвіртки (вертикалі)",
+                    Element = Loc.T("cs.x0897"),
                     Profile = wFrame.Name,
                     Qty = 2,
                     LengthMm = res.WicketH,
@@ -325,7 +324,7 @@ namespace ToolArmory
                     {
                         res.CutList.Add(new GateCutItem
                         {
-                            Element = "Оранжевий розкіс хвіртки",
+                            Element = Loc.T("cs.x0750"),
                             Profile = cfg.BraceProfile.Name,
                             Qty = wDiagCnt,
                             LengthMm = wDiag,
@@ -338,7 +337,7 @@ namespace ToolArmory
                         double wpX = Math.Round(wInnerW / (wv + 1), 1);
                         res.CutList.Add(new GateCutItem
                         {
-                            Element = $"Оранжеві верт. хвіртки (крок {wpX:0.#} мм)",
+                            Element = Loc.T("cs.x0753", $"{wpX:0.#}"),
                             Profile = cfg.BraceProfile.Name,
                             Qty = wv,
                             LengthMm = Math.Round(wInnerH, 1),
@@ -351,7 +350,7 @@ namespace ToolArmory
                         double wpY = Math.Round(wInnerH / (wh + 1), 1);
                         res.CutList.Add(new GateCutItem
                         {
-                            Element = $"Оранжеві гориз. хвіртки (крок {wpY:0.#} мм)",
+                            Element = Loc.T("cs.x0755", $"{wpY:0.#}"),
                             Profile = cfg.BraceProfile.Name,
                             Qty = wh,
                             LengthMm = Math.Round(wInnerW, 1),
@@ -363,7 +362,7 @@ namespace ToolArmory
                 {
                     res.CutList.Add(new GateCutItem
                     {
-                        Element = "Оранжевий розкіс хвіртки",
+                        Element = Loc.T("cs.x0750"),
                         Profile = cfg.BraceProfile.Name,
                         Qty = 1,
                         LengthMm = wDiag,
@@ -371,11 +370,11 @@ namespace ToolArmory
                     });
                     res.CutList.Add(new GateCutItem
                     {
-                        Element = "Оранжева перемичка хвіртки (під замок)",
+                        Element = Loc.T("cs.x0746"),
                         Profile = cfg.BraceProfile.Name,
                         Qty = 1,
                         LengthMm = Math.Round(wInnerW * 0.5, 1),
-                        CutAngles = "90° / угли"
+                        CutAngles = Loc.T("cs.x0114")
                     });
                 }
             }
@@ -402,21 +401,21 @@ namespace ToolArmory
             double singleFrameM = (2 * (res.LeafW + res.LeafH)) / 1000.0;
             double singleBraceM = diagLen / 1000.0;
             res.SingleLeafWeightKg = Math.Round(singleFrameM * cfg.FrameProfile.KgPerM + singleBraceM * cfg.BraceProfile.KgPerM, 1);
-            double designLeafLoadKg = res.SingleLeafWeightKg * 1.5; // +50% запас на обшивку/профлист/вітер
+            double designLeafLoadKg = res.SingleLeafWeightKg * 1.5; // +50% reserve for cladding / corrugated sheet / wind load
 
             string recDiam;
-            if (designLeafLoadKg <= 40) recDiam = "Ø20–22 мм (шток Ø10–12, L=100 мм)";
-            else if (designLeafLoadKg <= 80) recDiam = "Ø25–28 мм (шток Ø14, L=120 мм)";
-            else if (designLeafLoadKg <= 140) recDiam = "Ø30–32 мм (шток Ø16, L=140 мм)";
-            else if (designLeafLoadKg <= 220) recDiam = "Ø36–40 мм (шток Ø20, L=150 мм)";
-            else recDiam = "Ø42–50 мм або 3 завіси на стулку (L=160 мм)";
+            if (designLeafLoadKg <= 40) recDiam = Loc.T("cs.x0293");
+            else if (designLeafLoadKg <= 80) recDiam = Loc.T("cs.x0298");
+            else if (designLeafLoadKg <= 140) recDiam = Loc.T("cs.x0300");
+            else if (designLeafLoadKg <= 220) recDiam = Loc.T("cs.x0302");
+            else recDiam = Loc.T("cs.x0305");
 
-            res.HingeRecommendation = $"Стулка ~{res.SingleLeafWeightKg:0.#} кг (з обшивкою ~{designLeafLoadKg:0.#} кг) → {recDiam}";
+            res.HingeRecommendation = Loc.T("cs.x0963", $"{res.SingleLeafWeightKg:0.#}", $"{designLeafLoadKg:0.#}", recDiam);
 
             // Collision Detection
             var collisions = new List<string>();
             if (cfg.StructureType == GateStructureType.DoubleSwing && cfg.CenterGapMm < 2)
-                collisions.Add("Зазор по центру між стулками менший за 2 мм — стулки можуть заклинювати.");
+                collisions.Add(Loc.T("cs.x0512"));
 
             if (cfg.HasWicket)
             {
@@ -424,13 +423,13 @@ namespace ToolArmory
                 {
                     if (!cfg.SlidingLeft)
                     {
-                        collisions.Add("Відкатне полотно рухається вправо і перекриває хвіртку зсередини!");
+                        collisions.Add(Loc.T("cs.x0419"));
                     }
                     else
                     {
                         double overlapRight = cfg.SlidingOverlapMm * 0.5;
                         if (overlapRight > cfg.MidWallWMm)
-                            collisions.Add($"Напуск відкатного полотна ({overlapRight:0} мм) більший за ширину середнього стовпа ({cfg.MidWallWMm:0} мм)!");
+                            collisions.Add(Loc.T("cs.x0688", $"{overlapRight:0}", $"{cfg.MidWallWMm:0}"));
                     }
                 }
                 else
@@ -442,14 +441,14 @@ namespace ToolArmory
                         if (res.LeafW > cfg.MidWallWMm)
                         {
                             double intrude = Math.Round(res.LeafW - cfg.MidWallWMm, 0);
-                            collisions.Add($"При відкритті на 180° права стулка ({res.LeafW:0} мм) заходить за середній стовп ({cfg.MidWallWMm:0} мм) на {intrude} мм і перетинається з хвірткою!");
+                            collisions.Add(Loc.T("cs.x0855", $"{res.LeafW:0}", $"{cfg.MidWallWMm:0}", intrude));
                         }
                     }
                     else if (gateHasRightHinge && !cfg.WicketHingeOnRight && cfg.HingeMode == cfg.WicketHingeMode)
                     {
                         double minSep = cfg.MidWallWMm + 2 * cfg.HingeGapMm;
                         if (res.LeafW + res.WicketW > minSep)
-                            collisions.Add($"Траєкторії відкривання правої стулки і хвіртки перетинаються (сума {res.LeafW + res.WicketW:0} > {minSep:0} мм)!");
+                            collisions.Add(Loc.T("cs.x1030", $"{res.LeafW + res.WicketW:0}", $"{minSep:0}"));
                     }
                 }
             }
@@ -457,28 +456,28 @@ namespace ToolArmory
             if (collisions.Count > 0)
             {
                 res.HasCollision = true;
-                res.CollisionMessage = "✖ ЗІТКНЕННЯ: " + string.Join(" | ", collisions);
+                res.CollisionMessage = Loc.T("cs.x1471") + string.Join(" | ", collisions);
             }
             else
             {
                 res.HasCollision = false;
-                res.CollisionMessage = "✔ Зіткнень не виявлено (траєкторії вільні)";
+                res.CollisionMessage = Loc.T("cs.x1466");
             }
 
             var sb = new StringBuilder();
-            sb.AppendLine($"═══ РОЗМІРИ ДЛЯ SOLIDWORKS ═══");
-            sb.AppendLine($"• Стіна/стовп H = {cfg.WallHeightMm:0} мм | Відступи: верх {cfg.TopOffsetMm:0} мм, низ {cfg.BottomOffsetMm:0} мм");
-            sb.AppendLine($"• Проріз воріт: {cfg.GateOpeningWMm:0} мм | Зазор завіси: {cfg.HingeGapMm:0} мм | Центр. зазор: {cfg.CenterGapMm:0} мм");
-            sb.AppendLine($"• Стулка воріт (зовн.): {res.LeafW:0.#} × {res.LeafH:0.#} мм ({res.LeafCount} шт)");
-            sb.AppendLine($"• Внутрішній просвіт рами: {innerW:0.#} × {innerH:0.#} мм");
-            sb.AppendLine($"• Заповнення/розкоси: {res.InfillPitchInfo}");
+            sb.AppendLine(Loc.T("cs.x1412"));
+            sb.AppendLine(Loc.T("cs.x1365", $"{cfg.WallHeightMm:0}", $"{cfg.TopOffsetMm:0}", $"{cfg.BottomOffsetMm:0}"));
+            sb.AppendLine(Loc.T("cs.x1331", $"{cfg.GateOpeningWMm:0}", $"{cfg.HingeGapMm:0}", $"{cfg.CenterGapMm:0}"));
+            sb.AppendLine(Loc.T("cs.x1364", $"{res.LeafW:0.#}", $"{res.LeafH:0.#}", res.LeafCount));
+            sb.AppendLine(Loc.T("cs.x1198", $"{innerW:0.#}", $"{innerH:0.#}"));
+            sb.AppendLine(Loc.T("cs.x1253", res.InfillPitchInfo));
             if (cfg.StructureType == GateStructureType.Sliding)
-                sb.AppendLine($"• Повна довжина відкату (з противагою): {res.SlidingTotalW:0.#} мм");
+                sb.AppendLine(Loc.T("cs.x1315", $"{res.SlidingTotalW:0.#}"));
             if (cfg.HasWicket)
-                sb.AppendLine($"• Хвіртка (зовн.): {res.WicketW:0.#} × {res.WicketH:0.#} мм (проріз {cfg.WicketOpeningWMm:0} мм)");
-            sb.AppendLine($"• Рама ({cfg.FrameProfile.Name}): {res.FrameTotalM:0.##} м (~{res.FrameWeightKg:0.#} кг)");
-            sb.AppendLine($"• Оранжевий ({cfg.BraceProfile.Name}): {res.BraceTotalM:0.##} м (~{res.BraceWeightKg:0.#} кг)");
-            sb.AppendLine($"• Рекомендований шарнір: {res.HingeRecommendation}");
+                sb.AppendLine(Loc.T("cs.x1378", $"{res.WicketW:0.#}", $"{res.WicketH:0.#}", $"{cfg.WicketOpeningWMm:0}"));
+            sb.AppendLine(Loc.T("cs.x1333", cfg.FrameProfile.Name, $"{res.FrameTotalM:0.##}", $"{res.FrameWeightKg:0.#}"));
+            sb.AppendLine(Loc.T("cs.x1297", cfg.BraceProfile.Name, $"{res.BraceTotalM:0.##}", $"{res.BraceWeightKg:0.#}"));
+            sb.AppendLine(Loc.T("cs.x1337", res.HingeRecommendation));
             res.SummaryText = sb.ToString();
 
             return res;

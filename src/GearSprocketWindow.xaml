@@ -68,16 +68,16 @@
                                 <TextBlock Text="{local:Loc gear.det.hdr}" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,6" />
                                 <Grid Margin="0,0,0,5">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="62" /><ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="20" /><ColumnDefinition Width="52" /></Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="da (мм):" VerticalAlignment="Center" FontSize="11.5" />
+                                    <TextBlock Grid.Column="0" Text="{local:Loc ui.x166}" VerticalAlignment="Center" FontSize="11.5" />
                                     <TextBox x:Name="DetDaBox" Grid.Column="1" Text="44" Padding="5,3" TextChanged="DetectorChanged" ToolTip="{local:Loc gear.det.list_tip}" />
                                     <TextBlock Grid.Column="3" Text="z:" VerticalAlignment="Center" FontSize="11.5" />
                                     <TextBox x:Name="DetZBox" Grid.Column="4" Text="20" Padding="5,3" TextChanged="DetectorChanged" />
                                 </Grid>
                                 <Grid Margin="0,0,0,5">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="62" /><ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="56" /><ColumnDefinition Width="75" /></Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="df (мм):" VerticalAlignment="Center" FontSize="11.5" />
+                                    <TextBlock Grid.Column="0" Text="{local:Loc ui.x167}" VerticalAlignment="Center" FontSize="11.5" />
                                     <TextBox x:Name="DetDfBox" Grid.Column="1" Padding="5,3" TextChanged="DetectorChanged" ToolTip="{local:Loc gear.det.df_tip}" />
-                                    <TextBlock Grid.Column="3" Text="W (мм):" VerticalAlignment="Center" FontSize="11.5" />
+                                    <TextBlock Grid.Column="3" Text="{local:Loc ui.x194}" VerticalAlignment="Center" FontSize="11.5" />
                                     <TextBox x:Name="DetWBox" Grid.Column="4" Padding="5,3" TextChanged="DetectorChanged" ToolTip="{local:Loc gear.det.w_tip}" />
                                 </Grid>
                                 <TextBlock x:Name="DetResultText" FontSize="11.5" FontWeight="SemiBold" Foreground="#0F172A" TextWrapping="Wrap" Margin="0,2,0,4" />

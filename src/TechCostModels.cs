@@ -25,20 +25,19 @@ namespace ToolArmory
     }
 
     /// <summary>
-    /// Розрахунок технологічної собівартості заготовки та операції механообробки (відповідно до програми "Vartist.exe").
+    /// Manufacturing cost calculator for blanks and machining operations.
     /// </summary>
     public static class TechCostCalculator
     {
-        public static readonly string[] BlankMethods =
-        {
-            "Прокат",
-            "Литво в землю і кокіль",
-            "Литво по виплавлюваних моделях",
-            "Литво по випалюваних моделях",
-            "Литво по газифікованих моделях",
-            "Литво під тиском",
-            "Литво в оболонкові форми",
-            "Штампування"
+        public static string[] BlankMethods => new string[] {
+            Loc.T("ui.x567"),
+            Loc.T("cs.x0637"),
+            Loc.T("cs.x0640"),
+            Loc.T("cs.x0639"),
+            Loc.T("cs.x0641"),
+            Loc.T("cs.x0642"),
+            Loc.T("cs.x0638"),
+            Loc.T("cs.x1150")
         };
 
         private static readonly double[] MethodCoeff = { 1.00, 1.15, 1.45, 1.40, 1.25, 1.35, 1.30, 1.20 };

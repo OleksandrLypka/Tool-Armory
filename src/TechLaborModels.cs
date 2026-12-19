@@ -7,14 +7,14 @@ namespace ToolArmory
     {
         public string Name { get; set; } = "";
         public int DefaultMachineGroup { get; set; }
-        public double BaseTimeMin { get; set; } // Норма часу на типовий прохід/поверхню (хв)
-        public double AuxTimeMin { get; set; }  // Допоміжний час (хв)
+        public double BaseTimeMin { get; set; } // Standard time per typical pass/surface (min)
+        public double AuxTimeMin { get; set; }  // Auxiliary handling time (min)
     }
 
     public class MachineInfo
     {
         public string Name { get; set; } = "";
-        public double HourlyRate { get; set; } // Вартість 1 години обробки, у.о.
+        public double HourlyRate { get; set; } // Hourly machining rate, currency units
     }
 
     public class LaborCalcResult
@@ -30,60 +30,58 @@ namespace ToolArmory
     }
 
     /// <summary>
-    /// Розрахунок трудомісткості та вартості механічної обробки (відповідно до програми "Трудомісткість.exe").
+    /// Machining labor time and operation cost calculator.
     /// </summary>
     public static class TechLaborCalculator
     {
-        public static readonly string[] MachineGroups =
-        {
-            "Верстати токарні",
-            "Верстати свердлильні та розточувальні",
-            "Верстати шліфувальні та полірувальні",
-            "Верстати оздоблювальні",
-            "Верстати зубо- та різьбообробні",
-            "Верстати фрезерні",
-            "Верстати стругальні, довбальні і протяжні",
-            "Верстати відрізні та ін.",
-            "Верстати з ЧПК"
+        public static string[] MachineGroups => new string[] {
+            Loc.T("cs.x0364"),
+            Loc.T("cs.x0362"),
+            Loc.T("cs.x0366"),
+            Loc.T("cs.x0361"),
+            Loc.T("cs.x0360"),
+            Loc.T("cs.x0365"),
+            Loc.T("cs.x0363"),
+            Loc.T("cs.x0358"),
+            Loc.T("cs.x0359")
         };
 
-        public static readonly LaborOperationInfo[] Operations =
-        {
-            new() { Name = "Чорнове обточування за один прохід", DefaultMachineGroup = 0, BaseTimeMin = 2.4, AuxTimeMin = 1.2 },
-            new() { Name = "Чистове обточування за 11-м квалітетом", DefaultMachineGroup = 0, BaseTimeMin = 3.1, AuxTimeMin = 1.4 },
-            new() { Name = "Чистове обточування за 9-м квалітетом", DefaultMachineGroup = 0, BaseTimeMin = 4.2, AuxTimeMin = 1.6 },
-            new() { Name = "Чорнова підрізка торця Ra 6,3", DefaultMachineGroup = 0, BaseTimeMin = 1.5, AuxTimeMin = 0.8 },
-            new() { Name = "Чистове підрізування торця Ra 1,6", DefaultMachineGroup = 0, BaseTimeMin = 2.0, AuxTimeMin = 0.9 },
-            new() { Name = "Відрізання", DefaultMachineGroup = 7, BaseTimeMin = 1.2, AuxTimeMin = 0.6 },
-            new() { Name = "Чорнове та чистове обточування фасонним різцем", DefaultMachineGroup = 0, BaseTimeMin = 3.6, AuxTimeMin = 1.5 },
-            new() { Name = "Шліфування грубе за 11-м квалітетом", DefaultMachineGroup = 2, BaseTimeMin = 3.8, AuxTimeMin = 1.5 },
-            new() { Name = "Шліфування чистове за 9-м квалітетом", DefaultMachineGroup = 2, BaseTimeMin = 5.0, AuxTimeMin = 1.8 },
-            new() { Name = "Шліфування чистове за 6-м квалітетом", DefaultMachineGroup = 2, BaseTimeMin = 7.2, AuxTimeMin = 2.2 },
-            new() { Name = "Розточування отворів на токарному верстаті", DefaultMachineGroup = 0, BaseTimeMin = 3.5, AuxTimeMin = 1.4 },
-            new() { Name = "Свердління отворів", DefaultMachineGroup = 1, BaseTimeMin = 1.6, AuxTimeMin = 0.8 },
-            new() { Name = "Розсвердлювання d=20...60", DefaultMachineGroup = 1, BaseTimeMin = 2.1, AuxTimeMin = 0.9 },
-            new() { Name = "Зенкерування", DefaultMachineGroup = 1, BaseTimeMin = 1.8, AuxTimeMin = 0.8 },
-            new() { Name = "Розвертка чорнова", DefaultMachineGroup = 1, BaseTimeMin = 1.9, AuxTimeMin = 0.9 },
-            new() { Name = "Розвертка чистова", DefaultMachineGroup = 1, BaseTimeMin = 2.4, AuxTimeMin = 1.0 },
-            new() { Name = "Внутрішнє шліфування отворів 9-го квалітету", DefaultMachineGroup = 2, BaseTimeMin = 5.4, AuxTimeMin = 1.9 },
-            new() { Name = "Внутрішнє шліфування отворів 7-го квалітету", DefaultMachineGroup = 2, BaseTimeMin = 7.8, AuxTimeMin = 2.4 },
-            new() { Name = "Чорнове розточування отворів за один прохід Ra=12,5", DefaultMachineGroup = 1, BaseTimeMin = 2.8, AuxTimeMin = 1.3 },
-            new() { Name = "Чорнове розточування під розгортку", DefaultMachineGroup = 1, BaseTimeMin = 3.2, AuxTimeMin = 1.3 },
-            new() { Name = "Розгортка плаваючою розгорткою за 9-м квалітетом", DefaultMachineGroup = 1, BaseTimeMin = 2.2, AuxTimeMin = 1.0 },
-            new() { Name = "Розгортання плаваючою розгорткою за 7-м квалітетом", DefaultMachineGroup = 1, BaseTimeMin = 2.8, AuxTimeMin = 1.1 },
-            new() { Name = "Протяжка отворів та шпонкових канавок", DefaultMachineGroup = 6, BaseTimeMin = 1.4, AuxTimeMin = 1.2 },
-            new() { Name = "Стругання чорнове на поздовжньо-стругальних верстатах", DefaultMachineGroup = 6, BaseTimeMin = 4.5, AuxTimeMin = 2.0 },
-            new() { Name = "Стругання чистове під шліфування або шабрування", DefaultMachineGroup = 6, BaseTimeMin = 5.8, AuxTimeMin = 2.2 },
-            new() { Name = "Фрезерування чорнове торцевою фрезою за прохід", DefaultMachineGroup = 5, BaseTimeMin = 3.0, AuxTimeMin = 1.4 },
-            new() { Name = "Фрезерування торцевою фрезою чистове", DefaultMachineGroup = 5, BaseTimeMin = 3.9, AuxTimeMin = 1.6 },
-            new() { Name = "Фрезерування чорнове циліндричною фрезою", DefaultMachineGroup = 5, BaseTimeMin = 3.4, AuxTimeMin = 1.5 },
-            new() { Name = "Шліфування площин торцем кола", DefaultMachineGroup = 2, BaseTimeMin = 4.6, AuxTimeMin = 1.8 },
-            new() { Name = "Фрезерування зубців черв'ячною фрезою (D=80...300)", DefaultMachineGroup = 4, BaseTimeMin = 12.0, AuxTimeMin = 3.0 },
-            new() { Name = "Обробка зубців черв'ячних коліс (D=100...400)", DefaultMachineGroup = 4, BaseTimeMin = 15.0, AuxTimeMin = 3.5 },
-            new() { Name = "Фрезерування шліцьових валів методом обкатки", DefaultMachineGroup = 4, BaseTimeMin = 9.5, AuxTimeMin = 2.5 },
-            new() { Name = "Шліцешліфування", DefaultMachineGroup = 2, BaseTimeMin = 11.0, AuxTimeMin = 2.8 },
-            new() { Name = "Нарізання різьблення на валу (d=32...120)", DefaultMachineGroup = 0, BaseTimeMin = 3.2, AuxTimeMin = 1.2 },
-            new() { Name = "Нарізання мітчиком різьби в отворах (d=10...24)", DefaultMachineGroup = 1, BaseTimeMin = 1.3, AuxTimeMin = 0.7 }
+        public static LaborOperationInfo[] Operations => new LaborOperationInfo[] {
+            new() { Name = Loc.T("cs.x1104"), DefaultMachineGroup = 0, BaseTimeMin = 2.4, AuxTimeMin = 1.2 },
+            new() { Name = Loc.T("cs.x1099"), DefaultMachineGroup = 0, BaseTimeMin = 3.1, AuxTimeMin = 1.4 },
+            new() { Name = Loc.T("cs.x1100"), DefaultMachineGroup = 0, BaseTimeMin = 4.2, AuxTimeMin = 1.6 },
+            new() { Name = Loc.T("cs.x1103"), DefaultMachineGroup = 0, BaseTimeMin = 1.5, AuxTimeMin = 0.8 },
+            new() { Name = Loc.T("cs.x1101"), DefaultMachineGroup = 0, BaseTimeMin = 2.0, AuxTimeMin = 0.9 },
+            new() { Name = Loc.T("cs.x0424"), DefaultMachineGroup = 7, BaseTimeMin = 1.2, AuxTimeMin = 0.6 },
+            new() { Name = Loc.T("cs.x1107"), DefaultMachineGroup = 0, BaseTimeMin = 3.6, AuxTimeMin = 1.5 },
+            new() { Name = Loc.T("cs.x1130"), DefaultMachineGroup = 2, BaseTimeMin = 3.8, AuxTimeMin = 1.5 },
+            new() { Name = Loc.T("cs.x1138"), DefaultMachineGroup = 2, BaseTimeMin = 5.0, AuxTimeMin = 1.8 },
+            new() { Name = Loc.T("cs.x1137"), DefaultMachineGroup = 2, BaseTimeMin = 7.2, AuxTimeMin = 2.2 },
+            new() { Name = Loc.T("cs.x0918"), DefaultMachineGroup = 0, BaseTimeMin = 3.5, AuxTimeMin = 1.4 },
+            new() { Name = Loc.T("cs.x0930"), DefaultMachineGroup = 1, BaseTimeMin = 1.6, AuxTimeMin = 0.8 },
+            new() { Name = Loc.T("cs.x0917"), DefaultMachineGroup = 1, BaseTimeMin = 2.1, AuxTimeMin = 0.9 },
+            new() { Name = Loc.T("cs.x0541"), DefaultMachineGroup = 1, BaseTimeMin = 1.8, AuxTimeMin = 0.8 },
+            new() { Name = Loc.T("cs.x0908"), DefaultMachineGroup = 1, BaseTimeMin = 1.9, AuxTimeMin = 0.9 },
+            new() { Name = Loc.T("cs.x0907"), DefaultMachineGroup = 1, BaseTimeMin = 2.4, AuxTimeMin = 1.0 },
+            new() { Name = Loc.T("cs.x0410"), DefaultMachineGroup = 2, BaseTimeMin = 5.4, AuxTimeMin = 1.9 },
+            new() { Name = Loc.T("cs.x0409"), DefaultMachineGroup = 2, BaseTimeMin = 7.8, AuxTimeMin = 2.4 },
+            new() { Name = Loc.T("cs.x1105"), DefaultMachineGroup = 1, BaseTimeMin = 2.8, AuxTimeMin = 1.3 },
+            new() { Name = Loc.T("cs.x1106"), DefaultMachineGroup = 1, BaseTimeMin = 3.2, AuxTimeMin = 1.3 },
+            new() { Name = Loc.T("cs.x0910"), DefaultMachineGroup = 1, BaseTimeMin = 2.2, AuxTimeMin = 1.0 },
+            new() { Name = Loc.T("cs.x0909"), DefaultMachineGroup = 1, BaseTimeMin = 2.8, AuxTimeMin = 1.1 },
+            new() { Name = Loc.T("cs.x0869"), DefaultMachineGroup = 6, BaseTimeMin = 1.4, AuxTimeMin = 1.2 },
+            new() { Name = Loc.T("cs.x0961"), DefaultMachineGroup = 6, BaseTimeMin = 4.5, AuxTimeMin = 2.0 },
+            new() { Name = Loc.T("cs.x0960"), DefaultMachineGroup = 6, BaseTimeMin = 5.8, AuxTimeMin = 2.2 },
+            new() { Name = Loc.T("cs.x1080"), DefaultMachineGroup = 5, BaseTimeMin = 3.0, AuxTimeMin = 1.4 },
+            new() { Name = Loc.T("cs.x1079"), DefaultMachineGroup = 5, BaseTimeMin = 3.9, AuxTimeMin = 1.6 },
+            new() { Name = Loc.T("cs.x1081"), DefaultMachineGroup = 5, BaseTimeMin = 3.4, AuxTimeMin = 1.5 },
+            new() { Name = Loc.T("cs.x1131"), DefaultMachineGroup = 2, BaseTimeMin = 4.6, AuxTimeMin = 1.8 },
+            new() { Name = Loc.T("cs.x1078"), DefaultMachineGroup = 4, BaseTimeMin = 12.0, AuxTimeMin = 3.0 },
+            new() { Name = Loc.T("cs.x0744"), DefaultMachineGroup = 4, BaseTimeMin = 15.0, AuxTimeMin = 3.5 },
+            new() { Name = Loc.T("cs.x1082"), DefaultMachineGroup = 4, BaseTimeMin = 9.5, AuxTimeMin = 2.5 },
+            new() { Name = Loc.T("cs.x1142"), DefaultMachineGroup = 2, BaseTimeMin = 11.0, AuxTimeMin = 2.8 },
+            new() { Name = Loc.T("cs.x0695"), DefaultMachineGroup = 0, BaseTimeMin = 3.2, AuxTimeMin = 1.2 },
+            new() { Name = Loc.T("cs.x0694"), DefaultMachineGroup = 1, BaseTimeMin = 1.3, AuxTimeMin = 0.7 }
         };
 
         public static List<MachineInfo> GetMachinesByGroup(int groupIdx)
@@ -92,79 +90,79 @@ namespace ToolArmory
             {
                 0 => new List<MachineInfo>
                 {
-                    new() { Name = "Автомати та напівавтомати токарно-револьверні одношпиндельні (1Д118)", HourlyRate = 12.5 },
-                    new() { Name = "Автомати фасонно-відрізні та токарні поздовжнього точення (1М10А)", HourlyRate = 13.0 },
-                    new() { Name = "Автомати токарні багатошпиндельні горизонтальні пруткові (1Б265-8К)", HourlyRate = 18.0 },
-                    new() { Name = "Токарно-карусельні одностойкові верстати (1510)", HourlyRate = 16.5 },
-                    new() { Name = "Токарно-гвинторізні та токарні верстати нормальної точності (1К62)", HourlyRate = 10.0 },
-                    new() { Name = "Токарно-гвинторізні та токарні верстати підвищеної точності (1К62Б)", HourlyRate = 11.5 },
-                    new() { Name = "Токарні багаторізцеві напівавтомати (1А730)", HourlyRate = 14.5 },
-                    new() { Name = "Лоботокарні верстати (1М692)", HourlyRate = 17.0 }
+                    new() { Name = Loc.T("cs.x0320"), HourlyRate = 12.5 },
+                    new() { Name = Loc.T("cs.x0322"), HourlyRate = 13.0 },
+                    new() { Name = Loc.T("cs.x0321"), HourlyRate = 18.0 },
+                    new() { Name = Loc.T("cs.x0996"), HourlyRate = 16.5 },
+                    new() { Name = Loc.T("cs.x0994"), HourlyRate = 10.0 },
+                    new() { Name = Loc.T("cs.x0995"), HourlyRate = 11.5 },
+                    new() { Name = Loc.T("cs.x0997"), HourlyRate = 14.5 },
+                    new() { Name = Loc.T("cs.x0654"), HourlyRate = 17.0 }
                 },
                 1 => new List<MachineInfo>
                 {
-                    new() { Name = "Вертикально-свердлильні одношпиндельні (2Н150)", HourlyRate = 8.5 },
-                    new() { Name = "Вертикально-свердлильні багатошпиндельні (2М150)", HourlyRate = 11.0 },
-                    new() { Name = "Радіально-свердлильні (2К52)", HourlyRate = 10.5 },
-                    new() { Name = "Горизонтально-розточувальні з поворотним столом (2630)", HourlyRate = 16.0 },
-                    new() { Name = "Координатно-розточувальні одностійкові особливо високої точності (2431)", HourlyRate = 19.5 }
+                    new() { Name = Loc.T("cs.x0373"), HourlyRate = 8.5 },
+                    new() { Name = Loc.T("cs.x0371"), HourlyRate = 11.0 },
+                    new() { Name = Loc.T("cs.x0890"), HourlyRate = 10.5 },
+                    new() { Name = Loc.T("cs.x0444"), HourlyRate = 16.0 },
+                    new() { Name = Loc.T("cs.x0593"), HourlyRate = 19.5 }
                 },
                 2 => new List<MachineInfo>
                 {
-                    new() { Name = "Круглошліфувальні універсальні підвищеної точності (3А110В)", HourlyRate = 14.0 },
-                    new() { Name = "Безцентрово-шліфувальний високої точності (3М184І)", HourlyRate = 15.5 },
-                    new() { Name = "Внутрішньошліфувальні універсальні підвищеної точності (3К225А)", HourlyRate = 14.5 },
-                    new() { Name = "Плоскошліфувальні з прямокутним столом (3Д722)", HourlyRate = 13.5 },
-                    new() { Name = "Плоскошліфувальні з круглим столом (3Д741В)", HourlyRate = 14.0 },
-                    new() { Name = "Координатно-шліфувальний особливо високої точності (3Б282)", HourlyRate = 21.0 }
+                    new() { Name = Loc.T("cs.x0613"), HourlyRate = 14.0 },
+                    new() { Name = Loc.T("cs.x0337"), HourlyRate = 15.5 },
+                    new() { Name = Loc.T("cs.x0408"), HourlyRate = 14.5 },
+                    new() { Name = Loc.T("cs.x0784"), HourlyRate = 13.5 },
+                    new() { Name = Loc.T("cs.x0783"), HourlyRate = 14.0 },
+                    new() { Name = Loc.T("cs.x0594"), HourlyRate = 21.0 }
                 },
                 3 => new List<MachineInfo>
                 {
-                    new() { Name = "Доводочні однодискові (3806П)", HourlyRate = 12.0 },
-                    new() { Name = "Вертикально-доводочний дводисковий напівавтомат (3Д817)", HourlyRate = 14.5 },
-                    new() { Name = "Хонінгувальні вертикальні (3Г833)", HourlyRate = 15.0 },
-                    new() { Name = "Напівавтомати притирочні вертикальні (3Е820Д)", HourlyRate = 13.5 },
-                    new() { Name = "Полірувальні двосторонні підвищеної точності (3Б854)", HourlyRate = 11.5 }
+                    new() { Name = Loc.T("cs.x0475"), HourlyRate = 12.0 },
+                    new() { Name = Loc.T("cs.x0369"), HourlyRate = 14.5 },
+                    new() { Name = Loc.T("cs.x1088"), HourlyRate = 15.0 },
+                    new() { Name = Loc.T("cs.x0690"), HourlyRate = 13.5 },
+                    new() { Name = Loc.T("cs.x0803"), HourlyRate = 11.5 }
                 },
                 4 => new List<MachineInfo>
                 {
-                    new() { Name = "Зубофрезерні автомати для циліндричних коліс (5302)", HourlyRate = 16.0 },
-                    new() { Name = "Зубодовбальні верстати (5111)", HourlyRate = 15.0 },
-                    new() { Name = "Зубофрезерні верстати для конічних коліс (528)", HourlyRate = 17.5 },
-                    new() { Name = "Зубошліфувальні для циліндричних коліс (5В833)", HourlyRate = 20.0 },
-                    new() { Name = "Різьбошліфувальні універсальні високої точності (5К822Г)", HourlyRate = 18.5 }
+                    new() { Name = Loc.T("cs.x0551"), HourlyRate = 16.0 },
+                    new() { Name = Loc.T("cs.x0550"), HourlyRate = 15.0 },
+                    new() { Name = Loc.T("cs.x0552"), HourlyRate = 17.5 },
+                    new() { Name = Loc.T("cs.x0553"), HourlyRate = 20.0 },
+                    new() { Name = Loc.T("cs.x0921"), HourlyRate = 18.5 }
                 },
                 5 => new List<MachineInfo>
                 {
-                    new() { Name = "Вертикально-фрезерні консольні (6Р11)", HourlyRate = 11.0 },
-                    new() { Name = "Широкоуніверсальні з поворотною головкою (6Р82)", HourlyRate = 12.5 },
-                    new() { Name = "Горизонтально-фрезерні консольні (6Р82Г)", HourlyRate = 11.5 },
-                    new() { Name = "Поздовжньо-фрезерні двостоїчні (6Г610)", HourlyRate = 16.5 },
-                    new() { Name = "Шпонково-фрезерні верстати (692Р)", HourlyRate = 12.0 }
+                    new() { Name = Loc.T("cs.x0375"), HourlyRate = 11.0 },
+                    new() { Name = Loc.T("cs.x1122"), HourlyRate = 12.5 },
+                    new() { Name = Loc.T("cs.x0445"), HourlyRate = 11.5 },
+                    new() { Name = Loc.T("cs.x0794"), HourlyRate = 16.5 },
+                    new() { Name = Loc.T("cs.x1149"), HourlyRate = 12.0 }
                 },
                 6 => new List<MachineInfo>
                 {
-                    new() { Name = "Поздовжньо-стругальні двостойкові (7112)", HourlyRate = 13.0 },
-                    new() { Name = "Поперечно-стругальні (7307)", HourlyRate = 10.0 },
-                    new() { Name = "Довбальні (7430)", HourlyRate = 10.5 },
-                    new() { Name = "Горизонтально-протяжні для внутрішнього протягування (7Б55)", HourlyRate = 14.0 },
-                    new() { Name = "Вертикально-протяжні (7Б65)", HourlyRate = 14.5 }
+                    new() { Name = Loc.T("cs.x0793"), HourlyRate = 13.0 },
+                    new() { Name = Loc.T("cs.x0840"), HourlyRate = 10.0 },
+                    new() { Name = Loc.T("cs.x0471"), HourlyRate = 10.5 },
+                    new() { Name = Loc.T("cs.x0443"), HourlyRate = 14.0 },
+                    new() { Name = Loc.T("cs.x0370"), HourlyRate = 14.5 }
                 },
                 7 => new List<MachineInfo>
                 {
-                    new() { Name = "Відрізні абразивні (8230)", HourlyRate = 7.5 },
-                    new() { Name = "Стрічково-відрізні напівавтомати (8543)", HourlyRate = 8.5 },
-                    new() { Name = "Відрізні дискові (8Г681)", HourlyRate = 8.0 },
-                    new() { Name = "Фрезерно-відрізні автомати (8В66А)", HourlyRate = 9.5 }
+                    new() { Name = Loc.T("cs.x0425"), HourlyRate = 7.5 },
+                    new() { Name = Loc.T("cs.x0962"), HourlyRate = 8.5 },
+                    new() { Name = Loc.T("cs.x0426"), HourlyRate = 8.0 },
+                    new() { Name = Loc.T("cs.x1076"), HourlyRate = 9.5 }
                 },
                 _ => new List<MachineInfo>
                 {
-                    new() { Name = "Токарно-гвинторізні з ЧПК (16К20Ф3-С5)", HourlyRate = 22.0 },
-                    new() { Name = "Напівавтомати токарні з ЧПК (1751Ф3)", HourlyRate = 24.0 },
-                    new() { Name = "Вертикально-свердлильні з ЧПК (2Н118Ф2)", HourlyRate = 18.0 },
-                    new() { Name = "Вертикально-фрезерні з ЧПК (6Р1Ф31)", HourlyRate = 23.0 },
-                    new() { Name = "Свердлильно-фрезерно-розточувальні з ЧПК (6М140Ф3)", HourlyRate = 28.0 },
-                    new() { Name = "Електроерозійний вирізний з ЧПК (4532Ф3)", HourlyRate = 25.0 }
+                    new() { Name = Loc.T("cs.x0993"), HourlyRate = 22.0 },
+                    new() { Name = Loc.T("cs.x0691"), HourlyRate = 24.0 },
+                    new() { Name = Loc.T("cs.x0372"), HourlyRate = 18.0 },
+                    new() { Name = Loc.T("cs.x0374"), HourlyRate = 23.0 },
+                    new() { Name = Loc.T("cs.x0927"), HourlyRate = 28.0 },
+                    new() { Name = Loc.T("cs.x0498"), HourlyRate = 25.0 }
                 }
             };
         }
@@ -184,7 +182,7 @@ namespace ToolArmory
             double geomFactor = Math.Max(0.4, (lengthOrDepthMm / 100.0) * (0.6 + diameterMm / 120.0));
             double tMain = Math.Round(op.BaseTimeMin * geomFactor * Math.Max(1, passesCount), 2);
             double tAux = Math.Round(op.AuxTimeMin * (0.85 + 0.15 * Math.Max(1, passesCount)), 2);
-            // Тшт = (Тo + Тд) * (1 + k_обс + k_відп), де ~12% на обслуговування та відпочинок
+            // T_piece = (T_main + T_aux) * (1 + k_serv + k_rest), with ~12% service & rest allowance
             double tPiece = Math.Round((tMain + tAux) * 1.12, 2);
 
             double totalHours = Math.Round((tPiece * Math.Max(1, batchSize)) / 60.0, 2);
@@ -204,12 +202,12 @@ namespace ToolArmory
                 TotalBatchCost = costBatch,
                 Kzo = kzo,
                 Summary =
-                    $"• Операція: {op.Name}\n" +
-                    $"• Основний час (Tо): {tMain:0.##} хв | Допоміжний (Tд): {tAux:0.##} хв\n" +
-                    $"• Штучний час (Tшт): {tPiece:0.##} хв/шт\n" +
-                    $"• Трудомісткість партії ({batchSize} шт): {totalHours:0.##} нормо-год\n" +
-                    $"• Вартість обробки: {costPiece:0.##} у.о./шт | Разом за партію: {costBatch:0.##} у.о.\n" +
-                    $"• Коефіцієнт завантаження обладнання (Кзо): {kzo:0.###}"
+                    Loc.T("cs.x1296", op.Name) +
+                    Loc.T("cs.x1301", $"{tMain:0.##}", $"{tAux:0.##}") +
+                    Loc.T("cs.x1383", $"{tPiece:0.##}") +
+                    Loc.T("cs.x1372", batchSize, $"{totalHours:0.##}") +
+                    Loc.T("cs.x1186", $"{costPiece:0.##}", $"{costBatch:0.##}") +
+                    Loc.T("cs.x1260", $"{kzo:0.###}")
             };
         }
     }

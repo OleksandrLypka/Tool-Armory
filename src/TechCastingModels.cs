@@ -6,10 +6,10 @@ namespace ToolArmory
     public class CastingProcessInfo
     {
         public string Name { get; set; } = "";
-        public int[] AccRange { get; set; } = Array.Empty<int>();      // Класи розмірної точності (наприклад 3..7)
-        public int[] SurfaceRange { get; set; } = Array.Empty<int>();  // Ступені точності поверхні
-        public int[] MassRange { get; set; } = Array.Empty<int>();     // Класи точності маси
-        public int[] AllowanceSeries { get; set; } = Array.Empty<int>(); // Ряди припусків (1..6)
+        public int[] AccRange { get; set; } = Array.Empty<int>();      // Dimensional accuracy classes (e.g. 3..7)
+        public int[] SurfaceRange { get; set; } = Array.Empty<int>();  // Surface precision grades
+        public int[] MassRange { get; set; } = Array.Empty<int>();     // Mass accuracy classes
+        public int[] AllowanceSeries { get; set; } = Array.Empty<int>(); // Allowance series (1..6)
         public bool IsPermanentMold { get; set; }
     }
 
@@ -29,49 +29,47 @@ namespace ToolArmory
     }
 
     /// <summary>
-    /// Розрахунок виливок за ГОСТ 26645-85 (відповідно до програми "Виливка.exe").
+    /// Casting allowances and tolerances per GOST 26645-85.
     /// </summary>
     public static class TechCastingCalculator
     {
-        public static readonly CastingProcessInfo[] Processes =
-        {
-            new() { Name = "Лиття під тиском у металеві форми", AccRange = new[]{3,4,5,6}, SurfaceRange = new[]{1,2,3}, MassRange = new[]{3,4,5,6}, AllowanceSeries = new[]{1,2}, IsPermanentMold = true },
-            new() { Name = "Лиття по випалюваних моделях із застосуванням кварцових вогнетривких матеріалів", AccRange = new[]{4,5,6,7}, SurfaceRange = new[]{2,3,4}, MassRange = new[]{4,5,6,7}, AllowanceSeries = new[]{1,2,3}, IsPermanentMold = false },
-            new() { Name = "Лиття по виплавлюваних моделях із застосуванням кварцових вогнетривких матеріалів", AccRange = new[]{4,5,6,7}, SurfaceRange = new[]{2,3,4}, MassRange = new[]{4,5,6,7}, AllowanceSeries = new[]{1,2,3}, IsPermanentMold = false },
-            new() { Name = "Лиття під низьким тиском і в кокіль без піщаних стрижнів, відцентрове лиття в металеві форми", AccRange = new[]{5,6,7,8}, SurfaceRange = new[]{3,4,5}, MassRange = new[]{5,6,7,8}, AllowanceSeries = new[]{2,3,4}, IsPermanentMold = true },
-            new() { Name = "Лиття в оболонкові форми з термореактивних сумішей", AccRange = new[]{6,7,8,9}, SurfaceRange = new[]{4,5,6}, MassRange = new[]{6,7,8,9}, AllowanceSeries = new[]{2,3,4}, IsPermanentMold = false },
-            new() { Name = "Лиття в облицьований кокіль, лиття у вакуумно-плівкові піщані форми", AccRange = new[]{6,7,8,9}, SurfaceRange = new[]{4,5,6}, MassRange = new[]{6,7,8,9}, AllowanceSeries = new[]{2,3,4}, IsPermanentMold = true },
-            new() { Name = "Лиття за газифікованими моделями в піщані форми", AccRange = new[]{7,8,9,10}, SurfaceRange = new[]{5,6,7}, MassRange = new[]{7,8,9,10}, AllowanceSeries = new[]{3,4,5}, IsPermanentMold = false },
-            new() { Name = "Лиття в кокіль із піщаними стрижнями", AccRange = new[]{7,8,9,10}, SurfaceRange = new[]{5,6,7}, MassRange = new[]{7,8,9,10}, AllowanceSeries = new[]{3,4,5}, IsPermanentMold = true },
-            new() { Name = "Лиття в піщані тверді, сухі або підсушені непофарбовані форми", AccRange = new[]{8,9,10,11,12}, SurfaceRange = new[]{6,7,8,9}, MassRange = new[]{8,9,10,11,12}, AllowanceSeries = new[]{4,5,6}, IsPermanentMold = false },
-            new() { Name = "Лиття у форми з рідких самотвердіючих сумішей", AccRange = new[]{9,10,11,12,13}, SurfaceRange = new[]{7,8,9,10}, MassRange = new[]{9,10,11,12,13}, AllowanceSeries = new[]{4,5,6}, IsPermanentMold = false }
+        public static CastingProcessInfo[] Processes => new CastingProcessInfo[] {
+            new() { Name = Loc.T("cs.x0652"), AccRange = new[]{3,4,5,6}, SurfaceRange = new[]{1,2,3}, MassRange = new[]{3,4,5,6}, AllowanceSeries = new[]{1,2}, IsPermanentMold = true },
+            new() { Name = Loc.T("cs.x0649"), AccRange = new[]{4,5,6,7}, SurfaceRange = new[]{2,3,4}, MassRange = new[]{4,5,6,7}, AllowanceSeries = new[]{1,2,3}, IsPermanentMold = false },
+            new() { Name = Loc.T("cs.x0650"), AccRange = new[]{4,5,6,7}, SurfaceRange = new[]{2,3,4}, MassRange = new[]{4,5,6,7}, AllowanceSeries = new[]{1,2,3}, IsPermanentMold = false },
+            new() { Name = Loc.T("cs.x0651"), AccRange = new[]{5,6,7,8}, SurfaceRange = new[]{3,4,5}, MassRange = new[]{5,6,7,8}, AllowanceSeries = new[]{2,3,4}, IsPermanentMold = true },
+            new() { Name = Loc.T("cs.x0646"), AccRange = new[]{6,7,8,9}, SurfaceRange = new[]{4,5,6}, MassRange = new[]{6,7,8,9}, AllowanceSeries = new[]{2,3,4}, IsPermanentMold = false },
+            new() { Name = Loc.T("cs.x0645"), AccRange = new[]{6,7,8,9}, SurfaceRange = new[]{4,5,6}, MassRange = new[]{6,7,8,9}, AllowanceSeries = new[]{2,3,4}, IsPermanentMold = true },
+            new() { Name = Loc.T("cs.x0648"), AccRange = new[]{7,8,9,10}, SurfaceRange = new[]{5,6,7}, MassRange = new[]{7,8,9,10}, AllowanceSeries = new[]{3,4,5}, IsPermanentMold = false },
+            new() { Name = Loc.T("cs.x0644"), AccRange = new[]{7,8,9,10}, SurfaceRange = new[]{5,6,7}, MassRange = new[]{7,8,9,10}, AllowanceSeries = new[]{3,4,5}, IsPermanentMold = true },
+            new() { Name = Loc.T("cs.x0647"), AccRange = new[]{8,9,10,11,12}, SurfaceRange = new[]{6,7,8,9}, MassRange = new[]{8,9,10,11,12}, AllowanceSeries = new[]{4,5,6}, IsPermanentMold = false },
+            new() { Name = Loc.T("cs.x0653"), AccRange = new[]{9,10,11,12,13}, SurfaceRange = new[]{7,8,9,10}, MassRange = new[]{9,10,11,12,13}, AllowanceSeries = new[]{4,5,6}, IsPermanentMold = false }
         };
 
-        public static readonly string[] AlloyTypes =
-        {
-            "Кольорові легкі нетермообробні сплави",
-            "Нетермообробні чорні та кольорові тугоплавкі сплави та термообробні кольорові легкі сплави",
-            "Термообробні чавунні та кольорові тугоплавкі сплави",
-            "Термооброблювані сталеві сплави"
+        public static string[] AlloyTypes => new string[] {
+            Loc.T("cs.x0586"),
+            Loc.T("cs.x0724"),
+            Loc.T("cs.x0988"),
+            Loc.T("cs.x0987")
         };
 
-        public static readonly string[] FinishTypes = { "Чорнова", "Напівчистова", "Чистова", "Тонка" };
+        public static string[] FinishTypes => new string[] { Loc.T("cs.x1102"), Loc.T("cs.x0693"), Loc.T("cs.x1098"), Loc.T("cs.x0998") };
 
-        // ГОСТ 26645-85 base IT-like tolerances (mm) by class 3..13 and nominal size intervals
+        // GOST 26645-85 base IT-like tolerances (mm) by class 3..13 and nominal size intervals
         private static readonly double[] SizeThresholds = { 10, 16, 25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000 };
 
         public static double GetDimensionalToleranceMm(int accClass, double dimMm)
         {
             int sizeIdx = 0;
             while (sizeIdx < SizeThresholds.Length && dimMm > SizeThresholds[sizeIdx]) sizeIdx++;
-            // Base tolerance progression per ГОСТ 26645-85
+            // Base tolerance progression per GOST 26645-85
             double baseVal = 0.08 * Math.Pow(1.42, accClass - 3) * Math.Pow(1.26, sizeIdx);
             return Math.Round(baseVal, accClass <= 6 ? 2 : 1);
         }
 
         public static double GetOneSideAllowanceMm(int allowanceRow, double dimMm, int finishIdx)
         {
-            // Series 1..6 base allowances (mm) per ГОСТ 26645-85
+            // Series 1..6 base allowances (mm) per GOST 26645-85
             double rowMult = allowanceRow switch
             {
                 1 => 0.6,
@@ -84,10 +82,10 @@ namespace ToolArmory
             double sizeFactor = Math.Pow(Math.Max(dimMm, 10.0) / 50.0, 0.38);
             double finishExtra = finishIdx switch
             {
-                0 => 0.0,  // Чорнова
-                1 => 0.3,  // Напівчистова
-                2 => 0.6,  // Чистова
-                _ => 1.0   // Тонка
+                0 => 0.0,  // Roughing
+                1 => 0.3,  // Semi-finishing
+                2 => 0.6,  // Finishing
+                _ => 1.0   // Fine finishing
             };
             return Math.Round(rowMult * sizeFactor + finishExtra, 1);
         }
@@ -144,15 +142,15 @@ namespace ToolArmory
                 TotalAllowanceMm = zTotal,
                 BlankDimensionMm = blankDim,
                 Summary =
-                    $"1. Клас розмірної точності: {accClass}\n" +
-                    $"2. Ступінь короблення: {warpage}\n" +
-                    $"3. Ступінь точності поверхні: {surfClass}\n" +
-                    $"4. Клас точності маси: {massClass}\n" +
-                    $"5. Ряд припусків на обробку: {allowRow}\n" +
-                    $"6. Допуск форми та розташування: {formTol:0.##} мм\n" +
-                    $"7. Допуск розміру виливка: ±{tol / 2.0:0.##} мм (повний {tol:0.##} мм)\n" +
-                    $"8. Припуск на сторону: {z1:0.#} мм | Загальний припуск ({(twoSided ? "двосторонній" : "односторонній")}): {zTotal:0.#} мм\n" +
-                    $"9. Розмір виливка ({(isOuter ? "зовнішній" : "внутрішній")}): {blankDim:0.#} мм"
+                    Loc.T("cs.x0052", accClass) +
+                    Loc.T("cs.x0078", warpage) +
+                    Loc.T("cs.x0091", surfClass) +
+                    Loc.T("cs.x0098", massClass) +
+                    Loc.T("cs.x0104", allowRow) +
+                    Loc.T("cs.x0107", $"{formTol:0.##}") +
+                    Loc.T("cs.x0111", $"{tol / 2.0:0.##}", $"{tol:0.##}") +
+                    Loc.T("cs.n.cast_allow", $"{z1:0.#}", twoSided ? Loc.T("cs.n.twosided") : Loc.T("cs.n.onesided"), $"{zTotal:0.#}") +
+                    Loc.T("cs.n.cast_dim", isOuter ? Loc.T("cs.n.outer") : Loc.T("cs.n.inner"), $"{blankDim:0.#}")
             };
         }
     }

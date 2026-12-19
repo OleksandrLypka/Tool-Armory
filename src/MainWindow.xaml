@@ -1,192 +1,249 @@
 <Window x:Class="ToolArmory.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ToolArmory" Height="700" Width="1260" Background="#F8FAFC"
+        Title="ToolArmory" Height="720" Width="1260" Background="{DynamicResource TaBg}"
         Icon="pack://application:,,,/Resources/ToolArmory.ico">
     <!-- All visible texts are (re)assigned from Localization.cs in MainWindow.UpdateTexts() -->
     <Grid>
         <!-- ==================== HOME LAUNCHER VIEW ==================== -->
-        <ScrollViewer x:Name="LauncherView" VerticalScrollBarVisibility="Auto" Padding="20">
+        <ScrollViewer x:Name="LauncherView" VerticalScrollBarVisibility="Auto" Padding="22,18">
             <StackPanel MaxWidth="1180">
                 <!-- Header -->
-                <DockPanel Margin="0,0,0,16">
+                <DockPanel Margin="0,0,0,18">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="HomeShortcutsButton" Click="Shortcuts_Click" Content="⌨" Padding="9,6" Margin="0,0,8,0"
+                                Background="{DynamicResource TaSurface}" BorderBrush="{DynamicResource TaBorder}"
+                                Foreground="{DynamicResource TaText}" FontWeight="SemiBold" Cursor="Hand" />
+                        <Button x:Name="HomeThemeButton" Click="ToggleTheme_Click" Padding="10,6" Margin="0,0,8,0"
+                                Background="{DynamicResource TaSurface}" BorderBrush="{DynamicResource TaBorder}"
+                                Foreground="{DynamicResource TaText}" FontWeight="SemiBold" />
                         <Button x:Name="HomeHideToTrayButton" Click="HideToTray_Click" Padding="10,6" Margin="0,0,8,0"
-                                Background="#EFF6FF" BorderBrush="#93C5FD" Foreground="#1E3A8A" Cursor="Hand" />
-                        <Button x:Name="HomeSettingsButton" Click="Settings_Click" Padding="12,6" Background="White" BorderBrush="#CBD5E1" Cursor="Hand" />
+                                Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}"
+                                Foreground="{DynamicResource TaAccentText}" FontWeight="SemiBold" />
+                        <Button x:Name="HomeSettingsButton" Click="Settings_Click" Padding="12,6"
+                                Background="{DynamicResource TaSurface}" BorderBrush="{DynamicResource TaBorder}"
+                                Foreground="{DynamicResource TaText}" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock x:Name="HomeTitleText" FontSize="22" FontWeight="Bold" Foreground="#0F172A" />
-                        <TextBlock x:Name="HomeSubtitleText" FontSize="12.5" Foreground="#64748B" Margin="0,3,0,0" />
+                        <TextBlock x:Name="HomeTitleText" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource TaText}" />
+                        <TextBlock x:Name="HomeSubtitleText" FontSize="12.5" Foreground="{DynamicResource TaTextMuted}" Margin="0,3,0,0" />
                     </StackPanel>
                 </DockPanel>
 
                 <!-- Category 1: SolidWorks & Docs -->
-                <TextBlock x:Name="HomeCatSwText" FontSize="14" FontWeight="Bold" Foreground="#1E40AF" Margin="0,4,0,8" />
+                <TextBlock x:Name="HomeCatSwText" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TaCatSw}" Margin="0,4,0,8" />
                 <WrapPanel Margin="0,0,0,14">
-                    <Button Click="SolidWorksPrint_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BFDBFE" Cursor="Hand">
+                    <Button Click="SolidWorksPrint_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatSw}">
                         <StackPanel>
-                            <TextBlock x:Name="CardPrintTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardPrintDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardPrintTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardPrintDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="SolidWorksDxf_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BFDBFE" Cursor="Hand">
+                    <Button Click="SolidWorksDxf_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatSw}">
                         <StackPanel>
-                            <TextBlock x:Name="CardDxfTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardDxfDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardDxfTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardDxfDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="SolidWorksCleaner_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BFDBFE" Cursor="Hand">
+                    <Button Click="SolidWorksCleaner_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatSw}">
                         <StackPanel>
-                            <TextBlock x:Name="CardCleanerTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardCleanerDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardCleanerTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardCleanerDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="PartCode_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BFDBFE" Cursor="Hand">
+                    <Button Click="PartCode_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatSw}">
                         <StackPanel>
-                            <TextBlock x:Name="CardCodeTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardCodeDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardCodeTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardCodeDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="SolidWorksMacros_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BFDBFE" Cursor="Hand">
+                    <Button Click="SolidWorksMacros_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatSw}">
                         <StackPanel>
-                            <TextBlock x:Name="CardMacrosTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardMacrosDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardMacrosTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardMacrosDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="DrawingCoverage_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BFDBFE" Cursor="Hand">
+                    <Button Click="DrawingCoverage_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatSw}">
                         <StackPanel>
-                            <TextBlock x:Name="CardDrwCheckTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardDrwCheckDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardDrwCheckTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardDrwCheckDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="ProjectChecklist_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="#EFF6FF" BorderBrush="#93C5FD" Cursor="Hand">
+                    <Button Click="ProjectChecklist_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatSw}">
                         <StackPanel>
-                            <TextBlock x:Name="CardProjTitle" FontWeight="Bold" FontSize="13" Foreground="#1E3A8A" />
-                            <TextBlock x:Name="CardProjDesc" FontSize="11" Foreground="#1E40AF" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardProjTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardProjDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="WorkCalendar_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatSw}">
+                        <StackPanel>
+                            <TextBlock x:Name="CardCalTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardCalDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="DxfStudio_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatSw}">
+                        <StackPanel>
+                            <TextBlock x:Name="CardDxfStudioTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardDxfStudioDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="DxfFixer_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatSw}">
+                        <StackPanel>
+                            <TextBlock x:Name="CardDxfFixerTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardDxfFixerDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="SolidWorksDoctor_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatSw}">
+                        <StackPanel>
+                            <TextBlock x:Name="CardSwDocTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardSwDocDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
                 </WrapPanel>
 
                 <!-- Category 2: Structures & Cabinets -->
-                <TextBlock x:Name="HomeCatStructText" FontSize="14" FontWeight="Bold" Foreground="#166534" Margin="0,4,0,8" />
+                <TextBlock x:Name="HomeCatStructText" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TaCatStruct}" Margin="0,4,0,8" />
                 <WrapPanel Margin="0,0,0,14">
-                    <Button Click="OpenHatchWorkspace_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="#F0FDF4" BorderBrush="#86EFAC" Cursor="Hand">
+                    <Button Click="OpenHatchWorkspace_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatStruct}">
                         <StackPanel>
-                            <TextBlock x:Name="CardHatchTitle" FontWeight="Bold" FontSize="13" Foreground="#14532D" />
-                            <TextBlock x:Name="CardHatchDesc" FontSize="11" Foreground="#166534" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardHatchTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardHatchDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="Gate_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BBF7D0" Cursor="Hand">
+                    <Button Click="Gate_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatStruct}">
                         <StackPanel>
-                            <TextBlock x:Name="CardGateTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardGateDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardGateTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardGateDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="FloorCabinet_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BBF7D0" Cursor="Hand">
+                    <Button Click="StairsRailing_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatStruct}">
                         <StackPanel>
-                            <TextBlock x:Name="CardFloorTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardFloorDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardStairsTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardStairsDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="ControlCabinet_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BBF7D0" Cursor="Hand">
+                    <Button Click="FloorCabinet_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatStruct}">
                         <StackPanel>
-                            <TextBlock x:Name="CardCtrlTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardCtrlDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardFloorTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardFloorDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="SealLength_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#BBF7D0" Cursor="Hand">
+                    <Button Click="ControlCabinet_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatStruct}">
                         <StackPanel>
-                            <TextBlock x:Name="CardSealTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardSealDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardCtrlTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardCtrlDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="WardrobeCabinet_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatStruct}">
+                        <StackPanel>
+                            <TextBlock x:Name="CardWardTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardWardDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="SealLength_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatStruct}">
+                        <StackPanel>
+                            <TextBlock x:Name="CardSealTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardSealDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
                 </WrapPanel>
 
                 <!-- Category 3: Tech & Machining -->
-                <TextBlock x:Name="HomeCatTechText" FontSize="14" FontWeight="Bold" Foreground="#9A3412" Margin="0,4,0,8" />
+                <TextBlock x:Name="HomeCatTechText" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TaCatTech}" Margin="0,4,0,8" />
                 <WrapPanel Margin="0,0,0,14">
-                    <Button Click="TechCalcs_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#FED7AA" Cursor="Hand">
+                    <Button Click="TechCalcs_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatTech}">
                         <StackPanel>
-                            <TextBlock x:Name="CardTechTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardTechDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardTechTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardTechDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="Countersink_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#FED7AA" Cursor="Hand">
+                    <Button Click="Countersink_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatTech}">
                         <StackPanel>
-                            <TextBlock x:Name="CardCsTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardCsDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardCsTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardCsDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="MeasuredVs_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#FED7AA" Cursor="Hand">
+                    <Button Click="MeasuredVs_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatTech}">
                         <StackPanel>
-                            <TextBlock x:Name="CardMvnTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardMvnDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardMvnTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardMvnDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="KFactor_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#FED7AA" Cursor="Hand">
+                    <Button Click="KFactor_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatTech}">
                         <StackPanel>
-                            <TextBlock x:Name="CardKFactorTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardKFactorDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardKFactorTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardKFactorDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="Welding_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#FED7AA" Cursor="Hand">
+                    <Button Click="BendSimulator_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatTech}">
                         <StackPanel>
-                            <TextBlock x:Name="CardWeldTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardWeldDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardBendSimTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardBendSimDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="ToleranceAdvisor_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#FED7AA" Cursor="Hand">
+                    <Button Click="Welding_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatTech}">
                         <StackPanel>
-                            <TextBlock x:Name="CardTolTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardTolDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardWeldTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardWeldDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="ToleranceAdvisor_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatTech}">
+                        <StackPanel>
+                            <TextBlock x:Name="CardTolTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardTolDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
                 </WrapPanel>
 
                 <!-- Category 4: Layout & Fasteners -->
-                <TextBlock x:Name="HomeCatLayoutText" FontSize="14" FontWeight="Bold" Foreground="#475569" Margin="0,4,0,8" />
+                <TextBlock x:Name="HomeCatLayoutText" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TaCatLayout}" Margin="0,4,0,8" />
                 <WrapPanel>
-                    <Button Click="HoleLayout_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                    <Button Click="HoleLayout_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatLayout}">
                         <StackPanel>
-                            <TextBlock x:Name="CardHoleTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardHoleDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardHoleTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardHoleDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="Bearing_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                    <Button Click="Bearing_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatLayout}">
                         <StackPanel>
-                            <TextBlock x:Name="CardBearingTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardBearingDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardBearingTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardBearingDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="Anchor_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                    <Button Click="Anchor_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatLayout}">
                         <StackPanel>
-                            <TextBlock x:Name="CardAnchorTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardAnchorDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardAnchorTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardAnchorDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="FitCheck_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                    <Button Click="FitCheck_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatLayout}">
                         <StackPanel>
-                            <TextBlock x:Name="CardFitTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardFitDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardFitTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardFitDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="ScaleCalc_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                    <Button Click="ScaleCalc_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatLayout}">
                         <StackPanel>
-                            <TextBlock x:Name="CardScaleTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardScaleDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardScaleTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardScaleDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="GearSprocket_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                    <Button Click="GearSprocket_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatLayout}">
                         <StackPanel>
-                            <TextBlock x:Name="CardGearTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardGearDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardGearTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardGearDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
-                    <Button Click="BoltStrength_Click" Width="275" Margin="0,0,10,10" Padding="12,10" HorizontalContentAlignment="Left" Background="White" BorderBrush="#CBD5E1" Cursor="Hand">
+                    <Button Click="BoltStrength_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatLayout}">
                         <StackPanel>
-                            <TextBlock x:Name="CardBoltTitle" FontWeight="Bold" FontSize="13" Foreground="#0F172A" />
-                            <TextBlock x:Name="CardBoltDesc" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CardBoltTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardBoltDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="ThreadReference_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatLayout}">
+                        <StackPanel>
+                            <TextBlock x:Name="CardThreadsTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardThreadsDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
                 </WrapPanel>
@@ -285,7 +342,8 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}"
-                                                 BorderBrush="#CBD5E1" BorderThickness="1" Background="#FFFFFF"
+                                                 BorderBrush="{DynamicResource TaBorder}" BorderThickness="1" Background="{DynamicResource TaSurface}"
+                                                 Foreground="{DynamicResource TaText}"
                                                  Padding="4,2" VerticalAlignment="Center" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>

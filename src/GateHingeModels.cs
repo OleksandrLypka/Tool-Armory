@@ -56,7 +56,7 @@ namespace ToolArmory
         // Span between hinges
         public double CenterToCenterSpanMm { get; set; }
 
-        // Weld fillet leg (катет)
+        // Weld fillet leg size
         public double LeafWeldLegMm { get; set; }
         public double LeafWeldMaxMm { get; set; }
         public double PostWeldLegMm { get; set; }
@@ -103,7 +103,7 @@ namespace ToolArmory
             double midTurqBotFromLeafTop = midYFromLeafTop + h.UpperHeightMm + h.AssemblyGapMm + lowerBase;
             double midTurqBotFromGround = (botOff + leafH) - midTurqBotFromLeafTop;
 
-            // Weld fillet leg (катет) — reuses shared WeldFilletCalculator
+            // Weld fillet leg size - reuses shared WeldFilletCalculator
             double frameT = Math.Max(1.0, gate.FrameProfile.T);
             double wicketT = Math.Max(1.0, (gate.WicketFrameProfile ?? gate.FrameProfile).T);
             double postT = Math.Max(1.0, h.PostWallThicknessMm);
@@ -126,35 +126,35 @@ namespace ToolArmory
             if (botTurqBotFromGround < 5.0)
             {
                 double minBotOff = Math.Ceiling(lowerBase + h.AssemblyGapMm - botOff + 20.0);
-                warn = $"⚠ УВАГА: Нижня бірюзова частина виходить за межі землі ({botTurqBotFromGround:0.#} мм)! " +
-                       $"Збільшіть відступ знизу до ≥ {minBotOff:0} мм.";
+                warn = Loc.T("cs.x1428", $"{botTurqBotFromGround:0.#}") +
+                       Loc.T("cs.x0536", $"{minBotOff:0}");
             }
             else if (gate.HingeGapMm < h.UpperDiaMm)
             {
-                warn = $"ℹ Зазор на завіси ({gate.HingeGapMm:0.#} мм) менший за Ø{h.UpperDiaMm:0.#} мм — завіси варяться накладним способом (по грані профілю, як із монтажною планкою).";
+                warn = Loc.T("cs.x1388", $"{gate.HingeGapMm:0.#}", $"{h.UpperDiaMm:0.#}");
             }
 
             string text =
-                $"═══ ВУЗОЛ ЗАВІСИ (1 шт) ═══\n" +
-                $"• Жовта (ворота):    H = {h.UpperHeightMm:0.#} мм, Ø{h.UpperDiaMm:0.#} мм\n" +
-                $"• Бірюзова (стовп):  H = {h.LowerTotalHeightMm:0.#} мм (база {lowerBase:0.#} + палець {h.LowerPinHeightMm:0.#}), Ø{h.LowerBaseDiaMm:0.#}/Ø{h.PinDiaMm:0.#} мм\n" +
-                $"• Кулька підшипника: Ø{h.BallDiaMm:0.#} мм (виступ {h.BallProtrusionMm:0.#} мм, лунка {pocketDepth:0.#} мм)\n" +
-                $"• Глухий отвір у жовтій: {upperBore:0.#} мм → дає зазор {h.AssemblyGapMm:0.#} мм\n" +
-                $"• Повна висота в зборі:  {totalH:0.#} мм\n\n" +
-                $"═══ РОЗМІТКА НА ВОРОТАХ (СТУЛКА H={leafH:0.#} мм) ═══\n" +
-                $"• Верхня жовта: верх на {topYFromLeafTop:0.#} мм від верху стулки (низ на {topYFromLeafTop + h.UpperHeightMm:0.#} мм)\n" +
-                (h.HingesPerLeaf >= 3 ? $"• Середня жовта: верх на {midYFromLeafTop:0.#} мм від верху стулки\n" : "") +
-                $"• Нижня жовта:  низ на {botYFromLeafBot:0.#} мм від низу стулки (верх на {botYFromLeafBot + h.UpperHeightMm:0.#} мм)\n" +
-                $"• Міжцентрова відстань між навісами: {span:0.#} мм\n\n" +
-                $"═══ РОЗМІТКА НА СТОВПЧИКУ (ЗАЗОР {h.AssemblyGapMm:0.#} мм) ═══\n" +
-                $"• Верхня бірюзова: уступ на {topTurqShoulderFromLeafTop + topOff:0.#} мм від верху стовпа, низ на {topTurqBotFromPostTop:0.#} мм від верху (або {topTurqBotFromGround:0.#} мм від землі)\n" +
-                (h.HingesPerLeaf >= 3 ? $"• Середня бірюзова: низ на {midTurqBotFromGround:0.#} мм від землі\n" : "") +
-                $"• Нижня бірюзова:  низ на {botTurqBotFromGround:0.#} мм від землі (уступ на {botTurqBotFromGround + lowerBase:0.#} мм від землі)\n\n" +
-                $"═══ ЗВАРНИЙ КАТЕТ ═══\n" +
-                $"• До стулки воріт ({gate.FrameProfile.Name}, стінка {frameT:0.#} мм):  катет K = {leafLeg:0.#} мм (макс. {leafMax:0.#} мм, 2 шви по {h.UpperHeightMm:0.#} мм)\n" +
-                (gate.HasWicket ? $"• До хвіртки ({(gate.WicketFrameProfile ?? gate.FrameProfile).Name}, стінка {wicketT:0.#} мм):  катет K = {wicketLeg:0.#} мм (макс. {wicketMax:0.#} мм)\n" : "") +
-                $"• До стовпа ({gate.PostProfile?.Name ?? "Стовп"}, стінка {postT:0.#} мм):  катет K = {postLeg:0.#} мм (2 шви по {lowerBase:0.#} мм)\n" +
-                $"• Навантаження на верхній шов: {stressMpa:0.#} МПа | Запас міцності: {safety:0.#}× ✔";
+                Loc.T("cs.x1410") +
+                Loc.T("cs.x1233", $"{h.UpperHeightMm:0.#}", $"{h.UpperDiaMm:0.#}") +
+                Loc.T("cs.x1183", $"{h.LowerTotalHeightMm:0.#}", $"{lowerBase:0.#}", $"{h.LowerPinHeightMm:0.#}", $"{h.LowerBaseDiaMm:0.#}", $"{h.PinDiaMm:0.#}") +
+                Loc.T("cs.x1262", $"{h.BallDiaMm:0.#}", $"{h.BallProtrusionMm:0.#}", $"{pocketDepth:0.#}") +
+                Loc.T("cs.x1219", $"{upperBore:0.#}", $"{h.AssemblyGapMm:0.#}") +
+                Loc.T("cs.x1314", $"{totalH:0.#}") +
+                Loc.T("cs.x1413", $"{leafH:0.#}") +
+                Loc.T("cs.x1190", $"{topYFromLeafTop:0.#}", $"{topYFromLeafTop + h.UpperHeightMm:0.#}") +
+                (h.HingesPerLeaf >= 3 ? Loc.T("cs.x1353", $"{midYFromLeafTop:0.#}") : "") +
+                Loc.T("cs.x1288", $"{botYFromLeafBot:0.#}", $"{botYFromLeafBot + h.UpperHeightMm:0.#}") +
+                Loc.T("cs.x1278", $"{span:0.#}") +
+                Loc.T("cs.x1414", $"{h.AssemblyGapMm:0.#}") +
+                Loc.T("cs.x1189", $"{topTurqShoulderFromLeafTop + topOff:0.#}", $"{topTurqBotFromPostTop:0.#}", $"{topTurqBotFromGround:0.#}") +
+                (h.HingesPerLeaf >= 3 ? Loc.T("cs.x1352", $"{midTurqBotFromGround:0.#}") : "") +
+                Loc.T("cs.x1287", $"{botTurqBotFromGround:0.#}", $"{botTurqBotFromGround + lowerBase:0.#}") +
+                Loc.T("cs.x1411") +
+                Loc.T("cs.x1225", gate.FrameProfile.Name, $"{frameT:0.#}", $"{leafLeg:0.#}", $"{leafMax:0.#}", $"{h.UpperHeightMm:0.#}") +
+                (gate.HasWicket ? Loc.T("cs.x1226", (gate.WicketFrameProfile ?? gate.FrameProfile).Name, $"{wicketT:0.#}", $"{wicketLeg:0.#}", $"{wicketMax:0.#}") : "") +
+                Loc.T("cs.n.gate_post_weld", gate.PostProfile?.Name ?? Loc.T("cs.n.post"), $"{postT:0.#}", $"{postLeg:0.#}", $"{lowerBase:0.#}") +
+                Loc.T("cs.x1284", $"{stressMpa:0.#}", $"{safety:0.#}");
 
             return new GateHingePlacementResult
             {

@@ -5,17 +5,17 @@ namespace ToolArmory
 {
     public enum CountersinkType
     {
-        Countersink = 0,          // Конічна зенковка (потай, 90°/82°/100°/120°/60°)
-        Counterbore = 1,          // Циліндрична цековка (під гвинт DIN 912)
-        CountersinkWithDepth = 2  // Зенковка + додаткове циліндричне заглиблення
+        Countersink = 0,          // Conical countersink (90/82/100/120/60 deg)
+        Counterbore = 1,          // Cylindrical counterbore (for DIN 912 socket head screw)
+        CountersinkWithDepth = 2  // Countersink + additional cylindrical counterbore
     }
 
     public class ScrewFastenerPreset
     {
         public string Name { get; set; } = "";
-        public double ThroughHoleMm { get; set; }     // DIN EN 20273 (середній ряд)
-        public double CountersinkDiaMm { get; set; }  // DIN 74 Af (потайний гвинт 90°)
-        public double CounterboreDiaMm { get; set; }  // DIN 74 Km (циліндрична головка DIN 912)
+        public double ThroughHoleMm { get; set; }     // DIN EN 20273 (medium series)
+        public double CountersinkDiaMm { get; set; }  // DIN 74 Af (90 deg countersunk screw)
+        public double CounterboreDiaMm { get; set; }  // DIN 74 Km (socket head cap screw DIN 912)
         public double CounterboreDepthMm { get; set; }
         public override string ToString() => Name;
     }
@@ -42,9 +42,9 @@ namespace ToolArmory
 
     public static class TechCountersinkCalculator
     {
-        public static readonly List<ScrewFastenerPreset> Presets = new()
+        public static List<ScrewFastenerPreset> Presets => new()
         {
-            new() { Name = "Власний розмір", ThroughHoleMm = 4.5, CountersinkDiaMm = 9.0, CounterboreDiaMm = 8.0, CounterboreDepthMm = 4.4 },
+            new() { Name = Loc.T("cs.x0407"), ThroughHoleMm = 4.5, CountersinkDiaMm = 9.0, CounterboreDiaMm = 8.0, CounterboreDepthMm = 4.4 },
             new() { Name = "M2",   ThroughHoleMm = 2.4,  CountersinkDiaMm = 4.4,  CounterboreDiaMm = 4.3,  CounterboreDepthMm = 2.3 },
             new() { Name = "M2.5", ThroughHoleMm = 2.9,  CountersinkDiaMm = 5.5,  CounterboreDiaMm = 5.0,  CounterboreDepthMm = 2.8 },
             new() { Name = "M3",   ThroughHoleMm = 3.4,  CountersinkDiaMm = 6.3,  CounterboreDiaMm = 6.0,  CounterboreDepthMm = 3.4 },
@@ -106,16 +106,16 @@ namespace ToolArmory
             if (rem <= 0.0001)
             {
                 status = type == CountersinkType.Counterbore
-                    ? $"✖ Пробиває наскрізь! Не вистачає {Math.Abs(rem):0.##} мм товщини (отвір розшириться до Ø{D:0.##} мм)."
-                    : $"✖ Пробиває наскрізь! Не вистачає {Math.Abs(rem):0.##} мм (на виході отвір Ø{exitDia:0.##} мм замість Ø{d:0.##} мм).";
+                    ? Loc.T("cs.x1477", $"{Math.Abs(rem):0.##}", $"{D:0.##}")
+                    : Loc.T("cs.x1476", $"{Math.Abs(rem):0.##}", $"{exitDia:0.##}", $"{d:0.##}");
             }
             else if (rem < 0.8)
             {
-                status = $"⚠ Залишається дуже мало тіла: {rem:0.##} мм ({remPct:0.#}%) — ризик деформації / прориву.";
+                status = Loc.T("cs.x1419", $"{rem:0.##}", $"{remPct:0.#}");
             }
             else
             {
-                status = $"✔ Залишається тіла: {rem:0.##} мм ({remPct:0.#}% від товщини {t:0.##} мм).";
+                status = Loc.T("cs.x1465", $"{rem:0.##}", $"{remPct:0.#}", $"{t:0.##}");
             }
 
             return new CountersinkResult

@@ -82,7 +82,7 @@ namespace ToolArmory
 
             var dimBrush = new SolidColorBrush(Color.FromRgb(15, 23, 42));
             var leafDimBrush = new SolidColorBrush(Color.FromRgb(2, 132, 199));
-            DrawHorizDim(frontCanvas, gateX, gateX + gateOpenW, oy - 22, $"Проріз {cfg.GateOpeningWMm:0} мм", dimBrush);
+            DrawHorizDim(frontCanvas, gateX, gateX + gateOpenW, oy - 22, Loc.T("cs.x0866", $"{cfg.GateOpeningWMm:0}"), dimBrush);
 
             if (cfg.StructureType == GateStructureType.DoubleSwing)
             {
@@ -97,15 +97,15 @@ namespace ToolArmory
             }
             else
             {
-                DrawLeafSizeTag(frontCanvas, gateX, leafY, leafW, $"{res.LeafW:0.#} (повна {res.SlidingTotalW:0.#}) × {res.LeafH:0.#}", leafDimBrush);
+                DrawLeafSizeTag(frontCanvas, gateX, leafY, leafW, Loc.T("cs.x0231", $"{res.LeafW:0.#}", $"{res.SlidingTotalW:0.#}", $"{res.LeafH:0.#}"), leafDimBrush);
             }
 
-            var wallLbl = new TextBlock { Text = $"H стіни = {cfg.WallHeightMm:0}", FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = dimBrush, Background = Brushes.White, Padding = new Thickness(2, 0, 2, 0) };
+            var wallLbl = new TextBlock { Text = Loc.T("cs.x0135", $"{cfg.WallHeightMm:0}"), FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = dimBrush, Background = Brushes.White, Padding = new Thickness(2, 0, 2, 0) };
             Canvas.SetLeft(wallLbl, ox + 4);
             Canvas.SetTop(wallLbl, oy + wallH + 4);
             frontCanvas.Children.Add(wallLbl);
 
-            var offLbl = new TextBlock { Text = $"Верх: {cfg.TopOffsetMm:0} | Низ: {cfg.BottomOffsetMm:0} | Зазор завіси: {cfg.HingeGapMm:0} | Центр: {cfg.CenterGapMm:0} мм", FontSize = 10, Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105)) };
+            var offLbl = new TextBlock { Text = Loc.T("cs.x0376", $"{cfg.TopOffsetMm:0}", $"{cfg.BottomOffsetMm:0}", $"{cfg.HingeGapMm:0}", $"{cfg.CenterGapMm:0}"), FontSize = 10, Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105)) };
             Canvas.SetLeft(offLbl, gateX);
             Canvas.SetTop(offLbl, oy + wallH + 20);
             frontCanvas.Children.Add(offLbl);
@@ -114,7 +114,7 @@ namespace ToolArmory
             {
                 double wX = midWallX + pW;
                 double wLeafY = oy + cfg.WicketTopOffsetMm * scale;
-                DrawHorizDim(frontCanvas, wX, wX + cfg.WicketOpeningWMm * scale, oy - 22, $"Хвіртка {cfg.WicketOpeningWMm:0}", dimBrush);
+                DrawHorizDim(frontCanvas, wX, wX + cfg.WicketOpeningWMm * scale, oy - 22, Loc.T("cs.x1083", $"{cfg.WicketOpeningWMm:0}"), dimBrush);
                 DrawLeafSizeTag(frontCanvas, wX + cfg.WicketHingeGapMm * scale, wLeafY, res.WicketW * scale, $"{res.WicketW:0.#} × {res.WicketH:0.#}", leafDimBrush);
             }
         }
@@ -325,10 +325,10 @@ namespace ToolArmory
                 Fill = Brushes.OrangeRed
             });
 
-            AddCanvasLabel(hingeCanvas, cx - rOuter - 5, yelTopY - 20, $"Вузол: H={r.TotalAssembledHeightMm:0.#} мм | Зазор {h.AssemblyGapMm:0.#} мм | Кулька Ø{h.BallDiaMm:0.#}", Brushes.Navy, bold: true);
-            AddCanvasLabel(hingeCanvas, cx + rOuter + 10, (yelTopY + yelBotY) * 0.5 - 8, $"Жовта {h.UpperHeightMm:0.#}×Ø{h.UpperDiaMm:0.#}\nКатет K={r.LeafWeldLegMm:0.#} мм", Brushes.DarkGoldenrod);
-            AddCanvasLabel(hingeCanvas, cx + rOuter + 10, baseTopY - 8, $"← Зазор {h.AssemblyGapMm:0.#} мм", Brushes.Crimson, bold: true);
-            AddCanvasLabel(hingeCanvas, cx + rOuter + 10, (baseTopY + baseBotY) * 0.5 - 8, $"Бірюзова {r.LowerBaseHeightMm:0.#} (+палець {h.LowerPinHeightMm:0.#})\nКатет K={r.PostWeldLegMm:0.#} мм", Brushes.Teal);
+            AddCanvasLabel(hingeCanvas, cx - rOuter - 5, yelTopY - 20, Loc.T("cs.x0417", $"{r.TotalAssembledHeightMm:0.#}", $"{h.AssemblyGapMm:0.#}", $"{h.BallDiaMm:0.#}"), Brushes.Navy, bold: true);
+            AddCanvasLabel(hingeCanvas, cx + rOuter + 10, (yelTopY + yelBotY) * 0.5 - 8, Loc.T("cs.x0499", $"{h.UpperHeightMm:0.#}", $"{h.UpperDiaMm:0.#}", $"{r.LeafWeldLegMm:0.#}"), Brushes.DarkGoldenrod);
+            AddCanvasLabel(hingeCanvas, cx + rOuter + 10, baseTopY - 8, Loc.T("cs.x1391", $"{h.AssemblyGapMm:0.#}"), Brushes.Crimson, bold: true);
+            AddCanvasLabel(hingeCanvas, cx + rOuter + 10, (baseTopY + baseBotY) * 0.5 - 8, Loc.T("cs.x0340", $"{r.LowerBaseHeightMm:0.#}", $"{h.LowerPinHeightMm:0.#}", $"{r.PostWeldLegMm:0.#}"), Brushes.Teal);
 
             double rx = leftW + 25;
             double rw = cw - rx - 20;
@@ -379,19 +379,19 @@ namespace ToolArmory
             }
 
             DrawMountedHinge(r.TopTurqBottomFromGroundMm, r.TopYellowFromLeafTopMm,
-                $"Верх: стовп {r.TopTurqBottomFromGroundMm:0.#}мм | стулка -{r.TopYellowFromLeafTopMm:0.#}мм");
+                Loc.T("cs.x0377", $"{r.TopTurqBottomFromGroundMm:0.#}", $"{r.TopYellowFromLeafTopMm:0.#}"));
 
             if (h.HingesPerLeaf >= 3)
             {
                 DrawMountedHinge(r.MidTurqBottomFromGroundMm, r.MidYellowFromLeafTopMm,
-                    $"Середн.: {r.MidTurqBottomFromGroundMm:0.#}мм");
+                    Loc.T("cs.x0931", $"{r.MidTurqBottomFromGroundMm:0.#}"));
             }
 
             DrawMountedHinge(r.BotTurqBottomFromGroundMm, res.LeafH - r.BotYellowFromLeafBotMm - h.UpperHeightMm,
-                $"Низ: стовп {r.BotTurqBottomFromGroundMm:0.#}мм | стулка +{r.BotYellowFromLeafBotMm:0.#}мм");
+                Loc.T("cs.x0725", $"{r.BotTurqBottomFromGroundMm:0.#}", $"{r.BotYellowFromLeafBotMm:0.#}"));
 
-            AddCanvasLabel(hingeCanvas, postX - 5, postTopY - 18, "Стовп", Brushes.SlateGray, bold: true);
-            AddCanvasLabel(hingeCanvas, leafX + 10, leafTopY - 18, "Стулка воріт", Brushes.DarkSlateGray, bold: true);
+            AddCanvasLabel(hingeCanvas, postX - 5, postTopY - 18, Loc.T("cs.x0955"), Brushes.SlateGray, bold: true);
+            AddCanvasLabel(hingeCanvas, leafX + 10, leafTopY - 18, Loc.T("cs.x0964"), Brushes.DarkSlateGray, bold: true);
         }
 
         private static (double hx, double hy, double px, double py, double ex, double ey) BuildWicketSegment(

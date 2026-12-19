@@ -5,24 +5,24 @@ namespace ToolArmory
 {
     public enum WeldJointType
     {
-        TeeJoint,       // Таврове (Т1/Т3)
-        CornerJoint,    // Кутове (У4/У5)
-        LapJoint,       // Внапуск (Н1/Н2)
-        ButtJoint,      // Стикове (С2/С8)
-        CruciformJoint, // Двостороннє таврове / хрестове (Т8)
-        PlugJoint,      // Прорізне / електрозаклепка (П)
-        EdgeJoint       // Торцеве (С1)
+        TeeJoint,       // T-joint (T1/T3)
+        CornerJoint,    // Corner joint (U4/U5)
+        LapJoint,       // Lap joint (N1/N2)
+        ButtJoint,      // Butt joint (C2/C8)
+        CruciformJoint, // Double-sided T-joint / cruciform (T8)
+        PlugJoint,      // Slot / plug weld (P)
+        EdgeJoint       // Edge joint (C1)
     }
 
     public enum WeldingMethod
     {
-        MigMag,       // Напівавтомат у захисному газі (MIG/MAG)
-        Mma,          // Ручне дугове штучним електродом (MMA)
-        Tig           // Аргонодугове неплавким електродом (TIG)
+        MigMag,       // Semi-automatic gas metal arc welding (MIG/MAG)
+        Mma,          // Shielded metal arc welding (MMA)
+        Tig           // Gas tungsten arc welding (TIG)
     }
 
     /// <summary>
-    /// Shared fillet weld leg (катет шва) &amp; shear strength helper, reused across WeldingCalculator and GateHingeCalculator.
+    /// Shared fillet weld leg &amp; shear strength helper, reused across WeldingCalculator and GateHingeCalculator.
     /// </summary>
     public static class WeldFilletCalculator
     {
@@ -75,14 +75,14 @@ namespace ToolArmory
         public bool UseCustomLeg { get; set; } = false;
 
         public double SeamLengthM { get; set; } = 1.0;     // L, meters
-        public int SeamsCount { get; set; } = 1;           // Кількість однакових швів (або двосторонній шов = 2)
+        public int SeamsCount { get; set; } = 1;           // Number of identical welds (or double-sided weld = 2)
         public bool UseStitchMode { get; set; } = false;
-        public double StitchLMm { get; set; } = 20.0;      // Довжина прихватки l, мм
-        public double StitchEMm { get; set; } = 50.0;      // Крок прихваток e, мм
-        public bool IsOutdoorEnvironment { get; set; } = false; // Вулиця / вологе середовище
+        public double StitchLMm { get; set; } = 20.0;      // Tack weld length l, mm
+        public double StitchEMm { get; set; } = 50.0;      // Tack weld pitch e, mm
+        public bool IsOutdoorEnvironment { get; set; } = false; // Outdoor / humid environment
 
-        public double WireDiameter { get; set; } = 1.0;    // Діаметр дроту (0.8, 1.0, 1.2 мм)
-        public double GasFlowRateLMin { get; set; } = 12.0;// Витрата газу, л/хв
+        public double WireDiameter { get; set; } = 1.0;    // Wire diameter (0.8, 1.0, 1.2 mm)
+        public double GasFlowRateLMin { get; set; } = 12.0;// Shielding gas flow rate, L/min
 
         public WeldingResult Calculate()
         {
@@ -106,34 +106,34 @@ namespace ToolArmory
             if (r.ActiveLeg > minS && minS <= 2.5)
             {
                 r.IsBurnThroughRisk = true;
-                r.WarningMessage = $"⚠️ УВАГА: Катет k = {r.ActiveLeg:0.#} мм перевищує товщину деталі S = {minS:0.#} мм! Високий ризик пропалу. Зменшіть k ≤ {minS:0.#} мм або варіть переривчасто/прихватками ({(minS <= 1.5 ? "10/50" : "20/50")}) в імпульсному MIG/TIG.";
+                r.WarningMessage = Loc.T("cs.x1439", $"{r.ActiveLeg:0.#}", $"{minS:0.#}", $"{minS:0.#}", (minS <= 1.5 ? "10/50" : "20/50"));
             }
             else if (minS <= 1.5 && Method == WeldingMethod.Mma)
             {
                 r.IsBurnThroughRisk = true;
-                r.WarningMessage = $"⚠️ Тонкий лист S = {minS:0.#} мм + електрод (MMA): високий ризик пропалу! Перейдіть на MIG/MAG (дріт 0.8 мм) або TIG, або варіть прихватками 10/50.";
+                r.WarningMessage = Loc.T("cs.x1438", $"{minS:0.#}");
             }
             else if (dissimilar && minS <= 3.0)
             {
                 r.IsBurnThroughRisk = true;
-                r.WarningMessage = $"⚠️ Різнотовщинне з'єднання ({minS:0.#} мм до {maxS:0.#} мм): ризик пропалу тонкої стінки! Направляйте дугу переважно на товсту деталь та робіть прихватки 20/50.";
+                r.WarningMessage = Loc.T("cs.x1436", $"{minS:0.#}", $"{maxS:0.#}");
             }
             else if (r.ActiveLeg > r.MaxLeg)
             {
                 r.IsBurnThroughRisk = true;
-                r.WarningMessage = $"⚠️ Катет k = {r.ActiveLeg:0.#} мм більший за норму k_max = {r.MaxLeg:0.#} мм — зайве тепловкладення, короблення або підріз.";
+                r.WarningMessage = Loc.T("cs.x1431", $"{r.ActiveLeg:0.#}", $"{r.MaxLeg:0.#}");
             }
             else if (r.ActiveLeg < r.MinLeg)
             {
                 r.IsBurnThroughRisk = false;
-                r.WarningMessage = $"ℹ️ Катет k = {r.ActiveLeg:0.#} мм менший за нормативний мінімум k_min = {r.MinLeg:0.#} мм.";
+                r.WarningMessage = Loc.T("cs.x1390", $"{r.ActiveLeg:0.#}", $"{r.MinLeg:0.#}");
             }
             else
             {
                 r.IsBurnThroughRisk = false;
                 r.WarningMessage = dissimilar
-                    ? $"✅ Катет k = {r.ActiveLeg:0.#} мм допустимий. Через різницю товщин ({minS:0.#} / {maxS:0.#} мм) зміщуйте дугу на товстішу деталь."
-                    : $"✅ Катет k = {r.ActiveLeg:0.#} мм оптимальний для товщини деталей {minS:0.#} мм (без ризику пропалу).";
+                    ? Loc.T("cs.x1449", $"{r.ActiveLeg:0.#}", $"{minS:0.#}", $"{maxS:0.#}")
+                    : Loc.T("cs.x1450", $"{r.ActiveLeg:0.#}", $"{minS:0.#}");
             }
 
             // Dynamic stitch/tack weld step (e.g. 20/50 for thin metal)
@@ -145,26 +145,26 @@ namespace ToolArmory
             r.MaxAllowedGapMm = Math.Round(Math.Min(16.0 * minS, 200.0), 0);
             r.StitchNotation = $"{r.StitchLengthMm:0.#}/{r.StitchPitchMm:0.#}";
             r.HeatReductionPct = Math.Round((1.0 - r.StitchLengthMm / r.StitchPitchMm) * 100.0, 0);
-            r.DrawingCalloutGost = $"Δ{r.ActiveLeg:0.#}  {r.StitchNotation}  (суцільний: Δ{r.ActiveLeg:0.#})";
+            r.DrawingCalloutGost = Loc.T("cs.x0314", $"{r.ActiveLeg:0.#}", r.StitchNotation, $"{r.ActiveLeg:0.#}");
             r.DrawingCalloutIso = $"a{Math.Round(r.ActiveLeg * 0.7071, 1):0.#}  n×{r.StitchLengthMm:0.#}({r.StitchGapMm:0.#})";
 
             // Stitch / outdoor / EN 1993-1-8 situational tips
             if (UseStitchMode && IsOutdoorEnvironment)
             {
-                r.StitchTip = "⚠ ВУЛИЦЯ / ВОЛОГА: переривчастий шов не рекомендується — у щілинах між прихватками накопичується волога та піде корозія. Робіть суцільний шов або обов'язкову герметизацію!";
+                r.StitchTip = Loc.T("cs.x1416");
                 r.IsBurnThroughRisk = true;
             }
             else if (UseStitchMode && r.StitchGapMm > r.MaxAllowedGapMm)
             {
-                r.StitchTip = $"⚠ Проміжок між прихватками {r.StitchGapMm:0.#} мм > норми {r.MaxAllowedGapMm:0.#} мм (16×S за EN 1993-1-8) — тонкий метал може жолобити/випинати між швами.";
+                r.StitchTip = Loc.T("cs.x1424", $"{r.StitchGapMm:0.#}", $"{r.MaxAllowedGapMm:0.#}");
             }
             else if (UseStitchMode && minS > 3.0 && r.StitchLengthMm < 4.0 * r.ActiveLeg)
             {
-                r.StitchTip = $"ℹ Для несучих швів (S > 3 мм) за EN 1993-1-8 бажана довжина однієї ділянки l ≥ 4×k ({4.0 * r.ActiveLeg:0.#} мм).";
+                r.StitchTip = Loc.T("cs.x1387", $"{4.0 * r.ActiveLeg:0.#}");
             }
             else
             {
-                r.StitchTip = $"✅ ГОСТ {r.StitchNotation} = провар {r.StitchLengthMm:0.#} мм, крок {r.StitchPitchMm:0.#} мм (проміжок {r.StitchGapMm:0.#} мм, макс. за нормою {r.MaxAllowedGapMm:0.#} мм).";
+                r.StitchTip = Loc.T("cs.x1443", r.StitchNotation, $"{r.StitchLengthMm:0.#}", $"{r.StitchPitchMm:0.#}", $"{r.StitchGapMm:0.#}", $"{r.MaxAllowedGapMm:0.#}");
             }
 
             // Effective throat thickness (a = k * sin(45 deg) = 0.707 * k)
@@ -262,56 +262,56 @@ namespace ToolArmory
         {
             var sb = new StringBuilder();
             sb.AppendLine("══════════════════════════════════════════════════════");
-            sb.AppendLine(" РОЗРАХУНОК ЗВАРНИХ КАТЕТІВ ТА МАТЕРІАЛІВ");
+            sb.AppendLine(Loc.T("cs.x0037"));
             sb.AppendLine("══════════════════════════════════════════════════════");
             string jointName = cfg.JointType switch
             {
-                WeldJointType.TeeJoint => "Таврове з'єднання (Т1/Т3)",
-                WeldJointType.CornerJoint => "Кутове з'єднання (У4/У5)",
-                WeldJointType.LapJoint => "З'єднання внапуск (Н1/Н2)",
-                WeldJointType.ButtJoint => "Стикове з'єднання (С2/С8)",
-                WeldJointType.CruciformJoint => "Двостороннє таврове / хрестове (Т8)",
-                WeldJointType.PlugJoint => "Прорізне / електрозаклепка (П)",
-                WeldJointType.EdgeJoint => "Торцеве з'єднання (С1)",
-                _ => "Таврове з'єднання (Т)"
+                WeldJointType.TeeJoint => Loc.T("cs.x0984"),
+                WeldJointType.CornerJoint => Loc.T("cs.x0619"),
+                WeldJointType.LapJoint => Loc.T("cs.x0501"),
+                WeldJointType.ButtJoint => Loc.T("cs.x0954"),
+                WeldJointType.CruciformJoint => Loc.T("cs.x0452"),
+                WeldJointType.PlugJoint => Loc.T("cs.x0867"),
+                WeldJointType.EdgeJoint => Loc.T("cs.x1000"),
+                _ => Loc.T("cs.x0983")
             };
             string methodName = cfg.Method switch
             {
-                WeldingMethod.MigMag => "Напівавтоматичне MIG/MAG (дріт у захисному газі)",
-                WeldingMethod.Mma => "Ручне дугове MMA (покритий електрод)",
-                _ => "Аргонодугове TIG"
+                WeldingMethod.MigMag => Loc.T("cs.x0692"),
+                WeldingMethod.Mma => Loc.T("ui.x605"),
+                _ => Loc.T("cs.x0330")
             };
 
-            sb.AppendLine($"• Тип з'єднання: {jointName}");
-            sb.AppendLine($"• Спосіб зварювання: {methodName}");
-            sb.AppendLine($"• Товщини деталей: S1 = {cfg.Plate1Thickness:0.#} мм, S2 = {cfg.Plate2Thickness:0.#} мм {(IsSheetMetal ? "(листовий метал)" : "")}");
+            sb.AppendLine(Loc.T("cs.x1366", jointName));
+            sb.AppendLine(Loc.T("cs.x1357", methodName));
+            sb.AppendLine(Loc.T("cs.n.weld_thick", $"{cfg.Plate1Thickness:0.#}", $"{cfg.Plate2Thickness:0.#}", IsSheetMetal ? Loc.T("cs.n.sheetmetal_p") : ""));
             if (!string.IsNullOrWhiteSpace(WarningMessage))
             {
-                sb.AppendLine($"• Статус безпеки: {WarningMessage}");
+                sb.AppendLine(Loc.T("cs.x1358", WarningMessage));
             }
             sb.AppendLine();
-            sb.AppendLine("── ГЕОМЕТРІЯ ШВА ──────────────────────────────────────");
-            sb.AppendLine($"• Допустимий діапазон катету: k_min = {MinLeg:0.#} мм ... k_max = {MaxLeg:0.#} мм");
-            sb.AppendLine($"• Рекомендований катет шва (k): {RecommendedLeg:0.#} мм");
-            sb.AppendLine($"• Розрахунковий катет (прийнятий): k = {ActiveLeg:0.#} мм");
-            sb.AppendLine($"• Розрахункова висота (товщина a): a = {ThroatThickness:0.##} мм");
-            sb.AppendLine($"• Площа перерізу шва (F): {CrossSectionAreaMm2:0.##} мм²");
-            sb.AppendLine($"• Загальна довжина швів: {TotalLengthM:0.##} м ({cfg.SeamsCount} шт по {cfg.SeamLengthM:0.##} м)");
+            sb.AppendLine(Loc.T("cs.x1395"));
+            sb.AppendLine(Loc.T("cs.x1230", $"{MinLeg:0.#}", $"{MaxLeg:0.#}"));
+            sb.AppendLine(Loc.T("cs.x1335", $"{RecommendedLeg:0.#}"));
+            sb.AppendLine(Loc.T("cs.x1347", $"{ActiveLeg:0.#}"));
+            sb.AppendLine(Loc.T("cs.x1346", $"{ThroatThickness:0.##}"));
+            sb.AppendLine(Loc.T("cs.x1311", $"{CrossSectionAreaMm2:0.##}"));
+            sb.AppendLine(Loc.T("cs.x1239", $"{TotalLengthM:0.##}", cfg.SeamsCount, $"{cfg.SeamLengthM:0.##}"));
             sb.AppendLine();
-            sb.AppendLine("── ПОЗНАЧЕННЯ НА КРЕСЛЕННІ ТА ПРИХВАТКИ ───────────────");
-            sb.AppendLine($"• Позначення ГОСТ 2.312 (Δk l/e): {DrawingCalloutGost}");
-            sb.AppendLine($"• Позначення ISO 2553 (a n×l(e)): {DrawingCalloutIso}");
-            sb.AppendLine($"• Крок прихваток ({(cfg.UseStitchMode ? "УВІМКНЕНО" : "рекомендовано")}): {StitchNotation} мм → {TacksCount} прихваток (провар {(TacksCount * StitchLengthMm / 1000.0):0.###} м з {NominalLengthM:0.##} м, тепло -{HeatReductionPct:0}%)");
-            sb.AppendLine($"• Порада (EN 1993-1-8 / середовище): {StitchTip}");
-            sb.AppendLine($"• Примітка: ГОСТ 20/50 = провар 20, крок 50 (проміжок 30); ISO 20(30) = провар 20, проміжок 30. Шаховий: 20 Z 50; ○ — замкнутий; ⚑ — монтажний.");
+            sb.AppendLine(Loc.T("cs.x1404"));
+            sb.AppendLine(Loc.T("cs.x1318", DrawingCalloutGost));
+            sb.AppendLine(Loc.T("cs.x1317", DrawingCalloutIso));
+            sb.AppendLine(Loc.T("cs.n.weld_stitch", cfg.UseStitchMode ? Loc.T("cs.n.enabled") : Loc.T("cs.n.recommended"), StitchNotation, TacksCount, $"{(TacksCount * StitchLengthMm / 1000.0):0.###}", $"{NominalLengthM:0.##}", $"{HeatReductionPct:0}"));
+            sb.AppendLine(Loc.T("cs.x1320", StitchTip));
+            sb.AppendLine(Loc.T("cs.x1326"));
             sb.AppendLine();
-            sb.AppendLine("── ВИТРАТИ МАТЕРІАЛІВ ТА ЧАСУ ─────────────────────────");
-            sb.AppendLine($"• Маса наплавленого металу: {DepositedMetalMassKg:0.000} кг");
-            sb.AppendLine($"• Потрібно зварювального матеріалу (дріт/електроди): {ConsumableMassKg:0.000} кг");
-            sb.AppendLine($"• Орієнтовний час горіння дуги: {WeldingTimeMinutes:0.#} хв");
+            sb.AppendLine(Loc.T("cs.x1394"));
+            sb.AppendLine(Loc.T("cs.x1272", $"{DepositedMetalMassKg:0.000}"));
+            sb.AppendLine(Loc.T("cs.x1322", $"{ConsumableMassKg:0.000}"));
+            sb.AppendLine(Loc.T("cs.x1299", $"{WeldingTimeMinutes:0.#}"));
             if (cfg.Method != WeldingMethod.Mma)
             {
-                sb.AppendLine($"• Витрата захисного газу ({cfg.GasFlowRateLMin:0} л/хв): {GasVolumeLiters:0} л ({GasCylindersNeeded:0.00} балона)");
+                sb.AppendLine(Loc.T("cs.x1194", $"{cfg.GasFlowRateLMin:0}", $"{GasVolumeLiters:0}", $"{GasCylindersNeeded:0.00}"));
             }
             sb.AppendLine("══════════════════════════════════════════════════════");
             return sb.ToString();

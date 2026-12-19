@@ -76,7 +76,7 @@ namespace ToolArmory
             return int.TryParse(text?.Trim(), out int v) ? v : def;
         }
 
-        #region Tab 1: Припуск на мехобробку
+        #region Tab 1: Machining Allowance
 
         private void InitPripuskTab()
         {
@@ -114,17 +114,17 @@ namespace ToolArmory
 
             if (blankIdx == 0)
             {
-                PripuskSubTypeLabel.Text = "Вид прокату:";
+                PripuskSubTypeLabel.Text = Loc.T("ui.x224");
                 PripuskSubTypeCombo.ItemsSource = TechPripuskCalculator.RolledSubTypes;
             }
             else if (blankIdx == 1)
             {
-                PripuskSubTypeLabel.Text = "Спосіб кування / штампування:";
+                PripuskSubTypeLabel.Text = Loc.T("cs.x0945");
                 PripuskSubTypeCombo.ItemsSource = TechPripuskCalculator.ForgingSubTypes;
             }
             else
             {
-                PripuskSubTypeLabel.Text = "Спосіб лиття:";
+                PripuskSubTypeLabel.Text = Loc.T("cs.x0946");
                 PripuskSubTypeCombo.ItemsSource = TechPripuskCalculator.CastingFormTypes;
             }
 
@@ -139,23 +139,23 @@ namespace ToolArmory
 
             if (blankIdx == 0)
             {
-                PripuskAccLabel.Text = "Точність прокату:";
+                PripuskAccLabel.Text = Loc.T("cs.x1023");
                 PripuskAccCombo.ItemsSource = subIdx == 0 ? TechPripuskCalculator.RolledSortAcc : TechPripuskCalculator.RolledCrossAcc;
-                PripuskSizeRangeLabel.Text = "Діаметр прокату:";
+                PripuskSizeRangeLabel.Text = Loc.T("cs.x0494");
                 PripuskSizeRangeCombo.ItemsSource = subIdx == 0 ? TechPripuskCalculator.RolledSortDiam : TechPripuskCalculator.RolledCrossDiam;
             }
             else if (blankIdx == 1)
             {
-                PripuskAccLabel.Text = "Обладнання / тип:";
+                PripuskAccLabel.Text = Loc.T("cs.x0742");
                 PripuskAccCombo.ItemsSource = TechPripuskCalculator.ForgingPressTypes;
-                PripuskSizeRangeLabel.Text = subIdx == 0 ? "Маса поковки:" : "Розмір, м:";
+                PripuskSizeRangeLabel.Text = subIdx == 0 ? Loc.T("cs.x0664") : Loc.T("cs.x0916");
                 PripuskSizeRangeCombo.ItemsSource = subIdx == 0 ? TechPripuskCalculator.ForgingMassRanges : TechPripuskCalculator.ForgingDimRanges;
             }
             else
             {
-                PripuskAccLabel.Text = "Клас точності виливка:";
+                PripuskAccLabel.Text = Loc.T("cs.x0563");
                 PripuskAccCombo.ItemsSource = TechPripuskCalculator.CastingAccClasses;
-                PripuskSizeRangeLabel.Text = "Розмір виливка:";
+                PripuskSizeRangeLabel.Text = Loc.T("cs.x0912");
                 PripuskSizeRangeCombo.ItemsSource = TechPripuskCalculator.CastingSizeRanges;
             }
 
@@ -215,8 +215,8 @@ namespace ToolArmory
             _lastPripuskTwoSided = twoSided;
 
             PripuskGrid.ItemsSource = res.Rows;
-            PripuskSumMaxText.Text = $"Сумарний припуск max: {res.TotalMaxAllowanceUm:0.##} мкм";
-            PripuskSumMinText.Text = $"Сумарний припуск min: {res.TotalMinAllowanceUm:0.##} мкм";
+            PripuskSumMaxText.Text = Loc.T("cs.x0970", $"{res.TotalMaxAllowanceUm:0.##}");
+            PripuskSumMinText.Text = Loc.T("cs.x0971", $"{res.TotalMinAllowanceUm:0.##}");
             PripuskWarningText.Text = res.Warning;
             DrawPripuskToleranceScheme();
         }
@@ -310,13 +310,13 @@ namespace ToolArmory
                 string shortName = rows[i].StepName.Length > 22 ? rows[i].StepName.Substring(0, 22) + "…" : rows[i].StepName;
 
                 // δ (tolerance) between xl and xr
-                DrawSchemeDim(PripuskSchemeCanvas, xl, xr, curY, $"δ ({shortName}) = {rows[i].Td:0.#} мкм", baseLineX + 10);
+                DrawSchemeDim(PripuskSchemeCanvas, xl, xr, curY, Loc.T("cs.x0316", shortName, $"{rows[i].Td:0.#}"), baseLineX + 10);
                 curY -= upperStep;
                 // d_min
-                DrawSchemeDim(PripuskSchemeCanvas, baseLineX, xl, curY, $"d_min ({shortName}) = {rows[i].DMinRounded:0.##} мм", baseLineX + 10);
+                DrawSchemeDim(PripuskSchemeCanvas, baseLineX, xl, curY, Loc.T("cs.x0216", shortName, $"{rows[i].DMinRounded:0.##}"), baseLineX + 10);
                 curY -= upperStep;
                 // d_max
-                DrawSchemeDim(PripuskSchemeCanvas, baseLineX, xr, curY, $"d_max ({shortName}) = {rows[i].DMax:0.##} мм", baseLineX + 10);
+                DrawSchemeDim(PripuskSchemeCanvas, baseLineX, xr, curY, Loc.T("cs.x0215", shortName, $"{rows[i].DMax:0.##}"), baseLineX + 10);
                 curY -= upperStep;
             }
 
@@ -337,9 +337,9 @@ namespace ToolArmory
                 DrawExtLine(PripuskSchemeCanvas, curL, barTop + barH, lowY + lowerStep + 10);
                 DrawExtLine(PripuskSchemeCanvas, curR, barTop + barH, lowY + lowerStep + 10);
 
-                DrawSchemeDim(PripuskSchemeCanvas, prevL, curR, lowY, $"{zPrefix}_max ({rows[i].StepName}) = {rows[i].FinalAllowanceMax} мкм", baseLineX + 10);
+                DrawSchemeDim(PripuskSchemeCanvas, prevL, curR, lowY, Loc.T("cs.x0264", zPrefix, rows[i].StepName, rows[i].FinalAllowanceMax), baseLineX + 10);
                 lowY += lowerStep;
-                DrawSchemeDim(PripuskSchemeCanvas, prevR, curL, lowY, $"{zPrefix}_min ({rows[i].StepName}) = {rows[i].FinalAllowanceMin} мкм", baseLineX + 10);
+                DrawSchemeDim(PripuskSchemeCanvas, prevR, curL, lowY, Loc.T("cs.x0265", zPrefix, rows[i].StepName, rows[i].FinalAllowanceMin), baseLineX + 10);
                 lowY += lowerStep;
             }
         }
@@ -380,12 +380,12 @@ namespace ToolArmory
         {
             if (PripuskSchemeCanvas == null || PripuskSchemeCanvas.Children.Count == 0)
             {
-                MessageBox.Show(this, "Спочатку натисніть «Розрахувати припуски».", "Схема", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, Loc.T("cs.x0947"), Loc.T("cs.x0972"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             var dlg = new SaveFileDialog
             {
-                Title = "Зберегти схему полів припусків і допусків",
+                Title = Loc.T("cs.x0530"),
                 Filter = "PNG Image (*.png)|*.png",
                 FileName = "Shema_Pripuskiv.png"
             };
@@ -400,35 +400,35 @@ namespace ToolArmory
             enc.Frames.Add(BitmapFrame.Create(rtb));
             using var fs = File.Create(dlg.FileName);
             enc.Save(fs);
-            MessageBox.Show(this, "Схему збережено у PNG.", "Готово", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.T("cs.x0973"), Loc.T("proj.parts.col.done"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         #endregion
 
-        #region Tab 2: Виливка (ГОСТ 26645-85)
+        #region Tab 2: Casting (GOST 26645-85)
 
         private void InitCastingTab()
         {
             foreach (var p in TechCastingCalculator.Processes)
                 CastProcessCombo.Items.Add(p.Name);
-            CastProcessCombo.SelectedIndex = 8; // Піщані форми
+            CastProcessCombo.SelectedIndex = 8; // Sand molds
 
             CastAlloyCombo.ItemsSource = TechCastingCalculator.AlloyTypes;
             CastAlloyCombo.SelectedIndex = 1;
 
-            CastAccClassCombo.Items.Add("Авто");
+            CastAccClassCombo.Items.Add(Loc.T("cs.auto"));
             for (int c = 3; c <= 13; c++) CastAccClassCombo.Items.Add(c.ToString());
             CastAccClassCombo.SelectedIndex = 0;
 
-            CastSurfCombo.Items.Add("Авто");
+            CastSurfCombo.Items.Add(Loc.T("cs.auto"));
             for (int s = 1; s <= 10; s++) CastSurfCombo.Items.Add(s.ToString());
             CastSurfCombo.SelectedIndex = 0;
 
-            CastMassClassCombo.Items.Add("Авто");
+            CastMassClassCombo.Items.Add(Loc.T("cs.auto"));
             for (int m = 3; m <= 13; m++) CastMassClassCombo.Items.Add(m.ToString());
             CastMassClassCombo.SelectedIndex = 0;
 
-            CastRowCombo.Items.Add("Авто");
+            CastRowCombo.Items.Add(Loc.T("cs.auto"));
             for (int r = 1; r <= 6; r++) CastRowCombo.Items.Add(r.ToString());
             CastRowCombo.SelectedIndex = 0;
 
@@ -463,15 +463,15 @@ namespace ToolArmory
                 ovAcc, ovSurf, ovMass, ovRow, null,
                 targetDim, isOuter, twoSided, finishIdx);
 
-            CastKpiBlankDim.Text = $"Розмір виливка: {res.BlankDimensionMm:0.#} мм";
-            CastKpiAllow.Text = $"Загальний припуск: {res.TotalAllowanceMm:0.#} мм";
-            CastKpiTol.Text = $"Допуск: ±{res.DimToleranceMm / 2.0:0.##} мм";
+            CastKpiBlankDim.Text = Loc.T("cs.x0913", $"{res.BlankDimensionMm:0.#}");
+            CastKpiAllow.Text = Loc.T("cs.x0508", $"{res.TotalAllowanceMm:0.#}");
+            CastKpiTol.Text = Loc.T("cs.x0485", $"{res.DimToleranceMm / 2.0:0.##}");
             CastResultBox.Text = res.Summary;
         }
 
         #endregion
 
-        #region Tab 3: Поковка (ГОСТ 7505-89)
+        #region Tab 3: Forging (GOST 7505-89)
 
         private void InitForgingTab()
         {
@@ -508,15 +508,15 @@ namespace ToolArmory
             var res = TechForgingCalculator.Calculate(
                 mass, steelIdx, accIdx, compIdx, dim, isOuter, isLenDiam, raIdx, twoSided);
 
-            ForgKpiIndex.Text = $"Індекс: {res.InitialIndex}";
-            ForgKpiDim.Text = $"Розмір поковки: {res.ForgingDimMm:0.#} мм";
-            ForgKpiDraft.Text = $"Ухили: {res.OuterDraftDeg:0.#}° / {res.InnerDraftDeg:0.#}°";
+            ForgKpiIndex.Text = Loc.T("cs.x0317", res.InitialIndex);
+            ForgKpiDim.Text = Loc.T("cs.x0915", $"{res.ForgingDimMm:0.#}");
+            ForgKpiDraft.Text = Loc.T("cs.x1070", $"{res.OuterDraftDeg:0.#}", $"{res.InnerDraftDeg:0.#}");
             ForgResultBox.Text = res.Summary;
         }
 
         #endregion
 
-        #region Tab 4: Трудомісткість мехобробки
+        #region Tab 4: Machining Labor Time
 
         private void InitLaborTab()
         {
@@ -583,22 +583,22 @@ namespace ToolArmory
 
             var res = TechLaborCalculator.Calculate(opIdx, rate, len, diam, passes, batch, machines, fund);
 
-            LaborKpiTime.Text = $"Штучний час: {res.PieceTimeMin:0.##} хв";
-            LaborKpiCost.Text = $"Вартість/шт: {res.CostPerPiece:0.##} у.о.";
-            LaborKpiKzo.Text = $"Кзо: {res.Kzo:0.###}";
+            LaborKpiTime.Text = Loc.T("cs.x1153", $"{res.PieceTimeMin:0.##}");
+            LaborKpiCost.Text = Loc.T("cs.x0352", $"{res.CostPerPiece:0.##}");
+            LaborKpiKzo.Text = Loc.T("cs.x0562", $"{res.Kzo:0.###}");
             LaborResultBox.Text = res.Summary;
         }
 
         #endregion
 
-        #region Tab 5: Вартість (Собівартість)
+        #region Tab 5: Manufacturing Cost
 
         private void InitCostTab()
         {
             CostBlankMethod1.ItemsSource = TechCostCalculator.BlankMethods;
             CostBlankMethod2.ItemsSource = TechCostCalculator.BlankMethods;
-            CostBlankMethod1.SelectedIndex = 0; // Прокат
-            CostBlankMethod2.SelectedIndex = 7; // Штампування
+            CostBlankMethod1.SelectedIndex = 0; // Rolled stock
+            CostBlankMethod2.SelectedIndex = 7; // Drop forging / stamping
         }
 
         private void CostParam_Changed(object sender, EventArgs e)
@@ -635,9 +635,9 @@ namespace ToolArmory
             double c2 = TechCostCalculator.CalcBlankCost(b2);
             double diffB = Math.Round(c1 - c2, 2);
             CostBlankResultText.Text =
-                $"• Варіант 1: {c1:0.##} грн/шт | Варіант 2: {c2:0.##} грн/шт\n" +
-                $"• Різниця: {Math.Abs(diffB):0.##} грн/шт (вигідніший {(c1 <= c2 ? "Варіант 1" : "Варіант 2")})\n" +
-                $"• Річна економія ({batch} шт): {Math.Abs(diffB) * batch:0.##} грн";
+                Loc.T("cs.x1187", $"{c1:0.##}", $"{c2:0.##}") +
+                Loc.T("cs.n.cost_diff", $"{Math.Abs(diffB):0.##}", c1 <= c2 ? Loc.T("cs.n.opt1") : Loc.T("cs.n.opt2")) +
+                Loc.T("cs.x1349", batch, $"{Math.Abs(diffB) * batch:0.##}");
 
             var o1 = new OpCostVariant
             {
@@ -660,9 +660,9 @@ namespace ToolArmory
             double op2 = TechCostCalculator.CalcOpCostPerPiece(o2);
             double diffO = Math.Round(op1 - op2, 2);
             CostOpResultText.Text =
-                $"• Варіант 1: {op1:0.##} грн/шт | Варіант 2: {op2:0.##} грн/шт\n" +
-                $"• Різниця: {Math.Abs(diffO):0.##} грн/шт (вигідніший {(op1 <= op2 ? "Варіант 1" : "Варіант 2")})\n" +
-                $"• Річний економічний ефект ({batch} шт): {Math.Abs(diffO) * batch:0.##} грн";
+                Loc.T("cs.x1187", $"{op1:0.##}", $"{op2:0.##}") +
+                Loc.T("cs.n.cost_diff", $"{Math.Abs(diffO):0.##}", op1 <= op2 ? Loc.T("cs.n.opt1") : Loc.T("cs.n.opt2")) +
+                Loc.T("cs.x1350", batch, $"{Math.Abs(diffO) * batch:0.##}");
         }
 
         #endregion
@@ -680,7 +680,7 @@ namespace ToolArmory
         private void CsPreset_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (!_initialized || _updatingCsPreset) return;
-            if (CsPresetCombo.SelectedItem is not ScrewFastenerPreset preset || preset.Name == "Власний розмір") return;
+            if (CsPresetCombo.SelectedItem is not ScrewFastenerPreset preset || preset.Name == Loc.T("cs.x0407")) return;
 
             _updatingCsPreset = true;
             try
@@ -733,8 +733,8 @@ namespace ToolArmory
                 CsExtraDepthPanel.Visibility = type == CountersinkType.Countersink ? Visibility.Collapsed : Visibility.Visible;
             if (CsExtraDepthLabel != null)
                 CsExtraDepthLabel.Text = type == CountersinkType.Counterbore
-                    ? "Глибина цековки H, мм:"
-                    : "Додаткове циліндричне заглиблення h₀, мм:";
+                    ? Loc.T("cs.x0441")
+                    : Loc.T("cs.x0483");
 
             double t = ParseD(CsThicknessBox.Text, 4.0);
             double d = ParseD(CsHoleDiaBox.Text, 4.5);
@@ -765,17 +765,17 @@ namespace ToolArmory
             }
 
             CsDetailsText.Text =
-                $"• Товщина деталі t:         {res.PlateThicknessMm:0.##} мм\n" +
-                $"• Наскрізний отвір d:       Ø{res.ThroughHoleMm:0.##} мм\n" +
-                $"• Зовнішній діаметр D:      Ø{res.OuterDiameterMm:0.##} мм\n" +
+                Loc.T("cs.x1367", $"{res.PlateThicknessMm:0.##}") +
+                Loc.T("cs.x1286", $"{res.ThroughHoleMm:0.##}") +
+                Loc.T("cs.x1257", $"{res.OuterDiameterMm:0.##}") +
                 (type == CountersinkType.Counterbore
-                    ? $"• Глибина цековки H:        {res.TotalCutDepthMm:0.###} мм\n"
-                    : $"• Глибина конуса (α={res.AngleDeg:0.#}°): {res.ConeDepthMm:0.###} мм\n" +
-                      (res.ExtraDepthMm > 0 ? $"• Циліндричне заглибл. h₀:  {res.ExtraDepthMm:0.###} мм\n" : "") +
-                      $"• Загальна глибина вибірки: {res.TotalCutDepthMm:0.###} мм\n") +
-                $"• Залишок тіла (стінки):    {res.RemainingBodyMm:0.###} мм ({res.RemainingPercent:0.#}%)\n" +
-                $"• Позначення ГОСТ 2.318:    {(type == CountersinkType.Counterbore ? $"Ø{res.ThroughHoleMm:0.##}; цек. Ø{res.OuterDiameterMm:0.##} глиб. {res.TotalCutDepthMm:0.#}" : $"Ø{res.ThroughHoleMm:0.##}; зенк. Ø{res.OuterDiameterMm:0.##}×{res.AngleDeg:0.#}°")}\n" +
-                $"• Позначення ISO 15786:     {(type == CountersinkType.Counterbore ? $"Ø{res.ThroughHoleMm:0.##} / ⌴ Ø{res.OuterDiameterMm:0.##} ↓{res.TotalCutDepthMm:0.#}" : $"Ø{res.ThroughHoleMm:0.##} / ⌵ Ø{res.OuterDiameterMm:0.##}×{res.AngleDeg:0.#}°")}";
+                    ? Loc.T("cs.x1218", $"{res.TotalCutDepthMm:0.###}")
+                    : Loc.T("cs.x1217", $"{res.AngleDeg:0.#}", $"{res.ConeDepthMm:0.###}") +
+                      (res.ExtraDepthMm > 0 ? Loc.T("cs.x1379", $"{res.ExtraDepthMm:0.###}") : "") +
+                      Loc.T("cs.x1238", $"{res.TotalCutDepthMm:0.###}")) +
+                Loc.T("cs.x1245", $"{res.RemainingBodyMm:0.###}", $"{res.RemainingPercent:0.#}") +
+                (type == CountersinkType.Counterbore ? Loc.T("cs.n.cs_gost_cb", $"{res.ThroughHoleMm:0.##}", $"{res.OuterDiameterMm:0.##}", $"{res.TotalCutDepthMm:0.#}") : Loc.T("cs.n.cs_gost_cs", $"{res.ThroughHoleMm:0.##}", $"{res.OuterDiameterMm:0.##}", $"{res.AngleDeg:0.#}")) +
+                Loc.T("cs.x1316", (type == CountersinkType.Counterbore ? $"Ø{res.ThroughHoleMm:0.##} / ⌴ Ø{res.OuterDiameterMm:0.##} ↓{res.TotalCutDepthMm:0.#}" : $"Ø{res.ThroughHoleMm:0.##} / ⌵ Ø{res.OuterDiameterMm:0.##}×{res.AngleDeg:0.#}°"));
 
             DrawCountersinkDiagram(res);
         }
@@ -878,7 +878,7 @@ namespace ToolArmory
             {
                 double remX = cx + halfHole + 14;
                 var remBrush = res.IsThinWarning ? Brushes.DarkOrange : Brushes.ForestGreen;
-                DrawDimLine(CsCanvas, remX, cutY, remX, botY, $"Залишок {res.RemainingBodyMm:0.##} мм", remBrush);
+                DrawDimLine(CsCanvas, remX, cutY, remX, botY, Loc.T("cs.x0515", $"{res.RemainingBodyMm:0.##}"), remBrush);
             }
         }
 
@@ -926,25 +926,25 @@ namespace ToolArmory
 
             if (cat == 0) // Hole
             {
-                MvnSubModeLabel.Text = "Тип отвору:";
-                MvnSubModeCombo.Items.Add("Усі (під різьбу, кріплення, свердло)");
-                MvnSubModeCombo.Items.Add("Отвір під нарізання різьби");
-                MvnSubModeCombo.Items.Add("Вільний отвір під болт (DIN EN 20273)");
+                MvnSubModeLabel.Text = Loc.T("cs.x0989");
+                MvnSubModeCombo.Items.Add(Loc.T("cs.x1066"));
+                MvnSubModeCombo.Items.Add(Loc.T("cs.x0763"));
+                MvnSubModeCombo.Items.Add(Loc.T("cs.x0436"));
             }
             else if (cat == 1) // Thread
             {
-                MvnSubModeLabel.Text = "Що виміряно:";
-                MvnSubModeCombo.Items.Add("Зовнішній діаметр різьби (болт/вал)");
-                MvnSubModeCombo.Items.Add("Внутрішній діаметр отвору під різьбу");
+                MvnSubModeLabel.Text = Loc.T("cs.x1156");
+                MvnSubModeCombo.Items.Add(Loc.T("cs.x0549"));
+                MvnSubModeCombo.Items.Add(Loc.T("cs.x0412"));
             }
             else // Sheet metal
             {
-                MvnSubModeLabel.Text = "Тип прокату / матеріалу:";
-                MvnSubModeCombo.Items.Add("Холоднокатана сталь (EN 10131)");
-                MvnSubModeCombo.Items.Add("Гарячокатана сталь (EN 10051)");
-                MvnSubModeCombo.Items.Add("Нержавійка (EN 10088-2)");
-                MvnSubModeCombo.Items.Add("Алюміній");
-                MvnSubModeCombo.Items.Add("Оцинкована сталь (+~0.03 мм цинку)");
+                MvnSubModeLabel.Text = Loc.T("cs.x0990");
+                MvnSubModeCombo.Items.Add(Loc.T("cs.x1085"));
+                MvnSubModeCombo.Items.Add(Loc.T("cs.x0440"));
+                MvnSubModeCombo.Items.Add(Loc.T("cs.x0719"));
+                MvnSubModeCombo.Items.Add(Loc.T("cs.x0326"));
+                MvnSubModeCombo.Items.Add(Loc.T("cs.x0766"));
             }
             MvnSubModeCombo.SelectedIndex = 0;
         }
@@ -963,7 +963,7 @@ namespace ToolArmory
             if (measured <= 0)
             {
                 MvnGrid.ItemsSource = null;
-                MvnBestText.Text = "Введіть коректний виміряний розмір (> 0 мм).";
+                MvnBestText.Text = Loc.T("cs.x0353");
                 return;
             }
 
@@ -982,14 +982,14 @@ namespace ToolArmory
             {
                 var best = rows[0];
                 MvnBestText.Text =
-                    $"Я наміряв: {measured:0.###} мм\n" +
-                    $"Має бути:  {best.ShouldBeText} ({best.StandardName})\n" +
-                    $"Різниця:   {best.DeltaText}\n" +
-                    $"Висновок:  {best.Verdict}";
+                    Loc.T("cs.x1160", $"{measured:0.###}") +
+                    Loc.T("cs.x0668", best.ShouldBeText, best.StandardName) +
+                    Loc.T("cs.x0920", best.DeltaText) +
+                    Loc.T("cs.x0400", best.Verdict);
             }
             else
             {
-                MvnBestText.Text = "Збігів не знайдено.";
+                MvnBestText.Text = Loc.T("cs.x0535");
             }
         }
 

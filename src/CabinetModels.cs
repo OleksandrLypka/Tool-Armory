@@ -5,14 +5,14 @@ using System.Windows;
 
 namespace ToolArmory
 {
-    /// <summary>Тип замка для дверцят поверхової шафи.</summary>
+    /// <summary>Lock type for floor distribution cabinet door.</summary>
     public enum CabinetLockType
     {
-        CamKeyed,       // Кулачковий з ключем (поштовий/секретний)
-        CamTriangle,    // Поворотний метелик під тригранник (8 мм)
-        CamSlotted,     // Під пряму викрутку / монету
-        MagneticLatch,  // Магнітна защіпка (натискна)
-        None            // Без замка (вільне відкривання / глуха)
+        CamKeyed,       // Keyed cam lock
+        CamTriangle,    // Quarter-turn triangle key lock (8 mm)
+        CamSlotted,     // Slotted / coin quarter-turn latch
+        MagneticLatch,  // Magnetic push latch
+        None            // No lock (free opening / blank panel)
     }
 
     /// <summary>Configuration parameters for multi-compartment floor electrical/meter enclosure.</summary>
@@ -32,19 +32,19 @@ namespace ToolArmory
         public double InsideBendRadiusMm { get; set; } = 1.0;   // Inside bend radius R (mm)
         public double DoorFlangeHeightMm { get; set; } = 15.0;  // Door flange hem / bend height (mm)
 
-        // Per-door lock settings ("яка буде на кожну дверку")
-        // 1. Верхні дверцята (автоматика)
+        // Per-door lock settings
+        // 1. Upper door (breakers / switchgear)
         public CabinetLockType TopDoorLockType { get; set; } = CabinetLockType.CamTriangle;
         public int TopDoorLockCount { get; set; } = 1;          // 0, 1, 2
 
-        // 2. Дверцята обліку (лічильники - основні)
+        // 2. Metering door (main energy meters)
         public CabinetLockType MainDoorLockType { get; set; } = CabinetLockType.CamKeyed;
         public int MainDoorLockCount { get; set; } = 1;         // 1, 2
         public int LockPlacementMode { get; set; } = 0;         // 0: Center, 1: 2 locks (Top & Bottom), 2: Bottom
         public double LockEdgeOffsetMm { get; set; } = 25.0;    // Offset from opening door edge (mm)
         public double LockVerticalOffsetMm { get; set; } = 150; // Vertical offset from edge (mm)
 
-        // 3. Стоякові дверцята (слабкострумка)
+        // 3. Riser door (low-voltage compartment)
         public CabinetLockType RiserDoorLockType { get; set; } = CabinetLockType.CamKeyed;
         public int RiserDoorLockCount { get; set; } = 1;        // 0, 1, 2
 
@@ -56,7 +56,7 @@ namespace ToolArmory
         public double RiserDoorW { get; set; } = 180;
         public bool RiserIsOnRight { get; set; } = true;
 
-        // 4. Силовий канал (лівий вертикальний відсік під автоматами, поруч з електролічильником)
+        // 4. Power channel (left vertical compartment below breakers, beside meter)
         public bool HasPowerChannelDoor { get; set; } = false;
         public double PowerChannelW { get; set; } = 200;
         public CabinetLockType PowerChannelLockType { get; set; } = CabinetLockType.CamTriangle;
@@ -67,20 +67,20 @@ namespace ToolArmory
         public int MeterColumns { get; set; } = 3;  // Columns in grid (1 to 5)
         public bool FillByColumns { get; set; } = false; // true: top-to-bottom in columns, false: left-to-right in rows
 
-        // Meter body dimensions (Фізичний прилад обліку)
+        // Meter body dimensions (physical metering unit)
         public string MeterModelName { get; set; } = "AD11A.1-7-1";
-        public double MeterBodyW { get; set; } = 127.0;         // Ширина корпусу лічильника (мм)
-        public double MeterBodyH { get; set; } = 213.0;         // Висота корпусу лічильника (мм)
-        public double MeterBodyDepth { get; set; } = 62.0;      // Глибина корпусу лічильника (мм)
+        public double MeterBodyW { get; set; } = 127.0;         // Meter body width (mm)
+        public double MeterBodyH { get; set; } = 213.0;         // Meter body height (mm)
+        public double MeterBodyDepth { get; set; } = 62.0;      // Meter body depth (mm)
 
-        // Window cutout in sheet metal (Оглядовий отвір у металі)
-        public double CutoutW { get; set; } = 90.0;             // Ширина просічки в дверях (мм)
-        public double CutoutH { get; set; } = 70.0;             // Висота просічки в дверях (мм)
+        // Window cutout in sheet metal
+        public double CutoutW { get; set; } = 90.0;             // Door window cutout width (mm)
+        public double CutoutH { get; set; } = 70.0;             // Door window cutout height (mm)
 
-        // Inspection glass (Оглядове скло)
-        public double GlassW { get; set; } = 130.0;             // Ширина скла (мм)
-        public double GlassH { get; set; } = 110.0;             // Висота скла (мм)
-        public double GlassThicknessMm { get; set; } = 4.0;     // Товщина скла (мм)
+        // Inspection glass
+        public double GlassW { get; set; } = 130.0;             // Glass width (mm)
+        public double GlassH { get; set; } = 110.0;             // Glass height (mm)
+        public double GlassThicknessMm { get; set; } = 4.0;     // Glass thickness (mm)
 
         // Grid spacing and margins on the main door
         public double GridGapX { get; set; } = 40;              // Gap between window cutouts horizontally (mm)
@@ -91,7 +91,7 @@ namespace ToolArmory
         public double MarginSides { get; set; } = 35;          // Side margin from left/right of main door (mm)
 
         // Project / Batch linkage
-        public string LinkedItemName { get; set; } = "";       // e.g. "Група №1 (7 ніш)"
+        public string LinkedItemName { get; set; } = "";       // e.g. "Group #1 (7 niches)"
         public int BatchCount { get; set; } = 1;               // Number of identical cabinets in batch
 
         // Adhesive tape
@@ -101,12 +101,12 @@ namespace ToolArmory
         /// <summary>Helper method: Format Ukrainian human-readable lock name.</summary>
         public static string GetLockTypeName(CabinetLockType type) => type switch
         {
-            CabinetLockType.CamKeyed => "Кулачковий з ключем (поштовий)",
-            CabinetLockType.CamTriangle => "Поворотний метелик під тригранник (8 мм)",
-            CabinetLockType.CamSlotted => "Під викрутку / монету",
-            CabinetLockType.MagneticLatch => "Магнітна защіпка (натискна)",
-            CabinetLockType.None => "Без замка",
-            _ => "Невідомий"
+            CabinetLockType.CamKeyed => Loc.T("ui.x416"),
+            CabinetLockType.CamTriangle => Loc.T("cs.x0791"),
+            CabinetLockType.CamSlotted => Loc.T("ui.x524"),
+            CabinetLockType.MagneticLatch => Loc.T("cs.x0660"),
+            CabinetLockType.None => Loc.T("ui.x203"),
+            _ => Loc.T("cs.x0714")
         };
 
         /// <summary>Calculates auto-fit gaps so that elements fit within door boundaries without exceeding them.</summary>
@@ -231,7 +231,7 @@ namespace ToolArmory
             if (cols > 1 && bom.EffectiveGapX < bom.MinRecommendedGapX - 0.5)
             {
                 bom.GlassOverlapCollision = true;
-                bom.GlassCollisionMessage = $"Зазор між вікнами ({bom.EffectiveGapX:0.#} мм) менший за подвійний напуск скла ({bom.MinRecommendedGapX:0.#} мм). Скла на внутрішній стороні дверцят накладатимуться!";
+                bom.GlassCollisionMessage = Loc.T("cs.x0511", $"{bom.EffectiveGapX:0.#}", $"{bom.MinRecommendedGapX:0.#}");
             }
 
             // 2. Does the meter physical body fit vertically behind the door without overlapping DIN rails?
@@ -239,7 +239,7 @@ namespace ToolArmory
             if (rows > 1 && meterPitchY < MeterBodyH - 0.5)
             {
                 bom.MeterPitchCollision = true;
-                bom.MeterPitchMessage = $"Вертикальний крок віконець ({meterPitchY:0.#} мм) менший за висоту лічильника ({MeterBodyH:0} мм, {MeterModelName}). Прилади не помістяться вертикально на DIN-рейках!";
+                bom.MeterPitchMessage = Loc.T("cs.x0368", $"{meterPitchY:0.#}", $"{MeterBodyH:0}", MeterModelName);
             }
 
             // Sheet metal flat pattern & bending calculations (90 deg air bend)
@@ -342,7 +342,7 @@ namespace ToolArmory
                 }
             }
 
-            // 4. Power channel door locks (Силовий канал)
+            // 4. Power channel door locks
             if (HasPowerChannelDoor && PowerChannelLockType != CabinetLockType.None && PowerChannelLockCount > 0)
             {
                 double pLockX = bom.PowerChannelW - LockEdgeOffsetMm;
@@ -376,7 +376,7 @@ namespace ToolArmory
             doors++; // Main door
             bom.HingesCount = doors * 2;
 
-            // Batch calculations (на партію з BatchCount шаф)
+            // Batch calculations (for BatchCount cabinets)
             int batch = Math.Max(1, BatchCount);
             bom.BatchCount = batch;
             bom.BatchMeterCount = MeterCount * batch;
@@ -493,100 +493,100 @@ namespace ToolArmory
         {
             var sb = new StringBuilder();
             sb.AppendLine("════════════════════════════════════════════════════════════════");
-            sb.AppendLine(" СПЕЦИФІКАЦІЯ: ШАФА ПОВЕРХОВА (ОБЛІК ТА КОМУТАЦІЯ)");
+            sb.AppendLine(Loc.T("cs.x0038"));
             sb.AppendLine("════════════════════════════════════════════════════════════════");
             if (!string.IsNullOrWhiteSpace(cfg.LinkedItemName))
             {
-                sb.AppendLine($"• Прив'язка до проекту: {cfg.LinkedItemName}");
+                sb.AppendLine(Loc.T("cs.x1324", cfg.LinkedItemName));
             }
-            sb.AppendLine($"• Габарити шафи (Ш×В×Г): {cfg.CabinetW:0} × {cfg.CabinetH:0} × {cfg.CabinetDepth:0} мм");
-            sb.AppendLine($"• Лиштва по периметру: {cfg.FlangeWidth:0} мм");
-            sb.AppendLine($"• Світловий отвір каркаса: {InnerFrameW:0} × {InnerFrameH:0} мм");
-            sb.AppendLine($"• Кількість однакових шаф у партії: {BatchCount} шт.");
+            sb.AppendLine(Loc.T("cs.x1216", $"{cfg.CabinetW:0}", $"{cfg.CabinetH:0}", $"{cfg.CabinetDepth:0}"));
+            sb.AppendLine(Loc.T("cs.x1269", $"{cfg.FlangeWidth:0}"));
+            sb.AppendLine(Loc.T("cs.x1351", $"{InnerFrameW:0}", $"{InnerFrameH:0}"));
+            sb.AppendLine(Loc.T("cs.x1265", BatchCount));
             sb.AppendLine();
-            sb.AppendLine("── ЛИСТОВИЙ МЕТАЛ ТА РОЗГОРТКА ЗАГОТОВОК ───────────────────────");
-            sb.AppendLine($"• Товщина металу дверей: {cfg.DoorThicknessMm:0.##} мм (за замовчуванням 0.8 мм)");
-            sb.AppendLine($"• Товщина металу корпусу: {cfg.BodyThicknessMm:0.##} мм");
-            sb.AppendLine($"• K-фактор згинання: {cfg.KFactor:0.##} | Радіус R: {cfg.InsideBendRadiusMm:0.#} мм");
-            sb.AppendLine($"• Припуск на згин (BA): {DoorBendAllowanceMm:0.##} мм | Зменшення згину (BD): {DoorBendDeductionMm:0.##} мм");
-            sb.AppendLine($"• Розгортка дверей обліку: {MainDoorBlankW:0.#} × {MainDoorBlankH:0.#} мм (вага: ~{MainDoorWeightKg:0.##} кг)");
+            sb.AppendLine(Loc.T("cs.x1399"));
+            sb.AppendLine(Loc.T("cs.x1369", $"{cfg.DoorThicknessMm:0.##}"));
+            sb.AppendLine(Loc.T("cs.x1371", $"{cfg.BodyThicknessMm:0.##}"));
+            sb.AppendLine(Loc.T("cs.x1174", $"{cfg.KFactor:0.##}", $"{cfg.InsideBendRadiusMm:0.#}"));
+            sb.AppendLine(Loc.T("cs.x1328", $"{DoorBendAllowanceMm:0.##}", $"{DoorBendDeductionMm:0.##}"));
+            sb.AppendLine(Loc.T("cs.x1341", $"{MainDoorBlankW:0.#}", $"{MainDoorBlankH:0.#}", $"{MainDoorWeightKg:0.##}"));
             if (cfg.HasTopDoor)
-                sb.AppendLine($"• Розгортка верхніх дверей: {TopDoorBlankW:0.#} × {TopDoorBlankH:0.#} мм (вага: ~{TopDoorWeightKg:0.##} кг)");
+                sb.AppendLine(Loc.T("cs.x1339", $"{TopDoorBlankW:0.#}", $"{TopDoorBlankH:0.#}", $"{TopDoorWeightKg:0.##}"));
             if (cfg.HasRiserDoor)
-                sb.AppendLine($"• Розгортка стоякових дверей: {RiserDoorBlankW:0.#} × {RiserDoorBlankH:0.#} мм (вага: ~{RiserDoorWeightKg:0.##} кг)");
+                sb.AppendLine(Loc.T("cs.x1344", $"{RiserDoorBlankW:0.#}", $"{RiserDoorBlankH:0.#}", $"{RiserDoorWeightKg:0.##}"));
             if (cfg.HasPowerChannelDoor)
-                sb.AppendLine($"• Розгортка дверей силового каналу: {PowerChannelBlankW:0.#} × {PowerChannelBlankH:0.#} мм (вага: ~{PowerChannelWeightKg:0.##} кг)");
-            sb.AppendLine($"• Вага металу на 1 шафу: двері ~{TotalDoorsWeightKg:0.#} кг, корпус ~{BodyWeightKg:0.#} кг, разом ~{TotalEnclosureWeightKg:0.#} кг");
+                sb.AppendLine(Loc.T("cs.x1342", $"{PowerChannelBlankW:0.#}", $"{PowerChannelBlankH:0.#}", $"{PowerChannelWeightKg:0.##}"));
+            sb.AppendLine(Loc.T("cs.x1185", $"{TotalDoorsWeightKg:0.#}", $"{BodyWeightKg:0.#}", $"{TotalEnclosureWeightKg:0.#}"));
             sb.AppendLine();
-            sb.AppendLine("── ДВЕРЦЯТА ТА ІНДИВІДУАЛЬНІ ЗАМКИ («ЯКА БУДЕ») ────────────────");
+            sb.AppendLine(Loc.T("cs.x1396"));
             if (cfg.HasTopDoor)
             {
-                sb.AppendLine($"1. Верхні дверцята (автоматика): {TopDoorW:0} × {TopDoorH:0} мм");
-                sb.AppendLine($"   - Тип замка: {CabinetConfig.GetLockTypeName(cfg.TopDoorLockType)} ({TopDoorLockPositions.Count} шт.)");
+                sb.AppendLine(Loc.T("cs.x0050", $"{TopDoorW:0}", $"{TopDoorH:0}"));
+                sb.AppendLine(Loc.T("cs.x0003", CabinetConfig.GetLockTypeName(cfg.TopDoorLockType), TopDoorLockPositions.Count));
                 for (int i = 0; i < TopDoorLockPositions.Count; i++)
-                    sb.AppendLine($"     Точка №{i + 1}: X = {TopDoorLockPositions[i].X:0.#} мм, Y = {TopDoorLockPositions[i].Y:0.#} мм");
+                    sb.AppendLine(Loc.T("cs.x0001", i + 1, $"{TopDoorLockPositions[i].X:0.#}", $"{TopDoorLockPositions[i].Y:0.#}"));
             }
-            sb.AppendLine($"2. Дверцята обліку (лічильники): {MainDoorW:0} × {MainDoorH:0} мм");
-            sb.AppendLine($"   - Тип замка: {CabinetConfig.GetLockTypeName(cfg.MainDoorLockType)} ({MainDoorLockPositions.Count} шт., відступ від краю {cfg.LockEdgeOffsetMm:0.#} мм)");
+            sb.AppendLine(Loc.T("cs.x0076", $"{MainDoorW:0}", $"{MainDoorH:0}"));
+            sb.AppendLine(Loc.T("cs.x0004", CabinetConfig.GetLockTypeName(cfg.MainDoorLockType), MainDoorLockPositions.Count, $"{cfg.LockEdgeOffsetMm:0.#}"));
             for (int i = 0; i < MainDoorLockPositions.Count; i++)
-                sb.AppendLine($"     Точка №{i + 1}: X = {MainDoorLockPositions[i].X:0.#} мм, Y = {MainDoorLockPositions[i].Y:0.#} мм");
+                sb.AppendLine(Loc.T("cs.x0001", i + 1, $"{MainDoorLockPositions[i].X:0.#}", $"{MainDoorLockPositions[i].Y:0.#}"));
             if (cfg.HasRiserDoor)
             {
-                sb.AppendLine($"3. Стоякові дверцята (слабкострумка): {RiserW:0} × {RiserH:0} мм (розташування: {(cfg.RiserIsOnRight ? "праворуч" : "ліворуч")})");
-                sb.AppendLine($"   - Тип замка: {CabinetConfig.GetLockTypeName(cfg.RiserDoorLockType)} ({RiserDoorLockPositions.Count} шт.)");
+                sb.AppendLine(Loc.T("cs.n.riser_door", $"{RiserW:0}", $"{RiserH:0}", cfg.RiserIsOnRight ? Loc.T("cs.n.right") : Loc.T("cs.n.left")));
+                sb.AppendLine(Loc.T("cs.x0003", CabinetConfig.GetLockTypeName(cfg.RiserDoorLockType), RiserDoorLockPositions.Count));
                 for (int i = 0; i < RiserDoorLockPositions.Count; i++)
-                    sb.AppendLine($"     Точка №{i + 1}: X = {RiserDoorLockPositions[i].X:0.#} мм, Y = {RiserDoorLockPositions[i].Y:0.#} мм");
+                    sb.AppendLine(Loc.T("cs.x0001", i + 1, $"{RiserDoorLockPositions[i].X:0.#}", $"{RiserDoorLockPositions[i].Y:0.#}"));
             }
             sb.AppendLine();
-            sb.AppendLine("── ПАРАМЕТРИ ЕЛЕМЕНТІВ (ЛІЧИЛЬНИК, ОТВІР, СКЛО) ───────────────");
-            sb.AppendLine($"• Прилад обліку: {cfg.MeterModelName} — габарити корпусу {MeterBodyW:0} × {MeterBodyH:0} × {MeterBodyDepth:0} мм");
-            sb.AppendLine($"• Кількість приладів обліку: {cfg.MeterCount} шт. ({ColsCount} кол. × {RowsCount} ряд.)");
-            sb.AppendLine($"• Просічка в металі дверей (отвір під дисплей): {CutoutW:0} × {CutoutH:0} мм");
-            sb.AppendLine($"• Оглядове скло (поклейка зсередини): {GlassW:0} × {GlassH:0} × {GlassThicknessMm:0.#} мм — {cfg.MeterCount} шт.");
-            sb.AppendLine($"• Напуск скла на метал: по {GlassOverlapX:0.#} мм (Ш) та {GlassOverlapY:0.#} мм (В)");
-            sb.AppendLine($"• Загальна площа скла на 1 шафу: {GlassAreaSqM:0.000} м²");
+            sb.AppendLine(Loc.T("cs.x1403"));
+            sb.AppendLine(Loc.T("cs.x1325", cfg.MeterModelName, $"{MeterBodyW:0}", $"{MeterBodyH:0}", $"{MeterBodyDepth:0}"));
+            sb.AppendLine(Loc.T("cs.x1267", cfg.MeterCount, ColsCount, RowsCount));
+            sb.AppendLine(Loc.T("cs.x1332", $"{CutoutW:0}", $"{CutoutH:0}"));
+            sb.AppendLine(Loc.T("cs.x1293", $"{GlassW:0}", $"{GlassH:0}", $"{GlassThicknessMm:0.#}", cfg.MeterCount));
+            sb.AppendLine(Loc.T("cs.x1285", $"{GlassOverlapX:0.#}", $"{GlassOverlapY:0.#}"));
+            sb.AppendLine(Loc.T("cs.x1241", $"{GlassAreaSqM:0.000}"));
             sb.AppendLine();
-            sb.AppendLine("── СІТКА РОЗМІЩЕННЯ ТА ЗАЗОРИ ──────────────────────────────────");
-            sb.AppendLine($"• Зазор між отворами по горизонталі: {EffectiveGapX:0.#} мм {(cfg.AutoDistributeGrid ? "(авто)" : "(ручний)")}");
-            sb.AppendLine($"• Зазор між рядами по вертикалі: {EffectiveGapY:0.#} мм {(cfg.AutoDistributeGrid ? "(авто)" : "(ручний)")}");
-            sb.AppendLine($"• Відступи від країв дверцят: зверху {cfg.MarginTop:0} мм, знизу {cfg.MarginBottom:0} мм, з боків {cfg.MarginSides:0} мм");
-            sb.AppendLine($"• Габарит сітки отворів (Ш×В): {GridW:0} × {GridH:0} мм (макс. доступно: {GridMaxAllowedW:0} × {GridMaxAllowedH:0} мм)");
+            sb.AppendLine(Loc.T("cs.x1406"));
+            sb.AppendLine(Loc.T("cs.n.gap_x", $"{EffectiveGapX:0.#}", cfg.AutoDistributeGrid ? Loc.T("cs.n.auto_p") : Loc.T("cs.n.manual_p")));
+            sb.AppendLine(Loc.T("cs.n.gap_y", $"{EffectiveGapY:0.#}", cfg.AutoDistributeGrid ? Loc.T("cs.n.auto_p") : Loc.T("cs.n.manual_p")));
+            sb.AppendLine(Loc.T("cs.x1213", $"{cfg.MarginTop:0}", $"{cfg.MarginBottom:0}", $"{cfg.MarginSides:0}"));
+            sb.AppendLine(Loc.T("cs.x1214", $"{GridW:0}", $"{GridH:0}", $"{GridMaxAllowedW:0}", $"{GridMaxAllowedH:0}"));
             if (GridExceedsDoor)
             {
-                sb.AppendLine($"  ⚠️ УВАГА: Сітка перевищує межі дверцят на {GridOverflowW:0} мм по ширині та {GridOverflowH:0} мм по висоті!");
+                sb.AppendLine(Loc.T("cs.x0021", $"{GridOverflowW:0}", $"{GridOverflowH:0}"));
             }
             if (GlassOverlapCollision)
             {
-                sb.AppendLine($"  ⚠️ УВАГА: {GlassCollisionMessage}");
+                sb.AppendLine(Loc.T("cs.x0020", GlassCollisionMessage));
             }
             if (MeterPitchCollision)
             {
-                sb.AppendLine($"  ⚠️ УВАГА: {MeterPitchMessage}");
+                sb.AppendLine(Loc.T("cs.x0020", MeterPitchMessage));
             }
             sb.AppendLine();
-            sb.AppendLine("── РОЗРАХУНОК КЛЕЙОВОЇ СТРІЧКИ (СКОТЧУ НА 1 ШАФУ) ─────────");
-            sb.AppendLine($"• Периметр 1 скла: {2 * (GlassW + GlassH):0} мм");
-            sb.AppendLine($"• Витрата на 1 віконце (з запасом +{cfg.TapeMarginMm:0} мм): {TapePerWindowMm:0} мм ({TapePerWindowMm / 1000.0:0.00} м)");
-            sb.AppendLine($"• Загальна витрата стрічки на 1 шафу: {TotalTapeM:0.00} пог. м");
+            sb.AppendLine(Loc.T("cs.x1405"));
+            sb.AppendLine(Loc.T("cs.x1307", $"{2 * (GlassW + GlassH):0}"));
+            sb.AppendLine(Loc.T("cs.x1196", $"{cfg.TapeMarginMm:0}", $"{TapePerWindowMm:0}", $"{TapePerWindowMm / 1000.0:0.00}"));
+            sb.AppendLine(Loc.T("cs.x1237", $"{TotalTapeM:0.00}"));
             sb.AppendLine();
-            sb.AppendLine("── ФУРНІТУРА НА 1 ШАФУ ───────────────────────────────────");
-            sb.AppendLine($"• Всього замків на шафу: {LocksCount} шт.");
-            sb.AppendLine($"• Петлі (приварні/шарнірні): {HingesCount} шт.");
+            sb.AppendLine(Loc.T("cs.x1409"));
+            sb.AppendLine(Loc.T("cs.x1201", LocksCount));
+            sb.AppendLine(Loc.T("cs.x1308", HingesCount));
 
             if (BatchCount > 1)
             {
                 sb.AppendLine();
                 sb.AppendLine("════════════════════════════════════════════════════════════════");
-                sb.AppendLine($" ЗВЕДЕНА ВІДОМІСТЬ МАТЕРІАЛІВ НА ПАРТІЮ ({BatchCount} ШАФ)");
+                sb.AppendLine(Loc.T("cs.x0032", BatchCount));
                 sb.AppendLine("════════════════════════════════════════════════════════════════");
-                sb.AppendLine($"• Всього однакових шаф у партії: {BatchCount} шт.");
-                sb.AppendLine($"• Всього приладів обліку (лічильників): {BatchMeterCount} шт.");
-                sb.AppendLine($"• Оглядове скло {GlassW:0} × {GlassH:0} мм: {BatchGlassCount} шт. ({BatchGlassAreaSqM:0.000} м²)");
-                sb.AppendLine($"• Двостороння клейова стрічка: {BatchTotalTapeM:0.00} пог. м");
-                sb.AppendLine($"• Потрібно рулонів стрічки (по {cfg.TapeRollLengthM:0} м): {BatchTapeRollsNeeded:0} шт.");
-                sb.AppendLine($"• Замки сумарно на партію: {BatchLocksCount} шт.");
-                sb.AppendLine($"• Петлі шарнірні / приварні: {BatchHingesCount} шт.");
-                sb.AppendLine($"• Загальна вага сталі на партію: ~{BatchTotalWeightKg:0.#} кг");
+                sb.AppendLine(Loc.T("cs.x1204", BatchCount));
+                sb.AppendLine(Loc.T("cs.x1207", BatchMeterCount));
+                sb.AppendLine(Loc.T("cs.x1294", $"{GlassW:0}", $"{GlassH:0}", BatchGlassCount, $"{BatchGlassAreaSqM:0.000}"));
+                sb.AppendLine(Loc.T("cs.x1223", $"{BatchTotalTapeM:0.00}"));
+                sb.AppendLine(Loc.T("cs.x1323", $"{cfg.TapeRollLengthM:0}", $"{BatchTapeRollsNeeded:0}"));
+                sb.AppendLine(Loc.T("cs.x1246", BatchLocksCount));
+                sb.AppendLine(Loc.T("cs.x1309", BatchHingesCount));
+                sb.AppendLine(Loc.T("cs.x1236", $"{BatchTotalWeightKg:0.#}"));
             }
             sb.AppendLine("════════════════════════════════════════════════════════════════");
             return sb.ToString();
@@ -597,10 +597,10 @@ namespace ToolArmory
         {
             var sb = new StringBuilder();
             sb.AppendLine("════════════════════════════════════════════════════════════════");
-            sb.AppendLine(" ЗВЕДЕНИЙ РОЗРАХУНОК ПОВЕРХОВИХ ШАФ ДЛЯ ВСЬОГО ПРОЕКТУ");
+            sb.AppendLine(Loc.T("cs.x0033"));
             sb.AppendLine("════════════════════════════════════════════════════════════════");
-            sb.AppendLine($"Дата формування: {DateTime.Now:yyyy-MM-dd HH:mm}");
-            sb.AppendLine($"Всього груп типорозмірів у проекті: {groups.Count}");
+            sb.AppendLine(Loc.T("cs.x0451", $"{DateTime.Now:yyyy-MM-dd HH:mm}"));
+            sb.AppendLine(Loc.T("cs.x0414", groups.Count));
 
             int grandTotalCabinets = 0;
             int grandTotalMeters = 0;
@@ -676,28 +676,28 @@ namespace ToolArmory
                 grandTotalWeight += bom.BatchTotalWeightKg;
 
                 sb.AppendLine();
-                sb.AppendLine($"── ТИПОРОЗМІР №{i + 1}: {g.BoxW:0} × {g.BoxH:0} × {cfg.CabinetDepth:0} мм ({g.Niches.Count} ШАФ) ─────────");
-                sb.AppendLine($"• Ніші: {string.Join(", ", g.Niches.ConvertAll(n => $"({n.Entrance}.{n.NicheNo})"))}");
-                sb.AppendLine($"• Розгортка дверей (лист {cfg.DoorThicknessMm:0.##} мм): облік {bom.MainDoorBlankW:0}×{bom.MainDoorBlankH:0} мм, верх {bom.TopDoorBlankW:0}×{bom.TopDoorBlankH:0} мм, стояк {bom.RiserDoorBlankW:0}×{bom.RiserDoorBlankH:0} мм");
-                sb.AppendLine($"• Замки: облік — {CabinetConfig.GetLockTypeName(cfg.MainDoorLockType)}, верх — {CabinetConfig.GetLockTypeName(cfg.TopDoorLockType)}, стояк — {CabinetConfig.GetLockTypeName(cfg.RiserDoorLockType)}");
-                sb.AppendLine($"• Скло {cfg.GlassW:0}×{cfg.GlassH:0} мм: {bom.BatchGlassCount} шт. ({bom.BatchGlassAreaSqM:0.000} м²)");
-                sb.AppendLine($"• Стрічка двостороння: {bom.BatchTotalTapeM:0.0} м ({bom.BatchTapeRollsNeeded:0} рул. по {cfg.TapeRollLengthM:0}м)");
-                sb.AppendLine($"• Фурнітура: замки сумарно — {bom.BatchLocksCount} шт., петлі — {bom.BatchHingesCount} шт.");
+                sb.AppendLine(Loc.T("cs.x1407", i + 1, $"{g.BoxW:0}", $"{g.BoxH:0}", $"{cfg.CabinetDepth:0}", g.Niches.Count));
+                sb.AppendLine(Loc.T("cs.x1289", string.Join(", ", g.Niches.ConvertAll(n => $"({n.Entrance}.{n.NicheNo})"))));
+                sb.AppendLine(Loc.T("cs.x1340", $"{cfg.DoorThicknessMm:0.##}", $"{bom.MainDoorBlankW:0}", $"{bom.MainDoorBlankH:0}", $"{bom.TopDoorBlankW:0}", $"{bom.TopDoorBlankH:0}", $"{bom.RiserDoorBlankW:0}", $"{bom.RiserDoorBlankH:0}"));
+                sb.AppendLine(Loc.T("cs.x1249", CabinetConfig.GetLockTypeName(cfg.MainDoorLockType), CabinetConfig.GetLockTypeName(cfg.TopDoorLockType), CabinetConfig.GetLockTypeName(cfg.RiserDoorLockType)));
+                sb.AppendLine(Loc.T("cs.x1354", $"{cfg.GlassW:0}", $"{cfg.GlassH:0}", bom.BatchGlassCount, $"{bom.BatchGlassAreaSqM:0.000}"));
+                sb.AppendLine(Loc.T("cs.x1362", $"{bom.BatchTotalTapeM:0.0}", $"{bom.BatchTapeRollsNeeded:0}", $"{cfg.TapeRollLengthM:0}"));
+                sb.AppendLine(Loc.T("cs.x1377", bom.BatchLocksCount, bom.BatchHingesCount));
             }
 
             double grandTapeRolls = Math.Ceiling(grandTotalTapeM / Math.Max(1.0, baseConfig.TapeRollLengthM));
 
             sb.AppendLine();
             sb.AppendLine("════════════════════════════════════════════════════════════════");
-            sb.AppendLine(" РАЗОМ НА ВСІЙ ОБ'ЄКТ (БУДИНОК / СЕКЦІЇ)");
+            sb.AppendLine(Loc.T("cs.x0036"));
             sb.AppendLine("════════════════════════════════════════════════════════════════");
-            sb.AppendLine($"• Загальна кількість поверхових шаф: {grandTotalCabinets} шт.");
-            sb.AppendLine($"• Всього точок обліку (лічильників): {grandTotalMeters} шт.");
-            sb.AppendLine($"• Оглядове скло ({baseConfig.GlassW:0} × {baseConfig.GlassH:0} мм): {grandTotalGlass} шт. ({grandTotalGlassArea:0.000} м²)");
-            sb.AppendLine($"• Клейова двостороння стрічка: {grandTotalTapeM:0.0} пог. м ({grandTapeRolls:0} рул. по {baseConfig.TapeRollLengthM:0} м)");
-            sb.AppendLine($"• Замки сумарно: {grandTotalLocks} шт.");
-            sb.AppendLine($"• Петлі шарнірні / приварні: {grandTotalHinges} шт.");
-            sb.AppendLine($"• Загальна вага металу на об'єкт: ~{grandTotalWeight:0.#} кг");
+            sb.AppendLine(Loc.T("cs.x1240", grandTotalCabinets));
+            sb.AppendLine(Loc.T("cs.x1208", grandTotalMeters));
+            sb.AppendLine(Loc.T("cs.x1292", $"{baseConfig.GlassW:0}", $"{baseConfig.GlassH:0}", grandTotalGlass, $"{grandTotalGlassArea:0.000}"));
+            sb.AppendLine(Loc.T("cs.x1259", $"{grandTotalTapeM:0.0}", $"{grandTapeRolls:0}", $"{baseConfig.TapeRollLengthM:0}"));
+            sb.AppendLine(Loc.T("cs.x1247", grandTotalLocks));
+            sb.AppendLine(Loc.T("cs.x1309", grandTotalHinges));
+            sb.AppendLine(Loc.T("cs.x1234", $"{grandTotalWeight:0.#}"));
             sb.AppendLine("════════════════════════════════════════════════════════════════");
 
             return sb.ToString();

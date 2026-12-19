@@ -17,42 +17,38 @@ namespace ToolArmory
     }
 
     /// <summary>
-    /// Розрахунок сталевих штампованих поковок за ГОСТ 7505-89 (відповідно до програми "Поковка.exe").
+    /// Drop-forged steel tolerances and allowances per GOST 7505-89.
     /// </summary>
     public static class TechForgingCalculator
     {
-        public static readonly string[] SteelGroups =
-        {
-            "M1 — Вуглецеві та леговані сталі (C ≤ 0,35%, легуючих елементів ≤ 2%)",
-            "M2 — Вуглецеві та леговані сталі (C > 0,35% або легуючих елементів > 2%)",
-            "M3 — Високолеговані, корозійностійкі та жароміцні сталі"
+        public static string[] SteelGroups => new string[] {
+            Loc.T("cs.x0145"),
+            Loc.T("cs.x0153"),
+            Loc.T("cs.x0159")
         };
 
-        public static readonly string[] AccuracyClasses =
-        {
-            "Т1 — Підвищена точність (гаряче калібрування)",
-            "Т2 — Висока точність (штампування на КГШП)",
-            "Т3 — Підвищена серійна точність",
-            "Т4 — Нормальна точність (молоти, КГШП)",
-            "Т5 — Знижена точність"
+        public static string[] AccuracyClasses => new string[] {
+            Loc.T("cs.x0977"),
+            Loc.T("cs.x0978"),
+            Loc.T("cs.x0979"),
+            Loc.T("cs.x0980"),
+            Loc.T("cs.x0981")
         };
 
-        public static readonly string[] ComplexityDegrees =
-        {
-            "С1 — Проста (Gф / Gзаг > 0,63)",
-            "С2 — Середня (0,32 < Gф / Gзаг ≤ 0,63)",
-            "С3 — Складна (0,16 < Gф / Gзаг ≤ 0,32)",
-            "С4 — Особливо складна (Gф / Gзаг ≤ 0,16)"
+        public static string[] ComplexityDegrees => new string[] {
+            Loc.T("cs.x0922"),
+            Loc.T("cs.x0923"),
+            Loc.T("cs.x0924"),
+            Loc.T("cs.x0925")
         };
 
-        public static readonly string[] RoughnessRaOptions =
-        {
-            "Ra ≤ 1,25 мкм",
-            "Ra від 1,6 до 10 мкм",
-            "Ra від 10 до 12,5 мкм"
+        public static string[] RoughnessRaOptions => new string[] {
+            Loc.T("cs.x0187"),
+            Loc.T("cs.x0185"),
+            Loc.T("cs.x0186")
         };
 
-        // ГОСТ 7505-89 mass intervals (kg)
+        // GOST 7505-89 mass intervals (kg)
         private static readonly double[] MassThresholds = { 0.1, 0.25, 0.4, 0.63, 1.0, 1.6, 2.5, 4.0, 6.3, 10, 16, 25, 40, 63, 100, 160, 250 };
 
         public static int CalculateInitialIndex(double massKg, int steelGroupIdx, int accClassIdx, int complexityIdx)
@@ -60,7 +56,7 @@ namespace ToolArmory
             int massIdx = 0;
             while (massIdx < MassThresholds.Length && massKg > MassThresholds[massIdx]) massIdx++;
 
-            // ГОСТ 7505-89 Table 1: Initial index from mass, steel group (M1..M3), accuracy (T1..T5), complexity (C1..C4)
+            // GOST 7505-89 Table 1: Initial index from mass, steel group (M1..M3), accuracy (T1..T5), complexity (C1..C4)
             int idx = 1 + (massIdx / 2) + steelGroupIdx + accClassIdx + complexityIdx;
             return Math.Clamp(idx, 1, 20);
         }
@@ -91,7 +87,7 @@ namespace ToolArmory
             int initialIndex = CalculateInitialIndex(massKg, steelGroupIdx, accClassIdx, complexityIdx);
             var (outerDeg, innerDeg) = GetDraftAngles(accClassIdx);
 
-            // Base allowance per ГОСТ 7505-89 (mm on one side)
+            // Base allowance per GOST 7505-89 (mm on one side)
             double sizeScale = Math.Pow(Math.Max(dimMm, 15.0) / 50.0, 0.35);
             double idxScale = 0.6 + initialIndex * 0.14;
             double charMult = isLengthOrDiam ? 1.15 : 1.0;
@@ -108,7 +104,7 @@ namespace ToolArmory
             double oneSideTotal = Math.Round(baseAllow + extraRa, 1);
             double totalAllow = twoSided ? Math.Round(oneSideTotal * 2.0, 1) : oneSideTotal;
 
-            // Asymmetric tolerances per ГОСТ 7505-89 (+2/3, -1/3 of full tolerance)
+            // Asymmetric tolerances per GOST 7505-89 (+2/3, -1/3 of full tolerance)
             double fullTol = Math.Round((0.4 + initialIndex * 0.16) * sizeScale, 1);
             double plusTol = Math.Round(fullTol * 0.67, 1);
             double minusTol = Math.Round(fullTol * 0.33, 1);
@@ -129,11 +125,11 @@ namespace ToolArmory
                 MinusToleranceMm = minusTol,
                 ForgingDimMm = forgingDim,
                 Summary =
-                    $"• Вихідний індекс (ГОСТ 7505-89): {initialIndex}\n" +
-                    $"• Штампувальні ухили: зовнішня поверхня {outerDeg:0.#}°, внутрішня {innerDeg:0.#}°\n" +
-                    $"• Основний припуск на сторону: {baseAllow:0.#} мм | Додатковий (за шорсткістю): {extraRa:0.#} мм\n" +
-                    $"• Загальний припуск ({(twoSided ? "на дві сторони" : "на одну сторону")}): {totalAllow:0.#} мм\n" +
-                    $"• Розмір поковки ({(isOuter ? "зовнішній" : "внутрішній")}): {forgingDim:0.#} (+{plusTol:0.#} / -{minusTol:0.#}) мм"
+                    Loc.T("cs.x1197", initialIndex) +
+                    Loc.T("cs.x1382", $"{outerDeg:0.#}", $"{innerDeg:0.#}") +
+                    Loc.T("cs.x1300", $"{baseAllow:0.#}", $"{extraRa:0.#}") +
+                    Loc.T("cs.n.forg_allow", twoSided ? Loc.T("cs.n.bothsides") : Loc.T("cs.n.oneside"), $"{totalAllow:0.#}") +
+                    Loc.T("cs.n.forg_dim", isOuter ? Loc.T("cs.n.outer") : Loc.T("cs.n.inner"), $"{forgingDim:0.#}", $"{plusTol:0.#}", $"{minusTol:0.#}")
             };
         }
     }

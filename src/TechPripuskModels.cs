@@ -5,9 +5,9 @@ namespace ToolArmory
 {
     public enum BlankType
     {
-        Rolled = 0,  // Прокат (Unit2)
-        Forging = 1, // Поковка (Unit3)
-        Casting = 2  // Виливка (Unit4)
+        Rolled = 0,  // Rolled stock (Unit2)
+        Forging = 1, // Forging (Unit3)
+        Casting = 2  // Casting (Unit4)
     }
 
     public class PripuskStepRow
@@ -16,13 +16,13 @@ namespace ToolArmory
         public double Rz { get; set; }
         public double H { get; set; }
         public double SpatialError { get; set; }
-        public string CalcAllowance { get; set; } = "---"; // 2z(min) або z(min) мкм
+        public string CalcAllowance { get; set; } = "---"; // 2z(min) or z(min) in um
         public double DMin { get; set; }
         public double Td { get; set; }
         public double DMax { get; set; }
         public double DMinRounded { get; set; }
-        public string FinalAllowanceMax { get; set; } = "---"; // 2z(max) або z(max) мкм
-        public string FinalAllowanceMin { get; set; } = "---"; // 2z(min) або z(min) мкм
+        public string FinalAllowanceMax { get; set; } = "---"; // 2z(max) or z(max) in um
+        public string FinalAllowanceMin { get; set; } = "---"; // 2z(min) or z(min) in um
     }
 
     public class PripuskResult
@@ -34,7 +34,7 @@ namespace ToolArmory
     }
 
     /// <summary>
-    /// Exact port of Tkachuk's "Припуски на механическую обработку v1.0" (Unit2, Unit3, Unit4).
+    /// Exact port of Tkachuk's Machining Allowances v1.0 (Unit2, Unit3, Unit4).
     /// </summary>
     public static class TechPripuskCalculator
     {
@@ -74,28 +74,27 @@ namespace ToolArmory
             return 12;
         }
 
-        // --- ROLLED (Прокат - Unit2) ---
-        public static readonly string[] RolledSubTypes = { "Сортовий", "Поперечно-гвинтовий" };
-        public static readonly string[] RolledSortAcc = { "Нормальна", "Підвищена", "Висока" };
-        public static readonly string[] RolledCrossAcc = { "Нормальна", "Підвищена" };
-        public static readonly string[] RolledSortDiam = { "До 30 мм", "Понад 30 до 80 мм", "Понад 80 до 180 мм", "Понад 180 до 250 мм" };
-        public static readonly string[] RolledCrossDiam = { "До 10 мм", "Понад 10 до 18 мм", "Понад 18 до 30 мм", "Понад 30 до 50 мм", "Понад 50 до 80 мм", "Понад 80 до 120 мм", "Понад 120 до 180 мм" };
+        // --- ROLLED STOCK (Unit2) ---
+        public static string[] RolledSubTypes => new string[] { Loc.T("cs.x0938"), Loc.T("cs.x0839") };
+        public static string[] RolledSortAcc => new string[] { Loc.T("cs.x0726"), Loc.T("cs.x0886"), Loc.T("cs.x0401") };
+        public static string[] RolledCrossAcc => new string[] { Loc.T("cs.x0726"), Loc.T("cs.x0886") };
+        public static string[] RolledSortDiam => new string[] { Loc.T("cs.x0469"), Loc.T("cs.x0827"), Loc.T("cs.x0838"), Loc.T("cs.x0823") };
+        public static string[] RolledCrossDiam => new string[] { Loc.T("cs.x0467"), Loc.T("cs.x0817"), Loc.T("cs.x0822"), Loc.T("cs.x0826"), Loc.T("cs.x0832"), Loc.T("cs.x0837"), Loc.T("cs.x0819") };
 
-        public static readonly string[] RolledOps =
-        {
-            "Обдирання IT 14",
-            "Точіння чорнове IT 12",
-            "Точіння напівчистове IT 11",
-            "Точіння чистове IT 10",
-            "Точіння тонке IT 9",
-            "Точіння тонке IT 8",
-            "Точіння тонке IT 7",
-            "Шліфування чорнове IT 9",
-            "Шліфування чорнове IT 8",
-            "Шліфування чистове IT 8",
-            "Шліфування чистове IT 7",
-            "Шліфування тонке IT 6",
-            "Шліфування тонке IT 5"
+        public static string[] RolledOps => new string[] {
+            Loc.T("cs.x0727"),
+            Loc.T("cs.x1029"),
+            Loc.T("cs.x1024"),
+            Loc.T("cs.x1028"),
+            Loc.T("cs.x1027"),
+            Loc.T("cs.x1026"),
+            Loc.T("cs.x1025"),
+            Loc.T("cs.x1141"),
+            Loc.T("cs.x1140"),
+            Loc.T("cs.x1136"),
+            Loc.T("cs.x1135"),
+            Loc.T("cs.x1133"),
+            Loc.T("cs.x1132")
         };
 
         private static readonly double[,] RolledT1 =
@@ -117,29 +116,27 @@ namespace ToolArmory
         private static readonly double[] RolledH  = { 120, 60, 30, 30, 0,   0,   0,   20, 20, 12,  12,  6,   2 };
         private static readonly int[] RolledITIdx = { 9,   7,  6,  5,  4,   3,   2,   4,  3,  3,   2,   1,   0 };
 
-        // --- FORGING (Поковка - Unit3) ---
-        public static readonly string[] ForgingSubTypes = { "Штампування на КГШП / молотах", "Кування на підкладних штампах / ковальське" };
-        public static readonly string[] ForgingPressTypes = { "На пресах", "На молотах", "На підкладних штампах" };
-        public static readonly string[] ForgingMassRanges = { "До 180 г", "Понад 180 до 500 г", "Понад 500 до 1250 г", "Понад 1250 до 3150 г", "Понад 3150 до 6300 г", "Понад 6300 до 10000 г" };
-        public static readonly string[] ForgingDimRanges = { "До 0,25 м", "Понад 0,25 до 4", "Понад 4 до 25", "Понад 25 до 40", "Понад 40 до 100", "Понад 100 до 200" };
+        // --- FORGING (Unit3) ---
+        public static string[] ForgingSubTypes => new string[] { Loc.T("cs.x1151"), Loc.T("cs.x0615") };
+        public static string[] ForgingPressTypes => new string[] { Loc.T("cs.x0679"), Loc.T("cs.x0678"), Loc.T("cs.x0680") };
+        public static string[] ForgingMassRanges => new string[] { Loc.T("cs.x0468"), Loc.T("cs.x0824"), Loc.T("cs.x0833"), Loc.T("cs.x0820"), Loc.T("cs.x0828"), Loc.T("cs.x0835") };
+        public static string[] ForgingDimRanges => new string[] { Loc.T("cs.x0466"), Loc.T("cs.x0816"), Loc.T("cs.x0830"), Loc.T("cs.x0825"), Loc.T("cs.x0831"), Loc.T("cs.x0818") };
 
-        public static readonly string[] ForgingOps1 =
-        {
-            "Обдирання IT 17", "Точ./фрез. чорнове IT 15", "Точ./фрез. чорнове IT 16",
-            "Точ./фрез. н/чист. IT 14", "Точ./фрез. н/чист. IT 13", "Точ./фрез. н/чист. IT 12",
-            "Точ./фрез. чистове IT 11", "Точ./фрез. чистове IT 10", "Точ./фрез. тонке IT 7", "Точ./фрез. тонке IT 7 (2)",
-            "Шліфування чорнове IT 10", "Шліфування чистове IT 7", "Шліфування чистове IT 6",
-            "Шліфування тонке IT 6", "Шліфування тонке IT 5"
+        public static string[] ForgingOps1 => new string[] {
+            Loc.T("cs.x0729"), Loc.T("cs.x1019"), Loc.T("cs.x1020"),
+            Loc.T("cs.x1005"), Loc.T("cs.x1004"), Loc.T("cs.x1003"),
+            Loc.T("cs.x1014"), Loc.T("cs.x1013"), Loc.T("cs.x1009"), Loc.T("cs.x1010"),
+            Loc.T("cs.x1139"), Loc.T("cs.x1135"), Loc.T("cs.x1134"),
+            Loc.T("cs.x1133"), Loc.T("cs.x1132")
         };
         private static readonly double[] ForgingRz1 = { 1250, 250, 250, 125, 125, 125, 40, 40, 5, 5, 15, 5, 5, 2.5, 2.5 };
         private static readonly double[] ForgingH1  = { 350,  240, 240, 120, 120, 120, 40, 40, 5, 5, 15, 5, 5, 5,   5 };
         private static readonly int[] ForgingIT1    = { 12,   11,  10,  9,   8,   7,   6,  5,  2, 1, 5,  2, 1, 1,   0 };
 
-        public static readonly string[] ForgingOps2 =
-        {
-            "Точ./фрез. чорнове IT 14", "Точ./фрез. н/чист. IT 12", "Точ./фрез. чистове IT 11",
-            "Точ./фрез. чистове IT 10", "Шліфування чорнове IT 9", "Шліфування чорнове IT 8",
-            "Шліфування чистове IT 7", "Шліфування чистове IT 6", "Шліфування тонке IT 6", "Шліфування тонке IT 5"
+        public static string[] ForgingOps2 => new string[] {
+            Loc.T("cs.x1018"), Loc.T("cs.x1003"), Loc.T("cs.x1014"),
+            Loc.T("cs.x1013"), Loc.T("cs.x1141"), Loc.T("cs.x1140"),
+            Loc.T("cs.x1135"), Loc.T("cs.x1134"), Loc.T("cs.x1133"), Loc.T("cs.x1132")
         };
         private static readonly double[] ForgingRz2 = { 100, 50, 25, 25, 10, 10, 5,  5,  2.5, 2.5 };
         private static readonly double[] ForgingH2  = { 100, 50, 25, 25, 20, 20, 15, 15, 5,   5 };
@@ -159,11 +156,11 @@ namespace ToolArmory
         private static readonly double[] ForgingT15 = { 3, 2, 1, 0.8, 0.6, 0.6 };
         private static readonly double[] ForgingT16 = { 4, 3, 2, 1.8, 1.6, 1.4, 1.2, 1, 1 };
 
-        // --- CASTING (Виливка - Unit4) ---
-        public static readonly string[] CastingFormTypes = { "В піщано-глинисті форми", "В кокіль", "Відцентрове", "В оболонкові форми" };
-        public static readonly string[] CastingMaterials = { "Сірий чавун (СЧ)", "Ковкий/високоміцний чавун (КЧ, ВЧ)", "Сталь" };
+        // --- CASTING (Unit4) ---
+        public static string[] CastingFormTypes => new string[] { Loc.T("cs.x0344"), Loc.T("cs.x0341"), Loc.T("cs.x0434"), Loc.T("cs.x0342") };
+        public static string[] CastingMaterials => new string[] { Loc.T("cs.x0975"), Loc.T("cs.x0585"), Loc.T("cs.x0948") };
         public static readonly string[] CastingAccClasses = { "I", "II", "III" };
-        public static readonly string[] CastingSizeRanges = { "До 500 мм", "Понад 500 до 1250 мм", "Понад 1250 до 3150 мм", "Понад 3150 до 6300 мм", "Понад 6300 мм" };
+        public static string[] CastingSizeRanges => new string[] { Loc.T("cs.x0470"), Loc.T("cs.x0834"), Loc.T("cs.x0821"), Loc.T("cs.x0829"), Loc.T("cs.x0836") };
 
         private static readonly double[,] CastT61 = { {400,500,600},{600,700,800},{800,900,1000},{0,0,1500},{0,0,2000} };
         private static readonly double[,] CastT62 = { {300,400,500},{500,600,700},{700,800,900},{0,0,1300},{0,0,1700} };
@@ -173,24 +170,24 @@ namespace ToolArmory
         public static string[] GetCastingOps(int formTypeIdx, int accClassIdx)
         {
             if (formTypeIdx == 0 && accClassIdx == 0)
-                return new[] { "Точ./фрез. чорн. IT 12", "Точ./фрез. чист. IT 11", "Точ./фрез. чист. IT 10", "Точ./фрез. тонк. IT 9", "Точ./фрез. тонк. IT 8", "Точ./фрез. тонк. IT 7", "Шліф. чорн. IT 9", "Шліф. чорн. IT 8", "Шліф. чист. IT 8", "Шліф. чист. IT 7", "Шліф. чист. IT 6", "Шліф. тонк. IT 6", "Шліф. тонк. IT 5" };
+                return new[] { Loc.T("cs.x1015"), Loc.T("cs.x1012"), Loc.T("cs.x1011"), Loc.T("cs.x1008"), Loc.T("cs.x1007"), Loc.T("cs.x1006"), Loc.T("cs.x1129"), Loc.T("cs.x1128"), Loc.T("cs.x1127"), Loc.T("cs.x1126"), Loc.T("cs.x1125"), Loc.T("cs.x1124"), Loc.T("cs.x1123") };
             if (formTypeIdx == 0 && accClassIdx == 1)
-                return new[] { "Точ./фрез. чорн. IT 14", "Точ./фрез. н/чис. IT 12", "Точ./фрез. чист. IT 11", "Точ./фрез. чист. IT 10", "Точ./фрез. тонк. IT 9", "Точ./фрез. тонк. IT 8", "Точ./фрез. тонк. IT 7", "Шліф. чорн. IT 9", "Шліф. чорн. IT 8", "Шліф. чист. IT 8", "Шліф. чист. IT 7", "Шліф. чист. IT 6", "Шліф. тонк. IT 6", "Шліф. тонк. IT 5" };
+                return new[] { Loc.T("cs.x1016"), Loc.T("cs.x1002"), Loc.T("cs.x1012"), Loc.T("cs.x1011"), Loc.T("cs.x1008"), Loc.T("cs.x1007"), Loc.T("cs.x1006"), Loc.T("cs.x1129"), Loc.T("cs.x1128"), Loc.T("cs.x1127"), Loc.T("cs.x1126"), Loc.T("cs.x1125"), Loc.T("cs.x1124"), Loc.T("cs.x1123") };
             if (formTypeIdx == 0 && accClassIdx == 2)
-                return new[] { "Обдирання IT 16", "Точ./фрез. чорн. IT 15", "Точ./фрез. чорн. IT 14", "Точ./фрез. н/чис. IT 12", "Точ./фрез. н/чис. IT 11", "Точ./фрез. чист. IT 11", "Точ./фрез. чист. IT 10", "Точ./фрез. тонк. IT 9", "Точ./фрез. тонк. IT 8", "Точ./фрез. тонк. IT 7", "Шліф. чорн. IT 9", "Шліф. чорн. IT 8", "Шліф. чист. IT 8", "Шліф. чист. IT 7", "Шліф. чист. IT 6", "Шліф. тонк. IT 6", "Шліф. тонк. IT 5" };
+                return new[] { Loc.T("cs.x0728"), Loc.T("cs.x1017"), Loc.T("cs.x1016"), Loc.T("cs.x1002"), Loc.T("cs.x1001"), Loc.T("cs.x1012"), Loc.T("cs.x1011"), Loc.T("cs.x1008"), Loc.T("cs.x1007"), Loc.T("cs.x1006"), Loc.T("cs.x1129"), Loc.T("cs.x1128"), Loc.T("cs.x1127"), Loc.T("cs.x1126"), Loc.T("cs.x1125"), Loc.T("cs.x1124"), Loc.T("cs.x1123") };
             if (formTypeIdx == 1 || formTypeIdx == 2)
-                return new[] { "Точ./фрез. чорн. IT 12", "Точ./фрез. чист. IT 10", "Точ./фрез. тонк. IT 9", "Точ./фрез. тонк. IT 8", "Точ./фрез. тонк. IT 7", "Шліф. чорн. IT 9", "Шліф. чорн. IT 8", "Шліф. чист. IT 8", "Шліф. чист. IT 7", "Шліф. чист. IT 6", "Шліф. тонк. IT 6", "Шліф. тонк. IT 5" };
-            return new[] { "Точ./фрез. чорн. IT 12", "Точ./фрез. чист. IT 10", "Точ./фрез. тонк. IT 9", "Точ./фрез. тонк. IT 8", "Точ./фрез. тонк. IT 7", "Шліф. чорн. IT 9", "Шліф. чорн. IT 8", "Шліф. чист. IT 8", "Шліф. чист. IT 7", "Шліф. чист. IT 6", "Шліф. тонк. IT 6", "Шліф. тонк. IT 5" };
+                return new[] { Loc.T("cs.x1015"), Loc.T("cs.x1011"), Loc.T("cs.x1008"), Loc.T("cs.x1007"), Loc.T("cs.x1006"), Loc.T("cs.x1129"), Loc.T("cs.x1128"), Loc.T("cs.x1127"), Loc.T("cs.x1126"), Loc.T("cs.x1125"), Loc.T("cs.x1124"), Loc.T("cs.x1123") };
+            return new[] { Loc.T("cs.x1015"), Loc.T("cs.x1011"), Loc.T("cs.x1008"), Loc.T("cs.x1007"), Loc.T("cs.x1006"), Loc.T("cs.x1129"), Loc.T("cs.x1128"), Loc.T("cs.x1127"), Loc.T("cs.x1126"), Loc.T("cs.x1125"), Loc.T("cs.x1124"), Loc.T("cs.x1123") };
         }
 
         public static PripuskResult Calculate(
             BlankType blankType,
             int subTypeIdx,      // Rolled: 0=Sort, 1=Cross | Forging: 0=Press/Hammer, 1=Die | Casting: formType 0..3
             int accuracyIdx,     // Rolled: 0..2 | Forging: pressType 0..2 | Casting: accClass 0..2
-            int materialIdx,     // Casting: 0..2 (СЧ, КЧ/ВЧ, Сталь)
+            int materialIdx,     // Casting: 0..2 (Grey iron, Malleable/Ductile iron, Steel)
             int sizeRangeIdx,    // ComboBox index
-            bool twoSided,       // true = двосторонній (2z), false = односторонній (z)
-            int clampingIdx,     // 0=В центрах, 1=Консольне, 2=Інше
+            bool twoSided,       // true = two-sided (2z), false = one-sided (z)
+            int clampingIdx,     // 0=Between centers, 1=Cantilever, 2=Other
             double partLengthMm, // Edit1
             double minDimMm,     // Edit2
             double finalTolUm,   // Edit3
@@ -201,13 +198,13 @@ namespace ToolArmory
 
             var rows = new List<PripuskStepRow>();
 
-            // Row 0: Blank (Прокат / Поковка / Виливка)
+            // Row 0: Blank (Rolled / Forging / Casting)
             var blankRow = new PripuskStepRow();
             double dk = 1.0;
 
             if (blankType == BlankType.Rolled)
             {
-                blankRow.StepName = "Прокат";
+                blankRow.StepName = Loc.T("ui.x567");
                 int i = 0, k = 1;
                 if (subTypeIdx == 0)
                 {
@@ -230,7 +227,7 @@ namespace ToolArmory
             }
             else if (blankType == BlankType.Forging)
             {
-                blankRow.StepName = "Поковка";
+                blankRow.StepName = Loc.T("ui.x537");
                 if (subTypeIdx == 0)
                 {
                     int i = Math.Clamp(accuracyIdx, 0, 2);
@@ -253,14 +250,14 @@ namespace ToolArmory
             }
             else // Casting
             {
-                blankRow.StepName = "Виливка";
+                blankRow.StepName = Loc.T("cs.x0399");
                 if (subTypeIdx == 0)
                 {
                     int i = Math.Clamp(sizeRangeIdx, 0, 4);
                     int j = Math.Clamp(accuracyIdx, 0, 2);
                     double val = materialIdx == 0 ? CastT61[i, j] : materialIdx == 1 ? CastT62[i, j] : CastT63[i, j];
                     if (val == 0)
-                        res.Warning = "Для обраного поєднання розміру виливки та класу точності в таблиці відсутні дані (0).";
+                        res.Warning = Loc.T("cs.x0464");
                     blankRow.Rz = val / 2.0;
                     blankRow.H = val / 2.0;
                 }
@@ -276,7 +273,7 @@ namespace ToolArmory
                 dk = 1.5;
             }
 
-            if (clampingIdx == 1) // Консольне закріплення
+            if (clampingIdx == 1) // Cantilever mounting
                 blankRow.SpatialError = Math.Round(dk * partLengthMm / (dk * dk + 0.25), blankType == BlankType.Forging ? 2 : 1);
             else
                 blankRow.SpatialError = dk * partLengthMm;
@@ -301,7 +298,7 @@ namespace ToolArmory
 
             if (rows.Count < 2)
             {
-                res.Warning = "Оберіть хоча б одну операцію механічної обробки.";
+                res.Warning = Loc.T("cs.x0741");
                 return res;
             }
 

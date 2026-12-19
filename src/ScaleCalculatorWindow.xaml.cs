@@ -90,10 +90,10 @@ namespace ToolArmory
             _factor = written / measured;
 
             ScaleRatioText.Text = _factor >= 1.0
-                ? $"Масштаб: 1 : {_factor:0.##}"
-                : $"Масштаб: {(1.0 / _factor):0.##} : 1";
+                ? Loc.T("cs.x0665", $"{_factor:0.##}")
+                : Loc.T("cs.x0666", $"{(1.0 / _factor):0.##}");
 
-            FactorText.Text = $"Множник: × {_factor:0.####}";
+            FactorText.Text = Loc.T("cs.x0671", $"{_factor:0.####}");
 
             // Find nearest standard scale
             double bestD = StandardDenominators[0];
@@ -109,8 +109,8 @@ namespace ToolArmory
             }
             _nearestStdDenom = bestD;
             string stdLabel = bestD >= 1.0 ? $"1:{bestD:0.##}" : $"{(1.0 / bestD):0.##}:1";
-            StdScaleText.Text = $"Найближчий ДСТУ: {stdLabel} (похибка {bestErr * 100:0.#}%)";
-            SnapStdBtn.Content = $"⚡ Прийняти {stdLabel}";
+            StdScaleText.Text = Loc.T("cs.x0684", stdLabel, $"{bestErr * 100:0.#}");
+            SnapStdBtn.Content = Loc.T("cs.x1440", stdLabel);
         }
 
         private void SnapStd_Click(object sender, RoutedEventArgs e)
@@ -126,8 +126,8 @@ namespace ToolArmory
             double realCm = Math.Round(realMm / 10.0, 2);
             double realM = Math.Round(realMm / 1000.0, 3);
 
-            RealResultText.Text = $"{realMm:0.##} мм";
-            RealAltText.Text = $"({realCm:0.##} см | {realM:0.###} м)";
+            RealResultText.Text = Loc.T("cs.x0249", $"{realMm:0.##}");
+            RealAltText.Text = Loc.T("cs.x0042", $"{realCm:0.##}", $"{realM:0.###}");
         }
 
         private void AddRow_Click(object sender, RoutedEventArgs e)
@@ -159,9 +159,9 @@ namespace ToolArmory
             }
             var sb = new StringBuilder();
             foreach (var r in _rows)
-                sb.AppendLine($"{r.Index}. Лінійка: {r.MeasuredMm:0.##} мм → Реальний: {r.RealMm:0.##} мм ({r.RealCm:0.##} см) [{r.ScaleLabel}] {r.Note}");
+                sb.AppendLine(Loc.T("cs.x0260", r.Index, $"{r.MeasuredMm:0.##}", $"{r.RealMm:0.##}", $"{r.RealCm:0.##}", r.ScaleLabel, r.Note));
             Clipboard.SetText(sb.ToString());
-            MessageBox.Show(this, "Заміри скопійовано в буфер обміну.", "Готово", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.T("cs.x0521"), Loc.T("proj.parts.col.done"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void ClearAll_Click(object sender, RoutedEventArgs e)

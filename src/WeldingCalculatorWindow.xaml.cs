@@ -177,43 +177,43 @@ namespace ToolArmory
                 switch (idx)
                 {
                     case 1:
-                        d1Lbl.Text = "ØD (мм):";
+                        d1Lbl.Text = Loc.T("cs.x0312");
                         d2Panel.Visibility = Visibility.Collapsed;
                         d3Panel.Visibility = Visibility.Visible;
-                        d3Lbl.Text = "Стінка s:";
+                        d3Lbl.Text = Loc.T("cs.x0969");
                         foreach (var p in new[] { "Ø32 × 2.5", "Ø48 × 3.0", "Ø60 × 3.5", "Ø76 × 4.0", "Ø108 × 4.5" }) presetCombo.Items.Add(p);
                         presetCombo.SelectedIndex = 1;
                         break;
                     case 2:
-                        d1Lbl.Text = "A (мм):";
-                        d2Panel.Visibility = Visibility.Visible; d2Lbl.Text = "B (мм):";
-                        d3Panel.Visibility = Visibility.Visible; d3Lbl.Text = "Стінка s:";
+                        d1Lbl.Text = Loc.T("cs.x0124");
+                        d2Panel.Visibility = Visibility.Visible; d2Lbl.Text = Loc.T("cs.x0125");
+                        d3Panel.Visibility = Visibility.Visible; d3Lbl.Text = Loc.T("cs.x0969");
                         foreach (var p in new[] { "40 × 40 × 2.0", "60 × 40 × 3.0", "80 × 80 × 4.0", "100 × 60 × 4.0", "120 × 80 × 5.0" }) presetCombo.Items.Add(p);
                         presetCombo.SelectedIndex = 1;
                         break;
                     case 3:
-                        d1Lbl.Text = "H (мм):";
-                        d2Panel.Visibility = Visibility.Visible; d2Lbl.Text = "B (мм):";
-                        d3Panel.Visibility = Visibility.Visible; d3Lbl.Text = "Полиця t:";
-                        foreach (var p in new[] { "Двотавр №10 (100×55×7.2)", "Двотавр №12 (120×64×7.3)", "Двотавр №14 (140×73×7.5)", "Двотавр №16 (160×81×7.8)", "Двотавр №20 (200×100×8.4)", "Двотавр №24 (240×115×9.5)" }) presetCombo.Items.Add(p);
+                        d1Lbl.Text = Loc.T("ui.x170");
+                        d2Panel.Visibility = Visibility.Visible; d2Lbl.Text = Loc.T("cs.x0125");
+                        d3Panel.Visibility = Visibility.Visible; d3Lbl.Text = Loc.T("cs.x0800");
+                        foreach (var p in new[] { Loc.T("cs.x0453"), Loc.T("cs.x0454"), Loc.T("cs.x0455"), Loc.T("cs.x0456"), Loc.T("cs.x0457"), Loc.T("cs.x0458") }) presetCombo.Items.Add(p);
                         presetCombo.SelectedIndex = 2;
                         break;
                     case 4:
-                        d1Lbl.Text = "H (мм):";
-                        d2Panel.Visibility = Visibility.Visible; d2Lbl.Text = "B (мм):";
-                        d3Panel.Visibility = Visibility.Visible; d3Lbl.Text = "Полиця t:";
-                        foreach (var p in new[] { "Швелер №8 (80×40×7.4)", "Швелер №10 (100×46×7.6)", "Швелер №12 (120×52×7.8)", "Швелер №16 (160×64×8.4)", "Швелер №20 (200×76×9.0)" }) presetCombo.Items.Add(p);
+                        d1Lbl.Text = Loc.T("ui.x170");
+                        d2Panel.Visibility = Visibility.Visible; d2Lbl.Text = Loc.T("cs.x0125");
+                        d3Panel.Visibility = Visibility.Visible; d3Lbl.Text = Loc.T("cs.x0800");
+                        foreach (var p in new[] { Loc.T("cs.x1115"), Loc.T("cs.x1111"), Loc.T("cs.x1112"), Loc.T("cs.x1113"), Loc.T("cs.x1114") }) presetCombo.Items.Add(p);
                         presetCombo.SelectedIndex = 2;
                         break;
                     case 5:
-                        d1Lbl.Text = "A (мм):";
-                        d2Panel.Visibility = Visibility.Visible; d2Lbl.Text = "B (мм):";
-                        d3Panel.Visibility = Visibility.Visible; d3Lbl.Text = "Полиця s:";
+                        d1Lbl.Text = Loc.T("cs.x0124");
+                        d2Panel.Visibility = Visibility.Visible; d2Lbl.Text = Loc.T("cs.x0125");
+                        d3Panel.Visibility = Visibility.Visible; d3Lbl.Text = Loc.T("cs.x0799");
                         foreach (var p in new[] { "32 × 32 × 3", "40 × 40 × 4", "50 × 50 × 5", "63 × 63 × 6", "75 × 50 × 6" }) presetCombo.Items.Add(p);
                         presetCombo.SelectedIndex = 2;
                         break;
                     case 6:
-                        d1Lbl.Text = "ØD (мм):";
+                        d1Lbl.Text = Loc.T("cs.x0312");
                         d2Panel.Visibility = Visibility.Collapsed;
                         d3Panel.Visibility = Visibility.Collapsed;
                         foreach (var p in new[] { "Ø12", "Ø16", "Ø20", "Ø25", "Ø32" }) presetCombo.Items.Add(p);
@@ -386,17 +386,17 @@ namespace ToolArmory
                 if (res.IsBurnThroughRisk)
                 {
                     WeldWarningBorder.Visibility = Visibility.Visible;
-                    WeldWarningBorder.Background = new SolidColorBrush(Color.FromRgb(0xFE, 0xF2, 0xF2));
-                    WeldWarningBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44));
-                    WeldWarningText.Foreground = new SolidColorBrush(Color.FromRgb(0xB9, 0x1C, 0x1C));
+                    WeldWarningBorder.Background = ThemeManager.AdaptiveBrush("#FEF2F2", "#450A0A");
+                    WeldWarningBorder.BorderBrush = ThemeManager.AdaptiveBrush("#EF4444", "#DC2626");
+                    WeldWarningText.Foreground = ThemeManager.AdaptiveBrush("#B91C1C", "#FCA5A5");
                     WeldWarningText.Text = res.WarningMessage;
                 }
                 else if (!string.IsNullOrWhiteSpace(res.WarningMessage))
                 {
                     WeldWarningBorder.Visibility = Visibility.Visible;
-                    WeldWarningBorder.Background = new SolidColorBrush(Color.FromRgb(0xF0, 0xFD, 0xF4));
-                    WeldWarningBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0x86, 0xEF, 0xAC));
-                    WeldWarningText.Foreground = new SolidColorBrush(Color.FromRgb(0x16, 0x65, 0x34));
+                    WeldWarningBorder.Background = ThemeManager.AdaptiveBrush("#F0FDF4", "#052E16");
+                    WeldWarningBorder.BorderBrush = ThemeManager.AdaptiveBrush("#86EFAC", "#166534");
+                    WeldWarningText.Foreground = ThemeManager.AdaptiveBrush("#166534", "#86EFAC");
                     WeldWarningText.Text = res.WarningMessage;
                 }
                 else
@@ -410,33 +410,33 @@ namespace ToolArmory
             {
                 StitchTipText.Text = res.StitchTip;
                 bool warn = (cfg.UseStitchMode && cfg.IsOutdoorEnvironment) || (cfg.UseStitchMode && res.StitchGapMm > res.MaxAllowedGapMm);
-                StitchTipBorder.Background = new SolidColorBrush(warn ? Color.FromRgb(0xFE, 0xF3, 0xC7) : Color.FromRgb(0xEF, 0xF6, 0xFF));
-                StitchTipBorder.BorderBrush = new SolidColorBrush(warn ? Color.FromRgb(0xF5, 0x9E, 0x0B) : Color.FromRgb(0x93, 0xC5, 0xFD));
-                StitchTipText.Foreground = new SolidColorBrush(warn ? Color.FromRgb(0x92, 0x40, 0x0E) : Color.FromRgb(0x1E, 0x3A, 0x8A));
+                StitchTipBorder.Background = warn ? ThemeManager.AdaptiveBrush("#FEF3C7", "#451A03") : ThemeManager.AdaptiveBrush("#EFF6FF", "#172554");
+                StitchTipBorder.BorderBrush = warn ? ThemeManager.AdaptiveBrush("#F59E0B", "#B45309") : ThemeManager.AdaptiveBrush("#93C5FD", "#1E40AF");
+                StitchTipText.Foreground = warn ? ThemeManager.AdaptiveBrush("#92400E", "#FCD34D") : ThemeManager.AdaptiveBrush("#1E3A8A", "#93C5FD");
             }
 
             // KPI badges
-            KpiLegText.Text = $"k = {res.ActiveLeg:0.#} мм";
-            KpiThroatText.Text = $"Висота a = {res.ThroatThickness:0.##} мм";
-            KpiWireText.Text = $"{res.ConsumableMassKg:0.000} кг";
-            KpiMetalText.Text = $"Наплавлено: {res.DepositedMetalMassKg:0.000} кг";
+            KpiLegText.Text = Loc.T("cs.x0221", $"{res.ActiveLeg:0.#}");
+            KpiThroatText.Text = Loc.T("cs.x0403", $"{res.ThroatThickness:0.##}");
+            KpiWireText.Text = Loc.T("cs.x0246", $"{res.ConsumableMassKg:0.000}");
+            KpiMetalText.Text = Loc.T("cs.x0687", $"{res.DepositedMetalMassKg:0.000}");
 
             // Details
-            RangeLegText.Text = $"• Допустимий катет: k_min = {res.MinLeg:0.#} мм ... k_max = {res.MaxLeg:0.#} мм";
-            RecLegText.Text = $"• Рекомендовано за нормою: k = {res.RecommendedLeg:0.#} мм";
-            AreaText.Text = $"• Площа перерізу шва: {res.CrossSectionAreaMm2:0.##} мм²";
+            RangeLegText.Text = Loc.T("cs.x1231", $"{res.MinLeg:0.#}", $"{res.MaxLeg:0.#}");
+            RecLegText.Text = Loc.T("cs.x1338", $"{res.RecommendedLeg:0.#}");
+            AreaText.Text = Loc.T("cs.x1312", $"{res.CrossSectionAreaMm2:0.##}");
             LengthText.Text = cfg.UseStitchMode
-                ? $"• Провар (прихватки {res.StitchNotation}): {res.TotalLengthM:0.##} м ({res.TacksCount} шт.) із {res.NominalLengthM:0.##} м"
-                : $"• Загальна довжина швів: {res.TotalLengthM:0.##} м ({cfg.SeamsCount} шт по {cfg.SeamLengthM:0.##} м)";
+                ? Loc.T("cs.x1330", res.StitchNotation, $"{res.TotalLengthM:0.##}", res.TacksCount, $"{res.NominalLengthM:0.##}")
+                : Loc.T("cs.x1239", $"{res.TotalLengthM:0.##}", cfg.SeamsCount, $"{cfg.SeamLengthM:0.##}");
 
-            TimeText.Text = $"• Час горіння дуги: ~{res.WeldingTimeMinutes:0.#} хв";
+            TimeText.Text = Loc.T("cs.x1380", $"{res.WeldingTimeMinutes:0.#}");
             if (cfg.Method == WeldingMethod.Mma)
             {
-                GasText.Text = "• Захисний газ не використовується (покритий електрод)";
+                GasText.Text = Loc.T("cs.x1255");
             }
             else
             {
-                GasText.Text = $"• Витрата захисного газу ({cfg.GasFlowRateLMin:0} л/хв): ~{res.GasVolumeLiters:0} л ({res.GasCylindersNeeded:0.00} балона)";
+                GasText.Text = Loc.T("cs.x1195", $"{cfg.GasFlowRateLMin:0}", $"{res.GasVolumeLiters:0}", $"{res.GasCylindersNeeded:0.00}");
             }
 
             // Report text
@@ -559,10 +559,10 @@ namespace ToolArmory
 
             // 4. Dimension callouts
             // Right weld leg k (horizontal)
-            DrawArrowDim(rightCornerX, cy + p2H_px + 14, rightCornerX + kPx, cy + p2H_px + 14, $"k = {res.ActiveLeg:0.#} мм");
+            DrawArrowDim(rightCornerX, cy + p2H_px + 14, rightCornerX + kPx, cy + p2H_px + 14, Loc.T("cs.x0221", $"{res.ActiveLeg:0.#}"));
 
             // Right weld leg k (vertical)
-            DrawArrowDim(rightCornerX + kPx + 16, cy, rightCornerX + kPx + 16, cy - kPx, $"k = {res.ActiveLeg:0.#} мм", true);
+            DrawArrowDim(rightCornerX + kPx + 16, cy, rightCornerX + kPx + 16, cy - kPx, Loc.T("cs.x0221", $"{res.ActiveLeg:0.#}"), true);
 
             // Throat thickness a = 0.7*k callout (from corner to hypotenuse)
             double aPx = res.ThroatThickness * scale;
@@ -593,11 +593,11 @@ namespace ToolArmory
             WeldingCanvas.Children.Add(aLbl);
 
             // Plate 1 thickness S1 (at top)
-            DrawArrowDim(p1X, p1Y - 14, p1X + p1W_px, p1Y - 14, $"S1 = {cfg.Plate1Thickness:0.#} мм");
+            DrawArrowDim(p1X, p1Y - 14, p1X + p1W_px, p1Y - 14, Loc.T("cs.x0191", $"{cfg.Plate1Thickness:0.#}"));
 
             // Plate 2 thickness S2 (at far right)
             double s2DimX = p2X + p2W_px + 12;
-            DrawArrowDim(s2DimX, p2Y, s2DimX, p2Y + p2H_px, $"S2 = {cfg.Plate2Thickness:0.#} мм", true);
+            DrawArrowDim(s2DimX, p2Y, s2DimX, p2Y + p2H_px, Loc.T("cs.x0192", $"{cfg.Plate2Thickness:0.#}"), true);
         }
 
         private void DrawCornerJoint(double cw, double ch, double s1, double s2, double k,
@@ -644,10 +644,10 @@ namespace ToolArmory
             DrawWeldBead(cornerX, cornerY, kPx, -kPx, wBrush, wStroke);
 
             // Callouts
-            DrawArrowDim(cornerX, cornerY + s2Px + 12, cornerX + kPx, cornerY + s2Px + 12, $"k = {res.ActiveLeg:0.#} мм");
-            DrawArrowDim(cornerX + a2Px + 12, cornerY, cornerX + a2Px + 12, cornerY - kPx, $"k = {res.ActiveLeg:0.#} мм", true);
-            DrawArrowDim(p1X, p1Y - 14, p1X + s1Px, p1Y - 14, $"S1 = {cfg.Plate1Thickness:0.#} мм");
-            DrawArrowDim(p2X + a2Px + 12, p2Y, p2X + a2Px + 12, p2Y + s2Px, $"S2 = {cfg.Plate2Thickness:0.#} мм", true);
+            DrawArrowDim(cornerX, cornerY + s2Px + 12, cornerX + kPx, cornerY + s2Px + 12, Loc.T("cs.x0221", $"{res.ActiveLeg:0.#}"));
+            DrawArrowDim(cornerX + a2Px + 12, cornerY, cornerX + a2Px + 12, cornerY - kPx, Loc.T("cs.x0221", $"{res.ActiveLeg:0.#}"), true);
+            DrawArrowDim(p1X, p1Y - 14, p1X + s1Px, p1Y - 14, Loc.T("cs.x0191", $"{cfg.Plate1Thickness:0.#}"));
+            DrawArrowDim(p2X + a2Px + 12, p2Y, p2X + a2Px + 12, p2Y + s2Px, Loc.T("cs.x0192", $"{cfg.Plate2Thickness:0.#}"), true);
         }
 
         private void DrawLapJoint(double cw, double ch, double s1, double s2, double k,
@@ -692,9 +692,9 @@ namespace ToolArmory
             DrawWeldBead(p1X, cy, -kPx, -kPx, wBrush, wStroke);
 
             // Callouts
-            DrawArrowDim(p1X - kPx, cy + s2Px + 12, p1X, cy + s2Px + 12, $"k = {res.ActiveLeg:0.#} мм");
-            DrawArrowDim(p1X + pLenPx + 12, p1Y, p1X + pLenPx + 12, p1Y + s1Px, $"S1 = {cfg.Plate1Thickness:0.#} мм", true);
-            DrawArrowDim(p2X - 12, p2Y, p2X - 12, p2Y + s2Px, $"S2 = {cfg.Plate2Thickness:0.#} мм", true);
+            DrawArrowDim(p1X - kPx, cy + s2Px + 12, p1X, cy + s2Px + 12, Loc.T("cs.x0221", $"{res.ActiveLeg:0.#}"));
+            DrawArrowDim(p1X + pLenPx + 12, p1Y, p1X + pLenPx + 12, p1Y + s1Px, Loc.T("cs.x0191", $"{cfg.Plate1Thickness:0.#}"), true);
+            DrawArrowDim(p2X - 12, p2Y, p2X - 12, p2Y + s2Px, Loc.T("cs.x0192", $"{cfg.Plate2Thickness:0.#}"), true);
         }
 
         private void DrawButtJoint(double cw, double ch, double s1, double s2, double k,
@@ -733,8 +733,8 @@ namespace ToolArmory
             Canvas.SetTop(weld, cy - weldH / 2.0);
             WeldingCanvas.Children.Add(weld);
 
-            DrawArrowDim(cx - gapPx / 2.0 - pLenPx - 10, cy - s1Px / 2.0, cx - gapPx / 2.0 - pLenPx - 10, cy + s1Px / 2.0, $"S1 = {s1:0.#} мм", true);
-            DrawArrowDim(cx + gapPx / 2.0 + pLenPx + 10, cy - s2Px / 2.0, cx + gapPx / 2.0 + pLenPx + 10, cy + s2Px / 2.0, $"S2 = {s2:0.#} мм", true);
+            DrawArrowDim(cx - gapPx / 2.0 - pLenPx - 10, cy - s1Px / 2.0, cx - gapPx / 2.0 - pLenPx - 10, cy + s1Px / 2.0, Loc.T("cs.x0191", $"{s1:0.#}"), true);
+            DrawArrowDim(cx + gapPx / 2.0 + pLenPx + 10, cy - s2Px / 2.0, cx + gapPx / 2.0 + pLenPx + 10, cy + s2Px / 2.0, Loc.T("cs.x0192", $"{s2:0.#}"), true);
         }
 
         private void DrawCruciformJoint(double cw, double ch, double s1, double s2, double k,
@@ -778,7 +778,7 @@ namespace ToolArmory
             DrawWeldBead(cx - p1W / 2.0, cy + p2H / 2.0, -kPx, kPx, wBrush, wStroke);
             DrawWeldBead(cx + p1W / 2.0, cy + p2H / 2.0, kPx, kPx, wBrush, wStroke);
 
-            DrawArrowDim(cx + p1W / 2.0, cy - p2H / 2.0 + 10, cx + p1W / 2.0 + kPx, cy - p2H / 2.0 + 10, $"k = {k:0.#} мм");
+            DrawArrowDim(cx + p1W / 2.0, cy - p2H / 2.0 + 10, cx + p1W / 2.0 + kPx, cy - p2H / 2.0 + 10, Loc.T("cs.x0221", $"{k:0.#}"));
         }
 
         private void DrawPlugJoint(double cw, double ch, double s1, double s2, double k,
@@ -821,8 +821,8 @@ namespace ToolArmory
             Canvas.SetTop(plug, cy - s1Px * 0.9);
             WeldingCanvas.Children.Add(plug);
 
-            DrawArrowDim(cx - pW / 2.0 - 10, cy - s1Px, cx - pW / 2.0 - 10, cy, $"S1 = {s1:0.#} мм", true);
-            DrawArrowDim(cx - pW / 2.0 - 10, cy, cx - pW / 2.0 - 10, cy + s2Px, $"S2 = {s2:0.#} мм", true);
+            DrawArrowDim(cx - pW / 2.0 - 10, cy - s1Px, cx - pW / 2.0 - 10, cy, Loc.T("cs.x0191", $"{s1:0.#}"), true);
+            DrawArrowDim(cx - pW / 2.0 - 10, cy, cx - pW / 2.0 - 10, cy + s2Px, Loc.T("cs.x0192", $"{s2:0.#}"), true);
         }
 
         private void DrawEdgeJoint(double cw, double ch, double s1, double s2, double k,
@@ -867,8 +867,8 @@ namespace ToolArmory
             Canvas.SetTop(edgeWeld, cy - s1Px);
             WeldingCanvas.Children.Add(edgeWeld);
 
-            DrawArrowDim(cx - pW / 2.0 - 10, cy - s1Px, cx - pW / 2.0 - 10, cy, $"S1 = {s1:0.#} мм", true);
-            DrawArrowDim(cx - pW / 2.0 - 10, cy, cx - pW / 2.0 - 10, cy + s2Px, $"S2 = {s2:0.#} мм", true);
+            DrawArrowDim(cx - pW / 2.0 - 10, cy - s1Px, cx - pW / 2.0 - 10, cy, Loc.T("cs.x0191", $"{s1:0.#}"), true);
+            DrawArrowDim(cx - pW / 2.0 - 10, cy, cx - pW / 2.0 - 10, cy + s2Px, Loc.T("cs.x0192", $"{s2:0.#}"), true);
         }
 
         private void DrawWeldBead(double x, double y, double dx, double dy, Brush fill, Brush stroke)
@@ -948,7 +948,7 @@ namespace ToolArmory
             var cfg = ReadConfig();
             var res = cfg.Calculate();
             Clipboard.SetText(res.GenerateReportText(cfg));
-            WeldStatusText.Text = "✅ Розрахунок скопійовано в буфер обміну!";
+            WeldStatusText.Text = Loc.T("cs.x1453");
         }
 
         private void ExportWeldTxt_Click(object sender, RoutedEventArgs e)
@@ -961,7 +961,7 @@ namespace ToolArmory
 
                 var dlg = new SaveFileDialog
                 {
-                    Filter = "Текстовий файл (*.txt)|*.txt",
+                    Filter = Loc.T("filter.txt"),
                     DefaultExt = ".txt",
                     FileName = $"WeldingCalc_k{res.ActiveLeg:0.#}mm.txt"
                 };
@@ -969,12 +969,12 @@ namespace ToolArmory
                 if (dlg.ShowDialog(this) == true)
                 {
                     File.WriteAllText(dlg.FileName, spec, new UTF8Encoding(true));
-                    WeldStatusText.Text = $"✅ Збережено: {System.IO.Path.GetFileName(dlg.FileName)}";
+                    WeldStatusText.Text = Loc.T("cs.x1447", System.IO.Path.GetFileName(dlg.FileName));
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Помилка збереження: " + ex.Message, "Помилка", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(this, Loc.T("cs.x0810") + ex.Message, Loc.T("swmacro.status.error"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

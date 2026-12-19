@@ -5,7 +5,7 @@ using System.Windows;
 
 namespace ToolArmory
 {
-    /// <summary>Configuration parameters for industrial control cabinet (Шафа управління / ШУ).</summary>
+    /// <summary>Configuration parameters for industrial control cabinet.</summary>
     public class ControlCabinetConfig
     {
         // Enclosure outer dimensions
@@ -133,7 +133,7 @@ namespace ToolArmory
                 if (InstrumentTopMargin + totalInstH > bom.DoorH - 30)
                 {
                     bom.InstrumentsOverflow = true;
-                    bom.InstrumentsOverflowMessage = $"⚠️ {InstrumentCount} приладів ({cols} кол. × {rows} ряд.) перевищують габарити дверей по висоті (потрібно {InstrumentTopMargin + totalInstH:0} мм, доступно {bom.DoorH:0} мм)! Максимум поміщається {maxFittingInst} шт. ({maxFittingRows} ряд.).";
+                    bom.InstrumentsOverflowMessage = Loc.T("cs.x1430", InstrumentCount, cols, rows, $"{InstrumentTopMargin + totalInstH:0}", $"{bom.DoorH:0}", maxFittingInst, maxFittingRows);
                 }
             }
 
@@ -180,7 +180,7 @@ namespace ToolArmory
                 if (ButtonVerticalDistance + totalBtnH > bom.DoorH - 20)
                 {
                     bom.ButtonsOverflow = true;
-                    bom.ButtonsOverflowMessage = $"⚠️ {ButtonCount} кнопок ({cols} кол. × {rows} ряд.) перевищують габарити дверей по висоті (потрібно {ButtonVerticalDistance + totalBtnH:0} мм, доступно {bom.DoorH:0} мм)! Максимум поміщається {maxFittingBtns} шт. ({maxFittingBtnRows} ряд.).";
+                    bom.ButtonsOverflowMessage = Loc.T("cs.x1429", ButtonCount, cols, rows, $"{ButtonVerticalDistance + totalBtnH:0}", $"{bom.DoorH:0}", maxFittingBtns, maxFittingBtnRows);
                 }
 
                 // Check overlap with instruments
@@ -191,7 +191,7 @@ namespace ToolArmory
                     if (ButtonVerticalDistance < instBottom + 20.0)
                     {
                         bom.ButtonsOverlapInstruments = true;
-                        bom.ButtonsOverlapMessage = $"⚠️ Кнопки (Y = {ButtonVerticalDistance:0} мм) накладаються на прилади (закінчуються на Y = {instBottom:0} мм)! Збільшіть відступ кнопок від верху до {instBottom + 35:0} мм.";
+                        bom.ButtonsOverlapMessage = Loc.T("cs.x1432", $"{ButtonVerticalDistance:0}", $"{instBottom:0}", $"{instBottom + 35:0}");
                     }
                 }
             }
@@ -286,35 +286,35 @@ namespace ToolArmory
         {
             var sb = new StringBuilder();
             sb.AppendLine("════════════════════════════════════════════════════════════════");
-            sb.AppendLine(" СПЕЦИФІКАЦІЯ: ШАФА УПРАВЛІННЯ (ШУ / ПАНЕЛЬ АВТОМАТИКИ)");
+            sb.AppendLine(Loc.T("cs.x0039"));
             sb.AppendLine("════════════════════════════════════════════════════════════════");
             if (!string.IsNullOrWhiteSpace(cfg.LinkedItemName))
             {
-                sb.AppendLine($"• Прив'язка до проекту: {cfg.LinkedItemName}");
+                sb.AppendLine(Loc.T("cs.x1324", cfg.LinkedItemName));
             }
-            sb.AppendLine($"• Габарити шафи (Ш×В×Г): {cfg.CabinetW:0} × {cfg.CabinetH:0} × {cfg.CabinetDepth:0} мм");
-            sb.AppendLine($"• Лиштва по периметру: {cfg.FlangeWidth:0} мм");
-            sb.AppendLine($"• Світловий отвір каркаса: {InnerFrameW:0} × {InnerFrameH:0} мм");
-            sb.AppendLine($"• Кількість однакових шаф у партії: {BatchCount} шт.");
+            sb.AppendLine(Loc.T("cs.x1216", $"{cfg.CabinetW:0}", $"{cfg.CabinetH:0}", $"{cfg.CabinetDepth:0}"));
+            sb.AppendLine(Loc.T("cs.x1269", $"{cfg.FlangeWidth:0}"));
+            sb.AppendLine(Loc.T("cs.x1351", $"{InnerFrameW:0}", $"{InnerFrameH:0}"));
+            sb.AppendLine(Loc.T("cs.x1265", BatchCount));
             sb.AppendLine();
-            sb.AppendLine("── ЛИСТОВИЙ МЕТАЛ ТА РОЗГОРТКА ДВЕРЕЙ (ЛИСТ 0.8 ММ) ────────────");
-            sb.AppendLine($"• Чистове полотно дверей: {DoorW:0.#} × {DoorH:0.#} мм (1 шт.)");
-            sb.AppendLine($"• Товщина металу дверей: {cfg.DoorThicknessMm:0.##} мм (корпус: {cfg.BodyThicknessMm:0.##} мм)");
-            sb.AppendLine($"• K-фактор згинання: {cfg.KFactor:0.##} | Радіус R: {cfg.InsideBendRadiusMm:0.#} мм");
-            sb.AppendLine($"• Припуск на згин (BA): {DoorBendAllowanceMm:0.##} мм | Зменшення згину (BD): {DoorBendDeductionMm:0.##} мм");
-            sb.AppendLine($"• Розгортка полотна дверей: {DoorBlankW:0.#} × {DoorBlankH:0.#} мм");
-            sb.AppendLine($"• Вага 1 шафи: двері ~{DoorWeightKg:0.##} кг, корпус ~{BodyWeightKg:0.##} кг, разом ~{TotalWeightKg:0.##} кг");
+            sb.AppendLine(Loc.T("cs.x1398"));
+            sb.AppendLine(Loc.T("cs.x1381", $"{DoorW:0.#}", $"{DoorH:0.#}"));
+            sb.AppendLine(Loc.T("cs.x1370", $"{cfg.DoorThicknessMm:0.##}", $"{cfg.BodyThicknessMm:0.##}"));
+            sb.AppendLine(Loc.T("cs.x1174", $"{cfg.KFactor:0.##}", $"{cfg.InsideBendRadiusMm:0.#}"));
+            sb.AppendLine(Loc.T("cs.x1328", $"{DoorBendAllowanceMm:0.##}", $"{DoorBendDeductionMm:0.##}"));
+            sb.AppendLine(Loc.T("cs.x1343", $"{DoorBlankW:0.#}", $"{DoorBlankH:0.#}"));
+            sb.AppendLine(Loc.T("cs.x1184", $"{DoorWeightKg:0.##}", $"{BodyWeightKg:0.##}", $"{TotalWeightKg:0.##}"));
             sb.AppendLine();
-            sb.AppendLine("── ОТВОРИ ПІД ПРИЛАДИ (91×91 ММ) ───────────────────────────────");
+            sb.AppendLine(Loc.T("cs.x1402"));
             if (cfg.HasInstruments && InstrumentCutouts.Count > 0)
             {
-                sb.AppendLine($"• Кількість приладів: {InstrumentCutouts.Count} шт. ({InstrumentColsCount} кол. × {InstrumentRowsCount} ряд.)");
-                sb.AppendLine($"• Розмір прямокутного отвору: {cfg.CutoutW:0} × {cfg.CutoutH:0} мм");
-                sb.AppendLine($"• Зазор між приладами: {cfg.InstrumentGapX:0} мм");
-                sb.AppendLine($"• Відступ від верхнього краю дверей: {cfg.InstrumentTopMargin:0} мм");
+                sb.AppendLine(Loc.T("cs.x1268", InstrumentCutouts.Count, InstrumentColsCount, InstrumentRowsCount));
+                sb.AppendLine(Loc.T("cs.x1345", $"{cfg.CutoutW:0}", $"{cfg.CutoutH:0}"));
+                sb.AppendLine(Loc.T("cs.x1244", $"{cfg.InstrumentGapX:0}"));
+                sb.AppendLine(Loc.T("cs.x1212", $"{cfg.InstrumentTopMargin:0}"));
                 if (cfg.CornerMountingHoles)
                 {
-                    sb.AppendLine($"• Кутові отвори під шпильки: 4 шт × Ø{cfg.CornerHoleDiameter:0.#} мм на кожен прилад (відступ {cfg.CornerHoleOffset:0.#} мм)");
+                    sb.AppendLine(Loc.T("cs.x1264", $"{cfg.CornerHoleDiameter:0.#}", $"{cfg.CornerHoleOffset:0.#}"));
                 }
                 if (InstrumentsOverflow)
                 {
@@ -323,22 +323,22 @@ namespace ToolArmory
                 for (int i = 0; i < InstrumentCutouts.Count; i++)
                 {
                     var c = InstrumentCutouts[i];
-                    sb.AppendLine($"  - Прилад №{c.Index}: лівий верхній кут X={c.X:0.#} мм, Y={c.Y:0.#} мм (центр X={c.CenterX:0.#}, Y={c.CenterY:0.#})");
+                    sb.AppendLine(Loc.T("cs.x0011", c.Index, $"{c.X:0.#}", $"{c.Y:0.#}", $"{c.CenterX:0.#}", $"{c.CenterY:0.#}"));
                 }
             }
             else
             {
-                sb.AppendLine("• Отвори під вимірювальні прилади: відсутні");
+                sb.AppendLine(Loc.T("cs.x1302"));
             }
             sb.AppendLine();
-            sb.AppendLine("── ОТВОРИ ПІД КНОПКИ ТА ЛАМПИ (Ø22.5 ММ З ПАЗОМ) ───────────────");
+            sb.AppendLine(Loc.T("cs.x1401"));
             if (cfg.HasPushbuttons && PushbuttonCutouts.Count > 0)
             {
-                sb.AppendLine($"• Кількість отворів керування: {PushbuttonCutouts.Count} шт. ({ButtonColsCount} кол. × {ButtonRowsCount} ряд.)");
-                sb.AppendLine($"• Діаметр отвору: Ø{cfg.ButtonDiameter:0.#} мм");
-                sb.AppendLine($"• Антиповоротний паз: ширина {cfg.NotchWidth:0.#} мм, висота до вершини {cfg.NotchTotalHeight:0.#} мм");
-                sb.AppendLine($"• Крок між центрами кнопок: {cfg.ButtonSpacingX:0} мм");
-                sb.AppendLine($"• Відстань осі від верху: {cfg.ButtonVerticalDistance:0} мм");
+                sb.AppendLine(Loc.T("cs.x1266", PushbuttonCutouts.Count, ButtonColsCount, ButtonRowsCount));
+                sb.AppendLine(Loc.T("cs.x1232", $"{cfg.ButtonDiameter:0.#}"));
+                sb.AppendLine(Loc.T("cs.x1182", $"{cfg.NotchWidth:0.#}", $"{cfg.NotchTotalHeight:0.#}"));
+                sb.AppendLine(Loc.T("cs.x1261", $"{cfg.ButtonSpacingX:0}"));
+                sb.AppendLine(Loc.T("cs.x1210", $"{cfg.ButtonVerticalDistance:0}"));
                 if (ButtonsOverflow)
                 {
                     sb.AppendLine($"  {ButtonsOverflowMessage}");
@@ -346,34 +346,34 @@ namespace ToolArmory
                 for (int i = 0; i < PushbuttonCutouts.Count; i++)
                 {
                     var p = PushbuttonCutouts[i];
-                    sb.AppendLine($"  - Кнопка №{p.Index}: центр X={p.CenterX:0.#} мм, Y={p.CenterY:0.#} мм");
+                    sb.AppendLine(Loc.T("cs.x0010", p.Index, $"{p.CenterX:0.#}", $"{p.CenterY:0.#}"));
                 }
             }
             else
             {
-                sb.AppendLine("• Отвори під кнопки та лампи: відсутні");
+                sb.AppendLine(Loc.T("cs.x1303"));
             }
             sb.AppendLine();
-            sb.AppendLine("── ЗАМКИ ТА ЗАВІСИ ──────────────────────────────────────────────");
-            sb.AppendLine($"• Завіси (петлі): {(cfg.HingesOnLeft ? "ліворуч" : "праворуч")}, {BatchHingesCount / BatchCount} шт.");
-            sb.AppendLine($"• Замки: {LockPositions.Count} шт. (відступ від краю {cfg.LockEdgeOffsetMm:0.#} мм)");
+            sb.AppendLine(Loc.T("cs.x1397"));
+            sb.AppendLine(Loc.T("cs.n.ctrl_hinges", cfg.HingesOnLeft ? Loc.T("cs.n.left") : Loc.T("cs.n.right"), BatchHingesCount / BatchCount));
+            sb.AppendLine(Loc.T("cs.x1248", LockPositions.Count, $"{cfg.LockEdgeOffsetMm:0.#}"));
             for (int i = 0; i < LockPositions.Count; i++)
             {
-                sb.AppendLine($"  - Замок №{i + 1}: X = {LockPositions[i].X:0.#} мм, Y = {LockPositions[i].Y:0.#} мм");
+                sb.AppendLine(Loc.T("cs.x0009", i + 1, $"{LockPositions[i].X:0.#}", $"{LockPositions[i].Y:0.#}"));
             }
 
             if (BatchCount > 1)
             {
                 sb.AppendLine();
                 sb.AppendLine("════════════════════════════════════════════════════════════════");
-                sb.AppendLine($" ПАРТІЯ: {BatchCount} ОДНАКОВИХ ШАФ УПРАВЛІННЯ");
+                sb.AppendLine(Loc.T("cs.x0035", BatchCount));
                 sb.AppendLine("════════════════════════════════════════════════════════════════");
-                sb.AppendLine($"• Полотен дверей: {BatchDoorsCount} шт. (розгортка {DoorBlankW:0} × {DoorBlankH:0} мм)");
-                sb.AppendLine($"• Всього замків: {BatchLocksCount} шт.");
-                sb.AppendLine($"• Всього завіс: {BatchHingesCount} шт.");
-                sb.AppendLine($"• Всього отворів під прилади: {InstrumentCutouts.Count * BatchCount} шт.");
-                sb.AppendLine($"• Всього отворів під кнопки: {PushbuttonCutouts.Count * BatchCount} шт.");
-                sb.AppendLine($"• Загальна вага партії: ~{BatchTotalWeightKg:0.#} кг");
+                sb.AppendLine(Loc.T("cs.x1319", BatchDoorsCount, $"{DoorBlankW:0}", $"{DoorBlankH:0}"));
+                sb.AppendLine(Loc.T("cs.x1202", BatchLocksCount));
+                sb.AppendLine(Loc.T("cs.x1200", BatchHingesCount));
+                sb.AppendLine(Loc.T("cs.x1206", InstrumentCutouts.Count * BatchCount));
+                sb.AppendLine(Loc.T("cs.x1205", PushbuttonCutouts.Count * BatchCount));
+                sb.AppendLine(Loc.T("cs.x1235", $"{BatchTotalWeightKg:0.#}"));
             }
             sb.AppendLine("════════════════════════════════════════════════════════════════");
             return sb.ToString();
@@ -383,37 +383,37 @@ namespace ToolArmory
         {
             var sb = new StringBuilder();
             sb.AppendLine("════════════════════════════════════════════════════════════════");
-            sb.AppendLine(" ТАБЛИЦЯ КООРДИНАТ ДЛЯ ЛАЗЕРНОГО РОЗКРОЮ / ПРОБИВАННЯ (ЧПУ)");
-            sb.AppendLine(" База відліку (X=0, Y=0): лівий верхній кут чистового полотна дверей");
+            sb.AppendLine(Loc.T("cs.x0040"));
+            sb.AppendLine(Loc.T("cs.x0030"));
             sb.AppendLine("════════════════════════════════════════════════════════════════");
-            sb.AppendLine($"Полотно дверей: {DoorW:0.#} × {DoorH:0.#} мм (розгортка {DoorBlankW:0.#} × {DoorBlankH:0.#} мм)");
+            sb.AppendLine(Loc.T("cs.x0802", $"{DoorW:0.#}", $"{DoorH:0.#}", $"{DoorBlankW:0.#}", $"{DoorBlankH:0.#}"));
             sb.AppendLine();
-            sb.AppendLine("1. Отвори під вимірювальні прилади 91×91 мм:");
-            sb.AppendLine("№  | Тип отвору  | Центр X (мм) | Центр Y (мм) | Розмір (Ш×В)");
+            sb.AppendLine(Loc.T("cs.x0057"));
+            sb.AppendLine(Loc.T("cs.x1385"));
             sb.AppendLine("───+─────────────+──────────────+──────────────+─────────────");
             for (int i = 0; i < InstrumentCutouts.Count; i++)
             {
                 var c = InstrumentCutouts[i];
-                sb.AppendLine($"{c.Index,2} | Прямокутний | {c.CenterX,12:0.#} | {c.CenterY,12:0.#} | {c.W:0} × {c.H:0} мм");
+                sb.AppendLine(Loc.T("cs.x0236", $"{c.Index,2}", $"{c.CenterX,12:0.#}", $"{c.CenterY,12:0.#}", $"{c.W:0}", $"{c.H:0}"));
                 for (int k = 0; k < c.CornerHoles.Count; k++)
                 {
-                    sb.AppendLine($"   |  Шпилька #{k+1} | {c.CornerHoles[k].X,12:0.#} | {c.CornerHoles[k].Y,12:0.#} | Ø3.5 мм");
+                    sb.AppendLine(Loc.T("cs.x0008", k+1, $"{c.CornerHoles[k].X,12:0.#}", $"{c.CornerHoles[k].Y,12:0.#}"));
                 }
             }
             sb.AppendLine();
-            sb.AppendLine("2. Отвори під кнопки/лампи Ø22.5 мм:");
-            sb.AppendLine("№  | Тип отвору  | Центр X (мм) | Центр Y (мм) | Параметри");
+            sb.AppendLine(Loc.T("cs.x0077"));
+            sb.AppendLine(Loc.T("cs.x1384"));
             sb.AppendLine("───+─────────────+──────────────+──────────────+─────────────");
             for (int i = 0; i < PushbuttonCutouts.Count; i++)
             {
                 var p = PushbuttonCutouts[i];
-                sb.AppendLine($"{p.Index,2} | Кнопка/лампа | {p.CenterX,12:0.#} | {p.CenterY,12:0.#} | Ø{p.Diameter:0.#} (паз {p.NotchWidth:0.#}×{p.NotchTotalHeight:0.#})");
+                sb.AppendLine(Loc.T("cs.x0235", $"{p.Index,2}", $"{p.CenterX,12:0.#}", $"{p.CenterY,12:0.#}", $"{p.Diameter:0.#}", $"{p.NotchWidth:0.#}", $"{p.NotchTotalHeight:0.#}"));
             }
             sb.AppendLine();
-            sb.AppendLine("3. Отвори під замки (стандартні круглі з лисками під кулачок):");
+            sb.AppendLine(Loc.T("cs.x0090"));
             for (int i = 0; i < LockPositions.Count; i++)
             {
-                sb.AppendLine($"Замок №{i+1}: центр X = {LockPositions[i].X:0.#} мм, Y = {LockPositions[i].Y:0.#} мм");
+                sb.AppendLine(Loc.T("cs.x0518", i+1, $"{LockPositions[i].X:0.#}", $"{LockPositions[i].Y:0.#}"));
             }
             sb.AppendLine("════════════════════════════════════════════════════════════════");
             return sb.ToString();

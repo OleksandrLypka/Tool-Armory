@@ -47,7 +47,7 @@ namespace ToolArmory
         private void PopulateProjectLinkCombo(int initialGroupIndex, string initialNicheId)
         {
             ProjectLinkCombo.Items.Clear();
-            ProjectLinkCombo.Items.Add("— [Ввести розміри вручну] —");
+            ProjectLinkCombo.Items.Add(Loc.T("cs.x1172"));
 
             int selectIndex = 0;
 
@@ -56,7 +56,7 @@ namespace ToolArmory
                 for (int i = 0; i < _groups.Count; i++)
                 {
                     var g = _groups[i];
-                    string itemText = $"📦 Група №{i + 1}: {g.BoxW:0} × {g.BoxH:0} × {g.DepthMm:0} мм ({g.Niches.Count} шт.)";
+                    string itemText = Loc.T("cs.x1493", i + 1, $"{g.BoxW:0}", $"{g.BoxH:0}", $"{g.DepthMm:0}", g.Niches.Count);
                     ProjectLinkCombo.Items.Add(itemText);
 
                     if (initialGroupIndex == i)
@@ -71,7 +71,7 @@ namespace ToolArmory
                 for (int i = 0; i < _nicheRows.Count; i++)
                 {
                     var r = _nicheRows[i];
-                    string itemText = $"🚪 Ніша {r.Id}: {r.Niche} мм ({r.GroupName})";
+                    string itemText = Loc.T("cs.x1497", r.Id, r.Niche, r.GroupName);
                     ProjectLinkCombo.Items.Add(itemText);
 
                     if (!string.IsNullOrEmpty(initialNicheId) && r.Id == initialNicheId)
@@ -221,29 +221,29 @@ namespace ToolArmory
             var bom = cfg.Calculate();
 
             // Quick KPI badges
-            KpiDoorText.Text = $"{bom.DoorW:0.#} × {bom.DoorH:0.#} мм";
-            KpiWeightText.Text = $"Вага: ~{bom.DoorWeightKg:0.##} кг (двері)";
+            KpiDoorText.Text = Loc.T("cs.x0238", $"{bom.DoorW:0.#}", $"{bom.DoorH:0.#}");
+            KpiWeightText.Text = Loc.T("cs.x0346", $"{bom.DoorWeightKg:0.##}");
 
-            KpiHolesText.Text = $"{(cfg.HasInstruments ? cfg.InstrumentCount : 0)} прилад. + {(cfg.HasPushbuttons ? cfg.ButtonCount : 0)} кнопок";
-            KpiLocksText.Text = $"{bom.LockPositions.Count} замки, {bom.BatchHingesCount / bom.BatchCount} завіси";
+            KpiHolesText.Text = Loc.T("cs.x0254", (cfg.HasInstruments ? cfg.InstrumentCount : 0), (cfg.HasPushbuttons ? cfg.ButtonCount : 0));
+            KpiLocksText.Text = Loc.T("cs.x0243", bom.LockPositions.Count, bom.BatchHingesCount / bom.BatchCount);
 
             // Blank & Bending summary
-            BlankDoorResultText.Text = $"• Заготовка дверей: {bom.DoorBlankW:0.#} × {bom.DoorBlankH:0.#} мм (лист {cfg.DoorThicknessMm:0.##} мм)";
-            BendingCalcText.Text = $"• K-фактор: {cfg.KFactor:0.##} (R = {cfg.InsideBendRadiusMm:0.#} мм) | BA = {bom.DoorBendAllowanceMm:0.##} мм | BD = {bom.DoorBendDeductionMm:0.##} мм";
-            TotalWeightResultText.Text = $"• Вага 1 шафи: двері ~{bom.DoorWeightKg:0.#} кг, корпус ~{bom.BodyWeightKg:0.#} кг, разом ~{bom.TotalWeightKg:0.#} кг";
+            BlankDoorResultText.Text = Loc.T("cs.x1243", $"{bom.DoorBlankW:0.#}", $"{bom.DoorBlankH:0.#}", $"{cfg.DoorThicknessMm:0.##}");
+            BendingCalcText.Text = Loc.T("cs.x1176", $"{cfg.KFactor:0.##}", $"{cfg.InsideBendRadiusMm:0.#}", $"{bom.DoorBendAllowanceMm:0.##}", $"{bom.DoorBendDeductionMm:0.##}");
+            TotalWeightResultText.Text = Loc.T("cs.x1184", $"{bom.DoorWeightKg:0.#}", $"{bom.BodyWeightKg:0.#}", $"{bom.TotalWeightKg:0.#}");
 
             // Cutouts summary
             CutoutsSummaryText.Text = cfg.HasInstruments && bom.InstrumentCutouts.Count > 0
-                ? $"• {bom.InstrumentCutouts.Count} прилади {cfg.CutoutW:0}×{cfg.CutoutH:0} (зазор {cfg.InstrumentGapX:0} мм, Y = {cfg.InstrumentTopMargin:0} мм)"
-                : "• Отвори під прилади: вимкнено";
+                ? Loc.T("cs.x1181", bom.InstrumentCutouts.Count, $"{cfg.CutoutW:0}", $"{cfg.CutoutH:0}", $"{cfg.InstrumentGapX:0}", $"{cfg.InstrumentTopMargin:0}")
+                : Loc.T("cs.x1305");
 
             ButtonsSummaryText.Text = cfg.HasPushbuttons && bom.PushbuttonCutouts.Count > 0
-                ? $"• {bom.PushbuttonCutouts.Count} кнопок ⌀{cfg.ButtonDiameter:0.#} з пазом {cfg.NotchWidth:0.#}×{cfg.NotchTotalHeight:0.#} мм (Y = {cfg.ButtonVerticalDistance:0} мм)"
-                : "• Отвори під кнопки: вимкнено";
+                ? Loc.T("cs.x1180", bom.PushbuttonCutouts.Count, $"{cfg.ButtonDiameter:0.#}", $"{cfg.NotchWidth:0.#}", $"{cfg.NotchTotalHeight:0.#}", $"{cfg.ButtonVerticalDistance:0}")
+                : Loc.T("cs.x1304");
 
-            LocksSummaryText.Text = $"• {bom.LockPositions.Count} замки (відступ {cfg.LockEdgeOffsetMm:0} мм, завіси {(cfg.HingesOnLeft ? "ліворуч" : "праворуч")})";
+            LocksSummaryText.Text = Loc.T("cs.n.ctrl_locks", bom.LockPositions.Count, $"{cfg.LockEdgeOffsetMm:0}", cfg.HingesOnLeft ? Loc.T("cs.n.left") : Loc.T("cs.n.right"));
 
-            DiagramSubTitle.Text = $" ({cfg.CabinetW:0} × {cfg.CabinetH:0} × {cfg.CabinetDepth:0} мм, партія: {bom.BatchCount} шт)";
+            DiagramSubTitle.Text = Loc.T("cs.x0023", $"{cfg.CabinetW:0}", $"{cfg.CabinetH:0}", $"{cfg.CabinetDepth:0}", bom.BatchCount);
 
             // Overflow warnings
             if (bom.InstrumentsOverflow || bom.ButtonsOverflow || bom.ButtonsOverlapInstruments)
@@ -497,11 +497,11 @@ namespace ToolArmory
         {
             // Top dimension (Cabinet Width)
             double dimY = originY - 24;
-            DrawDimensionLine(originX, dimY, originX + w, dimY, $"{cfg.CabinetW:0} мм");
+            DrawDimensionLine(originX, dimY, originX + w, dimY, Loc.T("cs.x0249", $"{cfg.CabinetW:0}"));
 
             // Left dimension (Cabinet Height)
             double dimX = originX - 24;
-            DrawDimensionLine(dimX, originY, dimX, originY + h, $"{cfg.CabinetH:0} мм", isVertical: true);
+            DrawDimensionLine(dimX, originY, dimX, originY + h, Loc.T("cs.x0249", $"{cfg.CabinetH:0}"), isVertical: true);
 
             // Left distance to buttons centerline (241 mm) as in user's CAD drawing
             if (cfg.HasPushbuttons && bom.PushbuttonCutouts.Count > 0)
@@ -642,7 +642,7 @@ namespace ToolArmory
             string spec = bom.GenerateSpecificationText(cfg);
             BomTextBox.Text = spec;
             Clipboard.SetText(spec);
-            BomStatusText.Text = "✅ Специфікацію скопійовано в буфер обміну!";
+            BomStatusText.Text = Loc.T("cs.x1454");
         }
 
         private void CopyCnc_Click(object sender, RoutedEventArgs e)
@@ -652,7 +652,7 @@ namespace ToolArmory
             string cnc = bom.GenerateCncTable();
             BomTextBox.Text = cnc;
             Clipboard.SetText(cnc);
-            BomStatusText.Text = "✅ Таблицю координат ЧПУ скопійовано в буфер обміну!";
+            BomStatusText.Text = Loc.T("cs.x1456");
         }
 
         private void ExportTxt_Click(object sender, RoutedEventArgs e)
@@ -665,7 +665,7 @@ namespace ToolArmory
 
                 var dlg = new SaveFileDialog
                 {
-                    Filter = "Текстовий файл (*.txt)|*.txt",
+                    Filter = Loc.T("filter.txt"),
                     DefaultExt = ".txt",
                     FileName = $"ControlCabinet_SHU_{cfg.CabinetW:0}x{cfg.CabinetH:0}.txt"
                 };
@@ -673,12 +673,12 @@ namespace ToolArmory
                 if (dlg.ShowDialog(this) == true)
                 {
                     File.WriteAllText(dlg.FileName, content, new UTF8Encoding(true));
-                    BomStatusText.Text = $"✅ Збережено: {System.IO.Path.GetFileName(dlg.FileName)}";
+                    BomStatusText.Text = Loc.T("cs.x1447", System.IO.Path.GetFileName(dlg.FileName));
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Помилка збереження: " + ex.Message, "Помилка", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(this, Loc.T("cs.x0810") + ex.Message, Loc.T("swmacro.status.error"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

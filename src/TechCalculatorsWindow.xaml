@@ -7,7 +7,7 @@
         WindowStartupLocation="CenterOwner" Background="#F8FAFC">
     <Grid Margin="10">
         <TabControl x:Name="TechTabs">
-            <!-- ==================== TAB 1: ПРИПУСК НА МЕХОБРОБКУ ==================== -->
+            <!-- ==================== TAB 1: MACHINING ALLOWANCE ==================== -->
             <TabItem Header="{local:Loc tech.tab.allow}">
                 <Grid Margin="8">
                     <Grid.ColumnDefinitions>
@@ -19,70 +19,70 @@
                     <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,10,0">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <TextBlock Text="Розрахунок припусків на мехобробку" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+                                <TextBlock Text="{local:Loc ui.x600}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
 
                                 <Border Background="#F1F5F9" CornerRadius="6" Padding="10" Margin="0,0,0,8">
                                     <StackPanel>
-                                        <TextBlock Text="1. Спосіб отримання заготовки" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
+                                        <TextBlock Text="{local:Loc ui.x104}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
                                         <ComboBox x:Name="PripuskBlankCombo" SelectionChanged="PripuskBlank_Changed">
-                                            <ComboBoxItem Content="Прокат" IsSelected="True" />
-                                            <ComboBoxItem Content="Поковка" />
-                                            <ComboBoxItem Content="Виливка (відливка)" />
+                                            <ComboBoxItem Content="{local:Loc ui.x567}" IsSelected="True" />
+                                            <ComboBoxItem Content="{local:Loc ui.x537}" />
+                                            <ComboBoxItem Content="{local:Loc ui.x230}" />
                                         </ComboBox>
 
-                                        <TextBlock x:Name="PripuskSubTypeLabel" Text="Вид / спосіб:" FontWeight="SemiBold" Foreground="#334155" Margin="0,8,0,4" />
+                                        <TextBlock x:Name="PripuskSubTypeLabel" Text="{local:Loc ui.x222}" FontWeight="SemiBold" Foreground="#334155" Margin="0,8,0,4" />
                                         <ComboBox x:Name="PripuskSubTypeCombo" SelectionChanged="PripuskSubType_Changed" />
 
-                                        <TextBlock x:Name="PripuskAccLabel" Text="Точність:" FontWeight="SemiBold" Foreground="#334155" Margin="0,8,0,4" />
+                                        <TextBlock x:Name="PripuskAccLabel" Text="{local:Loc ui.x657}" FontWeight="SemiBold" Foreground="#334155" Margin="0,8,0,4" />
                                         <ComboBox x:Name="PripuskAccCombo" SelectionChanged="PripuskAcc_Changed" />
 
                                         <StackPanel x:Name="PripuskMaterialPanel" Visibility="Collapsed" Margin="0,8,0,0">
-                                            <TextBlock Text="Матеріал виливки:" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
+                                            <TextBlock Text="{local:Loc ui.x441}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
                                             <ComboBox x:Name="PripuskMaterialCombo" SelectionChanged="PripuskParam_Changed" />
                                         </StackPanel>
 
-                                        <TextBlock x:Name="PripuskSizeRangeLabel" Text="Діапазон розміру / маси заготовки:" FontWeight="SemiBold" Foreground="#334155" Margin="0,8,0,4" />
+                                        <TextBlock x:Name="PripuskSizeRangeLabel" Text="{local:Loc ui.x314}" FontWeight="SemiBold" Foreground="#334155" Margin="0,8,0,4" />
                                         <ComboBox x:Name="PripuskSizeRangeCombo" SelectionChanged="PripuskParam_Changed" />
                                     </StackPanel>
                                 </Border>
 
                                 <Border Background="#F1F5F9" CornerRadius="6" Padding="10" Margin="0,0,0,8">
                                     <StackPanel>
-                                        <TextBlock Text="2. Параметри деталі та закріплення" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
+                                        <TextBlock Text="{local:Loc ui.x123}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
                                         <Grid Margin="0,0,0,5">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Довжина деталі, мм:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x320}" VerticalAlignment="Center" />
                                             <TextBox x:Name="PripuskLengthBox" Grid.Column="1" Text="120" Padding="4,2" />
                                         </Grid>
                                         <Grid Margin="0,0,0,5">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Min діаметр/розмір, мм:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x179}" VerticalAlignment="Center" />
                                             <TextBox x:Name="PripuskMinDimBox" Grid.Column="1" Text="45" Padding="4,2" />
                                         </Grid>
                                         <Grid Margin="0,0,0,6">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Допуск кінц. розміру, мкм:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x330}" VerticalAlignment="Center" />
                                             <TextBox x:Name="PripuskFinalTolBox" Grid.Column="1" Text="25" Padding="4,2" />
                                         </Grid>
 
-                                        <TextBlock Text="Вид припуску:" FontWeight="SemiBold" Foreground="#334155" Margin="0,4,0,4" />
+                                        <TextBlock Text="{local:Loc ui.x223}" FontWeight="SemiBold" Foreground="#334155" Margin="0,4,0,4" />
                                         <ComboBox x:Name="PripuskSideCombo">
-                                            <ComboBoxItem Content="Двосторонній припуск (2z)" IsSelected="True" />
-                                            <ComboBoxItem Content="Односторонній припуск (z)" />
+                                            <ComboBoxItem Content="{local:Loc ui.x305}" IsSelected="True" />
+                                            <ComboBoxItem Content="{local:Loc ui.x502}" />
                                         </ComboBox>
 
-                                        <TextBlock Text="Спосіб закріплення:" FontWeight="SemiBold" Foreground="#334155" Margin="0,8,0,4" />
+                                        <TextBlock Text="{local:Loc ui.x618}" FontWeight="SemiBold" Foreground="#334155" Margin="0,8,0,4" />
                                         <ComboBox x:Name="PripuskClampCombo">
-                                            <ComboBoxItem Content="Закріплення в центрах" IsSelected="True" />
-                                            <ComboBoxItem Content="Консольне закріплення" />
-                                            <ComboBoxItem Content="Інше" />
+                                            <ComboBoxItem Content="{local:Loc ui.x353}" IsSelected="True" />
+                                            <ComboBoxItem Content="{local:Loc ui.x401}" />
+                                            <ComboBoxItem Content="{local:Loc ui.x376}" />
                                         </ComboBox>
                                     </StackPanel>
                                 </Border>
 
                                 <Border Background="#F1F5F9" CornerRadius="6" Padding="10" Margin="0,0,0,8">
                                     <StackPanel>
-                                        <TextBlock Text="3. Переходи механічної обробки" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
+                                        <TextBlock Text="{local:Loc ui.x137}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
                                         <ListBox x:Name="PripuskOpsList" Height="160" BorderBrush="#CBD5E1">
                                             <ListBox.ItemTemplate>
                                                 <DataTemplate>
@@ -93,7 +93,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Button Content="▶ Розрахувати припуски" Click="CalcPripusk_Click"
+                                <Button Content="{local:Loc ui.x017}" Click="CalcPripusk_Click"
                                         Padding="12,8" FontWeight="SemiBold" Background="#0284C7" Foreground="White" BorderBrush="#0369A1" />
                             </StackPanel>
                         </ScrollViewer>
@@ -104,35 +104,35 @@
                         <DockPanel>
                             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                                 <Border Background="#DBEAFE" CornerRadius="6" Padding="10,6" Margin="0,0,10,0">
-                                    <TextBlock x:Name="PripuskSumMaxText" Text="Сумарний припуск max: — мкм" FontWeight="Bold" Foreground="#1E40AF" />
+                                    <TextBlock x:Name="PripuskSumMaxText" Text="{local:Loc ui.x632}" FontWeight="Bold" Foreground="#1E40AF" />
                                 </Border>
                                 <Border Background="#DCFCE7" CornerRadius="6" Padding="10,6" Margin="0,0,10,0">
-                                    <TextBlock x:Name="PripuskSumMinText" Text="Сумарний припуск min: — мкм" FontWeight="Bold" Foreground="#166534" />
+                                    <TextBlock x:Name="PripuskSumMinText" Text="{local:Loc ui.x633}" FontWeight="Bold" Foreground="#166534" />
                                 </Border>
                             </WrapPanel>
                             <TextBlock x:Name="PripuskWarningText" DockPanel.Dock="Bottom" Foreground="#B91C1C" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap" />
                             <TabControl>
-                                <TabItem Header="📊 Таблиця розрахунку">
+                                <TabItem Header="{local:Loc ui.x720}">
                                     <DataGrid x:Name="PripuskGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="Перехід / Заготовка" Binding="{Binding StepName}" Width="175" />
-                                            <DataGridTextColumn Header="Rz, мкм" Binding="{Binding Rz}" Width="65" />
-                                            <DataGridTextColumn Header="h, мкм" Binding="{Binding H}" Width="60" />
-                                            <DataGridTextColumn Header="Погр., мкм" Binding="{Binding SpatialError}" Width="75" />
-                                            <DataGridTextColumn Header="Розрах. 2z/z, мкм" Binding="{Binding CalcAllowance}" Width="105" />
-                                            <DataGridTextColumn Header="d(min), мм" Binding="{Binding DMin, StringFormat=0.###}" Width="78" />
-                                            <DataGridTextColumn Header="Td, мкм" Binding="{Binding Td}" Width="65" />
-                                            <DataGridTextColumn Header="d(max), мм" Binding="{Binding DMax, StringFormat=0.###}" Width="78" />
-                                            <DataGridTextColumn Header="d(min) окр." Binding="{Binding DMinRounded, StringFormat=0.##}" Width="78" />
+                                            <DataGridTextColumn Header="{local:Loc ui.x523}" Binding="{Binding StepName}" Width="175" />
+                                            <DataGridTextColumn Header="{local:Loc ui.x191}" Binding="{Binding Rz}" Width="65" />
+                                            <DataGridTextColumn Header="{local:Loc ui.x171}" Binding="{Binding H}" Width="60" />
+                                            <DataGridTextColumn Header="{local:Loc ui.x534}" Binding="{Binding SpatialError}" Width="75" />
+                                            <DataGridTextColumn Header="{local:Loc ui.x597}" Binding="{Binding CalcAllowance}" Width="105" />
+                                            <DataGridTextColumn Header="{local:Loc ui.x165}" Binding="{Binding DMin, StringFormat=0.###}" Width="78" />
+                                            <DataGridTextColumn Header="{local:Loc ui.x193}" Binding="{Binding Td}" Width="65" />
+                                            <DataGridTextColumn Header="{local:Loc ui.x163}" Binding="{Binding DMax, StringFormat=0.###}" Width="78" />
+                                            <DataGridTextColumn Header="{local:Loc ui.x164}" Binding="{Binding DMinRounded, StringFormat=0.##}" Width="78" />
                                             <DataGridTextColumn Header="2z(max)/z(max)" Binding="{Binding FinalAllowanceMax}" Width="95" />
                                             <DataGridTextColumn Header="2z(min)/z(min)" Binding="{Binding FinalAllowanceMin}" Width="95" />
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </TabItem>
-                                <TabItem Header="📐 Схема полів припусків і допусків">
+                                <TabItem Header="{local:Loc ui.x755}">
                                     <DockPanel Margin="4">
                                         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                                            <Button Content="💾 Зберегти схему (PNG)…" Click="SavePripuskSchemePng_Click" Padding="10,4" FontWeight="SemiBold" />
+                                            <Button Content="{local:Loc ui.x708}" Click="SavePripuskSchemePng_Click" Padding="10,4" FontWeight="SemiBold" />
                                         </WrapPanel>
                                         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="White">
                                             <Canvas x:Name="PripuskSchemeCanvas" Width="820" Height="640" Background="White" />
@@ -145,7 +145,7 @@
                 </Grid>
             </TabItem>
 
-            <!-- ==================== TAB 2: ВИЛИВКА (ГОСТ 26645-85) ==================== -->
+            <!-- ==================== TAB 2: CASTING (GOST 26645-85) ==================== -->
             <TabItem Header="{local:Loc tech.tab.cast}">
                 <Grid Margin="8">
                     <Grid.ColumnDefinitions>
@@ -156,24 +156,24 @@
                     <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,10,0">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <TextBlock Text="Розрахунок виливок (ГОСТ 26645-85)" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+                                <TextBlock Text="{local:Loc ui.x598}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
 
                                 <Border Background="#F1F5F9" CornerRadius="6" Padding="10" Margin="0,0,0,8">
                                     <StackPanel>
-                                        <TextBlock Text="Технологічний процес лиття" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
+                                        <TextBlock Text="{local:Loc ui.x638}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
                                         <ComboBox x:Name="CastProcessCombo" SelectionChanged="CastParam_Changed" Margin="0,0,0,8" />
 
-                                        <TextBlock Text="Тип сплаву" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
+                                        <TextBlock Text="{local:Loc ui.x644}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
                                         <ComboBox x:Name="CastAlloyCombo" SelectionChanged="CastParam_Changed" Margin="0,0,0,8" />
 
                                         <Grid Margin="0,0,0,6">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Найбільший габаритний розмір, мм:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x472}" VerticalAlignment="Center" />
                                             <TextBox x:Name="CastMaxDimBox" Grid.Column="1" Text="350" Padding="4,2" TextChanged="CastParam_Changed" />
                                         </Grid>
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Номінальна маса деталі, кг:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x492}" VerticalAlignment="Center" />
                                             <TextBox x:Name="CastMassBox" Grid.Column="1" Text="12.5" Padding="4,2" TextChanged="CastParam_Changed" />
                                         </Grid>
                                     </StackPanel>
@@ -181,25 +181,25 @@
 
                                 <Border Background="#F1F5F9" CornerRadius="6" Padding="10" Margin="0,0,0,8">
                                     <StackPanel>
-                                        <TextBlock Text="Уточнення проміжних даних (опційно)" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
+                                        <TextBlock Text="{local:Loc ui.x663}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
                                         <Grid Margin="0,0,0,4">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Клас розмірної точності:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x392}" VerticalAlignment="Center" />
                                             <ComboBox x:Name="CastAccClassCombo" Grid.Column="1" SelectionChanged="CastParam_Changed" />
                                         </Grid>
                                         <Grid Margin="0,0,0,4">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Ступінь точності поверхні:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x631}" VerticalAlignment="Center" />
                                             <ComboBox x:Name="CastSurfCombo" Grid.Column="1" SelectionChanged="CastParam_Changed" />
                                         </Grid>
                                         <Grid Margin="0,0,0,4">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Клас точності маси:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x393}" VerticalAlignment="Center" />
                                             <ComboBox x:Name="CastMassClassCombo" Grid.Column="1" SelectionChanged="CastParam_Changed" />
                                         </Grid>
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Ряд припусків на обробку:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x606}" VerticalAlignment="Center" />
                                             <ComboBox x:Name="CastRowCombo" Grid.Column="1" SelectionChanged="CastParam_Changed" />
                                         </Grid>
                                     </StackPanel>
@@ -207,19 +207,19 @@
 
                                 <Border Background="#F1F5F9" CornerRadius="6" Padding="10">
                                     <StackPanel>
-                                        <TextBlock Text="Параметри оброблюваного розміру" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
+                                        <TextBlock Text="{local:Loc ui.x521}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
                                         <Grid Margin="0,0,0,6">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Величина розміру деталі, мм:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x215}" VerticalAlignment="Center" />
                                             <TextBox x:Name="CastTargetDimBox" Grid.Column="1" Text="120" Padding="4,2" TextChanged="CastParam_Changed" />
                                         </Grid>
                                         <ComboBox x:Name="CastOuterInnerCombo" SelectionChanged="CastParam_Changed" Margin="0,0,0,4">
-                                            <ComboBoxItem Content="Зовнішній розмір" IsSelected="True" />
-                                            <ComboBoxItem Content="Внутрішній розмір" />
+                                            <ComboBoxItem Content="{local:Loc ui.x373}" IsSelected="True" />
+                                            <ComboBoxItem Content="{local:Loc ui.x278}" />
                                         </ComboBox>
                                         <ComboBox x:Name="CastSideCombo" SelectionChanged="CastParam_Changed" Margin="0,0,0,4">
-                                            <ComboBoxItem Content="Двосторонній припуск" IsSelected="True" />
-                                            <ComboBoxItem Content="Односторонній припуск" />
+                                            <ComboBoxItem Content="{local:Loc ui.x304}" IsSelected="True" />
+                                            <ComboBoxItem Content="{local:Loc ui.x501}" />
                                         </ComboBox>
                                         <ComboBox x:Name="CastFinishCombo" SelectionChanged="CastParam_Changed" />
                                     </StackPanel>
@@ -230,16 +230,16 @@
 
                     <Border Grid.Column="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="16">
                         <StackPanel>
-                            <TextBlock Text="Результати розрахунку виливка" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,12" />
+                            <TextBlock Text="{local:Loc ui.x582}" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,12" />
                             <WrapPanel Margin="0,0,0,12">
                                 <Border Background="#DBEAFE" CornerRadius="6" Padding="12,8" Margin="0,0,10,6">
-                                    <TextBlock x:Name="CastKpiBlankDim" Text="Розмір виливка: —" FontSize="15" FontWeight="Bold" Foreground="#1E40AF" />
+                                    <TextBlock x:Name="CastKpiBlankDim" Text="{local:Loc ui.x592}" FontSize="15" FontWeight="Bold" Foreground="#1E40AF" />
                                 </Border>
                                 <Border Background="#DCFCE7" CornerRadius="6" Padding="12,8" Margin="0,0,10,6">
-                                    <TextBlock x:Name="CastKpiAllow" Text="Загальний припуск: —" FontSize="15" FontWeight="Bold" Foreground="#166534" />
+                                    <TextBlock x:Name="CastKpiAllow" Text="{local:Loc ui.x344}" FontSize="15" FontWeight="Bold" Foreground="#166534" />
                                 </Border>
                                 <Border Background="#FEF3C7" CornerRadius="6" Padding="12,8" Margin="0,0,0,6">
-                                    <TextBlock x:Name="CastKpiTol" Text="Допуск: —" FontSize="15" FontWeight="Bold" Foreground="#92400E" />
+                                    <TextBlock x:Name="CastKpiTol" Text="{local:Loc ui.x331}" FontSize="15" FontWeight="Bold" Foreground="#92400E" />
                                 </Border>
                             </WrapPanel>
                             <TextBox x:Name="CastResultBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
@@ -249,7 +249,7 @@
                 </Grid>
             </TabItem>
 
-            <!-- ==================== TAB 3: ПОКОВКА (ГОСТ 7505-89) ==================== -->
+            <!-- ==================== TAB 3: FORGING (GOST 7505-89) ==================== -->
             <TabItem Header="{local:Loc tech.tab.forge}">
                 <Grid Margin="8">
                     <Grid.ColumnDefinitions>
@@ -260,47 +260,47 @@
                     <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,10,0">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <TextBlock Text="Поковки стальні штамповані (ГОСТ 7505-89)" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+                                <TextBlock Text="{local:Loc ui.x538}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
 
                                 <Border Background="#F1F5F9" CornerRadius="6" Padding="10" Margin="0,0,0,8">
                                     <StackPanel>
-                                        <TextBlock Text="1. Вихідний індекс поковки" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
+                                        <TextBlock Text="{local:Loc ui.x099}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
                                         <Grid Margin="0,0,0,6">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Маса поковки, кг:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x437}" VerticalAlignment="Center" />
                                             <TextBox x:Name="ForgMassBox" Grid.Column="1" Text="4.5" Padding="4,2" TextChanged="ForgParam_Changed" />
                                         </Grid>
-                                        <TextBlock Text="Група сталі:" FontWeight="SemiBold" Foreground="#334155" Margin="0,4,0,4" />
+                                        <TextBlock Text="{local:Loc ui.x298}" FontWeight="SemiBold" Foreground="#334155" Margin="0,4,0,4" />
                                         <ComboBox x:Name="ForgSteelCombo" SelectionChanged="ForgParam_Changed" Margin="0,0,0,6" />
 
-                                        <TextBlock Text="Клас точності поковки:" FontWeight="SemiBold" Foreground="#334155" Margin="0,4,0,4" />
+                                        <TextBlock Text="{local:Loc ui.x394}" FontWeight="SemiBold" Foreground="#334155" Margin="0,4,0,4" />
                                         <ComboBox x:Name="ForgAccCombo" SelectionChanged="ForgParam_Changed" Margin="0,0,0,6" />
 
-                                        <TextBlock Text="Ступінь складності поковки:" FontWeight="SemiBold" Foreground="#334155" Margin="0,4,0,4" />
+                                        <TextBlock Text="{local:Loc ui.x630}" FontWeight="SemiBold" Foreground="#334155" Margin="0,4,0,4" />
                                         <ComboBox x:Name="ForgCompCombo" SelectionChanged="ForgParam_Changed" />
                                     </StackPanel>
                                 </Border>
 
                                 <Border Background="#F1F5F9" CornerRadius="6" Padding="10">
                                     <StackPanel>
-                                        <TextBlock Text="2. Параметри розміру деталі" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
+                                        <TextBlock Text="{local:Loc ui.x124}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
                                         <Grid Margin="0,0,0,6">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Величина розміру, мм:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x216}" VerticalAlignment="Center" />
                                             <TextBox x:Name="ForgDimBox" Grid.Column="1" Text="80" Padding="4,2" TextChanged="ForgParam_Changed" />
                                         </Grid>
                                         <ComboBox x:Name="ForgOuterInnerCombo" SelectionChanged="ForgParam_Changed" Margin="0,0,0,4">
-                                            <ComboBoxItem Content="Зовнішній розмір" IsSelected="True" />
-                                            <ComboBoxItem Content="Внутрішній розмір" />
+                                            <ComboBoxItem Content="{local:Loc ui.x373}" IsSelected="True" />
+                                            <ComboBoxItem Content="{local:Loc ui.x278}" />
                                         </ComboBox>
                                         <ComboBox x:Name="ForgCharCombo" SelectionChanged="ForgParam_Changed" Margin="0,0,0,4">
-                                            <ComboBoxItem Content="Довжина, ширина, діаметр" IsSelected="True" />
-                                            <ComboBoxItem Content="Товщина" />
+                                            <ComboBoxItem Content="{local:Loc ui.x325}" IsSelected="True" />
+                                            <ComboBoxItem Content="{local:Loc ui.x646}" />
                                         </ComboBox>
                                         <ComboBox x:Name="ForgRaCombo" SelectionChanged="ForgParam_Changed" Margin="0,0,0,4" />
                                         <ComboBox x:Name="ForgSideCombo" SelectionChanged="ForgParam_Changed">
-                                            <ComboBoxItem Content="На дві сторони" IsSelected="True" />
-                                            <ComboBoxItem Content="На одну сторону" />
+                                            <ComboBoxItem Content="{local:Loc ui.x464}" IsSelected="True" />
+                                            <ComboBoxItem Content="{local:Loc ui.x465}" />
                                         </ComboBox>
                                     </StackPanel>
                                 </Border>
@@ -310,16 +310,16 @@
 
                     <Border Grid.Column="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="16">
                         <StackPanel>
-                            <TextBlock Text="Результати розрахунку поковки" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,12" />
+                            <TextBlock Text="{local:Loc ui.x583}" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,12" />
                             <WrapPanel Margin="0,0,0,12">
                                 <Border Background="#EDE9FE" CornerRadius="6" Padding="12,8" Margin="0,0,10,6">
-                                    <TextBlock x:Name="ForgKpiIndex" Text="Індекс: —" FontSize="15" FontWeight="Bold" Foreground="#5B21B6" />
+                                    <TextBlock x:Name="ForgKpiIndex" Text="{local:Loc ui.x374}" FontSize="15" FontWeight="Bold" Foreground="#5B21B6" />
                                 </Border>
                                 <Border Background="#DBEAFE" CornerRadius="6" Padding="12,8" Margin="0,0,10,6">
-                                    <TextBlock x:Name="ForgKpiDim" Text="Розмір поковки: —" FontSize="15" FontWeight="Bold" Foreground="#1E40AF" />
+                                    <TextBlock x:Name="ForgKpiDim" Text="{local:Loc ui.x596}" FontSize="15" FontWeight="Bold" Foreground="#1E40AF" />
                                 </Border>
                                 <Border Background="#DCFCE7" CornerRadius="6" Padding="12,8" Margin="0,0,0,6">
-                                    <TextBlock x:Name="ForgKpiDraft" Text="Ухили: —" FontSize="15" FontWeight="Bold" Foreground="#166534" />
+                                    <TextBlock x:Name="ForgKpiDraft" Text="{local:Loc ui.x665}" FontSize="15" FontWeight="Bold" Foreground="#166534" />
                                 </Border>
                             </WrapPanel>
                             <TextBox x:Name="ForgResultBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
@@ -329,7 +329,7 @@
                 </Grid>
             </TabItem>
 
-            <!-- ==================== TAB 4: ТРУДОМІСТКІСТЬ МЕХОБРОБКИ ==================== -->
+            <!-- ==================== TAB 4: MACHINING LABOR TIME ==================== -->
             <TabItem Header="{local:Loc tech.tab.labor}">
                 <Grid Margin="8">
                     <Grid.ColumnDefinitions>
@@ -340,23 +340,23 @@
                     <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,10,0">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <TextBlock Text="Розрахунок трудомісткості та вартості" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+                                <TextBlock Text="{local:Loc ui.x601}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
 
                                 <Border Background="#F1F5F9" CornerRadius="6" Padding="10" Margin="0,0,0,8">
                                     <StackPanel>
-                                        <TextBlock Text="1. Вид механічної обробки (35 операцій)" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
+                                        <TextBlock Text="{local:Loc ui.x098}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
                                         <ComboBox x:Name="LaborOpCombo" SelectionChanged="LaborOp_Changed" />
                                     </StackPanel>
                                 </Border>
 
                                 <Border Background="#F1F5F9" CornerRadius="6" Padding="10" Margin="0,0,0,8">
                                     <StackPanel>
-                                        <TextBlock Text="2. Обладнання (БД верстатів)" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
+                                        <TextBlock Text="{local:Loc ui.x122}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4" />
                                         <ComboBox x:Name="LaborGroupCombo" SelectionChanged="LaborGroup_Changed" Margin="0,0,0,6" />
                                         <ComboBox x:Name="LaborMachineCombo" SelectionChanged="LaborMachine_Changed" Margin="0,0,0,6" />
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Вартість 1 год обробки, у.о.:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x211}" VerticalAlignment="Center" />
                                             <TextBox x:Name="LaborRateBox" Grid.Column="1" Text="10.0" Padding="4,2" TextChanged="LaborParam_Changed" />
                                         </Grid>
                                     </StackPanel>
@@ -364,35 +364,35 @@
 
                                 <Border Background="#F1F5F9" CornerRadius="6" Padding="10">
                                     <StackPanel>
-                                        <TextBlock Text="3. Параметри обробки та Кзо" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
+                                        <TextBlock Text="{local:Loc ui.x136}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
                                         <Grid Margin="0,0,0,5">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Довжина / глибина обробки, мм:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x318}" VerticalAlignment="Center" />
                                             <TextBox x:Name="LaborLenBox" Grid.Column="1" Text="100" Padding="4,2" TextChanged="LaborParam_Changed" />
                                         </Grid>
                                         <Grid Margin="0,0,0,5">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Діаметр / ширина, мм:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x311}" VerticalAlignment="Center" />
                                             <TextBox x:Name="LaborDiamBox" Grid.Column="1" Text="50" Padding="4,2" TextChanged="LaborParam_Changed" />
                                         </Grid>
                                         <Grid Margin="0,0,0,5">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Кількість проходів:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x388}" VerticalAlignment="Center" />
                                             <TextBox x:Name="LaborPassesBox" Grid.Column="1" Text="1" Padding="4,2" TextChanged="LaborParam_Changed" />
                                         </Grid>
                                         <Grid Margin="0,0,0,5">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Програма випуску (партія), шт:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x566}" VerticalAlignment="Center" />
                                             <TextBox x:Name="LaborBatchBox" Grid.Column="1" Text="500" Padding="4,2" TextChanged="LaborParam_Changed" />
                                         </Grid>
                                         <Grid Margin="0,0,0,5">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Кількість верстатів, шт:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x382}" VerticalAlignment="Center" />
                                             <TextBox x:Name="LaborMachinesCntBox" Grid.Column="1" Text="1" Padding="4,2" TextChanged="LaborParam_Changed" />
                                         </Grid>
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
-                                            <TextBlock Text="Річний фонд часу верстата, год:" VerticalAlignment="Center" />
+                                            <TextBlock Text="{local:Loc ui.x589}" VerticalAlignment="Center" />
                                             <TextBox x:Name="LaborFundBox" Grid.Column="1" Text="2000" Padding="4,2" TextChanged="LaborParam_Changed" />
                                         </Grid>
                                     </StackPanel>
@@ -403,16 +403,16 @@
 
                     <Border Grid.Column="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="16">
                         <StackPanel>
-                            <TextBlock Text="Результати розрахунку трудомісткості" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,12" />
+                            <TextBlock Text="{local:Loc ui.x584}" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,12" />
                             <WrapPanel Margin="0,0,0,12">
                                 <Border Background="#DBEAFE" CornerRadius="6" Padding="12,8" Margin="0,0,10,6">
-                                    <TextBlock x:Name="LaborKpiTime" Text="Штучний час: —" FontSize="15" FontWeight="Bold" Foreground="#1E40AF" />
+                                    <TextBlock x:Name="LaborKpiTime" Text="{local:Loc ui.x692}" FontSize="15" FontWeight="Bold" Foreground="#1E40AF" />
                                 </Border>
                                 <Border Background="#DCFCE7" CornerRadius="6" Padding="12,8" Margin="0,0,10,6">
-                                    <TextBlock x:Name="LaborKpiCost" Text="Вартість/шт: —" FontSize="15" FontWeight="Bold" Foreground="#166534" />
+                                    <TextBlock x:Name="LaborKpiCost" Text="{local:Loc ui.x212}" FontSize="15" FontWeight="Bold" Foreground="#166534" />
                                 </Border>
                                 <Border Background="#FEF3C7" CornerRadius="6" Padding="12,8" Margin="0,0,0,6">
-                                    <TextBlock x:Name="LaborKpiKzo" Text="Кзо: —" FontSize="15" FontWeight="Bold" Foreground="#92400E" />
+                                    <TextBlock x:Name="LaborKpiKzo" Text="{local:Loc ui.x381}" FontSize="15" FontWeight="Bold" Foreground="#92400E" />
                                 </Border>
                             </WrapPanel>
                             <TextBox x:Name="LaborResultBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
@@ -422,7 +422,7 @@
                 </Grid>
             </TabItem>
 
-            <!-- ==================== TAB 5: ВАРТІСТЬ (СОБІВАРТІСТЬ) ==================== -->
+            <!-- ==================== TAB 5: MANUFACTURING COST ==================== -->
             <TabItem Header="{local:Loc tech.tab.cost}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <Grid Margin="8">
@@ -435,32 +435,32 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <!-- Left: Розрахунок заготовки (Варіант 1 vs Варіант 2) -->
+                        <!-- Left: Blank Cost Calculation (Option 1 vs Option 2) -->
                         <Border Grid.Row="0" Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,8,0">
                             <StackPanel>
-                                <TextBlock Text="1. Собівартість заготовки (Варіант 1 vs Варіант 2)" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+                                <TextBlock Text="{local:Loc ui.x103}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                     <Border Grid.Column="0" Background="#F1F5F9" CornerRadius="6" Padding="10">
                                         <StackPanel>
-                                            <TextBlock Text="Варіант 1" FontWeight="Bold" Foreground="#1E40AF" Margin="0,0,0,6" />
-                                            <TextBlock Text="Спосіб:" FontSize="11" /><ComboBox x:Name="CostBlankMethod1" SelectionChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Маса заготовки, кг:" FontSize="11" /><TextBox x:Name="CostBlankMass1" Text="6.5" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Маса деталі, кг:" FontSize="11" /><TextBox x:Name="CostPartMass1" Text="3.5" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Ціна 1 т заготовки, грн:" FontSize="11" /><TextBox x:Name="CostBasePrice1" Text="32000" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Ціна 1 т відходів, грн:" FontSize="11" /><TextBox x:Name="CostScrapPrice1" Text="6500" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Група складності (1..5):" FontSize="11" /><TextBox x:Name="CostComp1" Text="1" Padding="3,2" TextChanged="CostParam_Changed" />
+                                            <TextBlock Text="{local:Loc ui.x209}" FontWeight="Bold" Foreground="#1E40AF" Margin="0,0,0,6" />
+                                            <TextBlock Text="{local:Loc ui.x619}" FontSize="11" /><ComboBox x:Name="CostBlankMethod1" SelectionChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x436}" FontSize="11" /><TextBox x:Name="CostBlankMass1" Text="6.5" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x435}" FontSize="11" /><TextBox x:Name="CostPartMass1" Text="3.5" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x677}" FontSize="11" /><TextBox x:Name="CostBasePrice1" Text="32000" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x676}" FontSize="11" /><TextBox x:Name="CostScrapPrice1" Text="6500" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x297}" FontSize="11" /><TextBox x:Name="CostComp1" Text="1" Padding="3,2" TextChanged="CostParam_Changed" />
                                         </StackPanel>
                                     </Border>
                                     <Border Grid.Column="2" Background="#F1F5F9" CornerRadius="6" Padding="10">
                                         <StackPanel>
-                                            <TextBlock Text="Варіант 2" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,6" />
-                                            <TextBlock Text="Спосіб:" FontSize="11" /><ComboBox x:Name="CostBlankMethod2" SelectionChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Маса заготовки, кг:" FontSize="11" /><TextBox x:Name="CostBlankMass2" Text="4.2" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Маса деталі, кг:" FontSize="11" /><TextBox x:Name="CostPartMass2" Text="3.5" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Ціна 1 т заготовки, грн:" FontSize="11" /><TextBox x:Name="CostBasePrice2" Text="38000" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Ціна 1 т відходів, грн:" FontSize="11" /><TextBox x:Name="CostScrapPrice2" Text="6500" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Група складності (1..5):" FontSize="11" /><TextBox x:Name="CostComp2" Text="2" Padding="3,2" TextChanged="CostParam_Changed" />
+                                            <TextBlock Text="{local:Loc ui.x210}" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,6" />
+                                            <TextBlock Text="{local:Loc ui.x619}" FontSize="11" /><ComboBox x:Name="CostBlankMethod2" SelectionChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x436}" FontSize="11" /><TextBox x:Name="CostBlankMass2" Text="4.2" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x435}" FontSize="11" /><TextBox x:Name="CostPartMass2" Text="3.5" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x677}" FontSize="11" /><TextBox x:Name="CostBasePrice2" Text="38000" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x676}" FontSize="11" /><TextBox x:Name="CostScrapPrice2" Text="6500" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x297}" FontSize="11" /><TextBox x:Name="CostComp2" Text="2" Padding="3,2" TextChanged="CostParam_Changed" />
                                         </StackPanel>
                                     </Border>
                                 </Grid>
@@ -470,33 +470,33 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Right: Розрахунок операції мехобробки -->
+                        <!-- Right: Machining Operation Calculation -->
                         <Border Grid.Row="0" Grid.Column="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="14" Margin="8,0,0,0">
                             <StackPanel>
-                                <TextBlock Text="2. Собівартість операції мехобробки (Варіант 1 vs 2)" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+                                <TextBlock Text="{local:Loc ui.x129}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
                                 <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
-                                    <TextBlock Text="Річна програма випуску N, шт:" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                    <TextBlock Text="{local:Loc ui.x588}" VerticalAlignment="Center" FontWeight="SemiBold" />
                                     <TextBox x:Name="CostBatchBox" Grid.Column="1" Text="1000" Padding="4,2" TextChanged="CostParam_Changed" />
                                 </Grid>
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                     <Border Grid.Column="0" Background="#F1F5F9" CornerRadius="6" Padding="10">
                                         <StackPanel>
-                                            <TextBlock Text="Варіант 1" FontWeight="Bold" Foreground="#1E40AF" Margin="0,0,0,6" />
-                                            <TextBlock Text="Штучний час, хв:" FontSize="11" /><TextBox x:Name="CostOpTime1" Text="8.5" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Зарплата, грн/год:" FontSize="11" /><TextBox x:Name="CostOpWage1" Text="140" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Верстато-година, грн:" FontSize="11" /><TextBox x:Name="CostOpMach1" Text="220" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Оснащення, грн:" FontSize="11" /><TextBox x:Name="CostOpTool1" Text="5000" Padding="3,2" TextChanged="CostParam_Changed" />
+                                            <TextBlock Text="{local:Loc ui.x209}" FontWeight="Bold" Foreground="#1E40AF" Margin="0,0,0,6" />
+                                            <TextBlock Text="{local:Loc ui.x691}" FontSize="11" /><TextBox x:Name="CostOpTime1" Text="8.5" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x357}" FontSize="11" /><TextBox x:Name="CostOpWage1" Text="140" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x217}" FontSize="11" /><TextBox x:Name="CostOpMach1" Text="220" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x509}" FontSize="11" /><TextBox x:Name="CostOpTool1" Text="5000" Padding="3,2" TextChanged="CostParam_Changed" />
                                         </StackPanel>
                                     </Border>
                                     <Border Grid.Column="2" Background="#F1F5F9" CornerRadius="6" Padding="10">
                                         <StackPanel>
-                                            <TextBlock Text="Варіант 2" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,6" />
-                                            <TextBlock Text="Штучний час, хв:" FontSize="11" /><TextBox x:Name="CostOpTime2" Text="4.2" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Зарплата, грн/год:" FontSize="11" /><TextBox x:Name="CostOpWage2" Text="160" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Верстато-година, грн:" FontSize="11" /><TextBox x:Name="CostOpMach2" Text="350" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
-                                            <TextBlock Text="Оснащення, грн:" FontSize="11" /><TextBox x:Name="CostOpTool2" Text="28000" Padding="3,2" TextChanged="CostParam_Changed" />
+                                            <TextBlock Text="{local:Loc ui.x210}" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,6" />
+                                            <TextBlock Text="{local:Loc ui.x691}" FontSize="11" /><TextBox x:Name="CostOpTime2" Text="4.2" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x357}" FontSize="11" /><TextBox x:Name="CostOpWage2" Text="160" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x217}" FontSize="11" /><TextBox x:Name="CostOpMach2" Text="350" Padding="3,2" TextChanged="CostParam_Changed" Margin="0,0,0,5" />
+                                            <TextBlock Text="{local:Loc ui.x509}" FontSize="11" /><TextBox x:Name="CostOpTool2" Text="28000" Padding="3,2" TextChanged="CostParam_Changed" />
                                         </StackPanel>
                                     </Border>
                                 </Grid>
@@ -520,29 +520,29 @@
                     <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,10,0">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <TextBlock Text="Розрахунок зенковки / цековки та залишку тіла" FontSize="14" FontWeight="Bold" Foreground="#0F172A" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                <TextBlock Text="{local:Loc ui.x599}" FontSize="14" FontWeight="Bold" Foreground="#0F172A" TextWrapping="Wrap" Margin="0,0,0,10" />
 
-                                <TextBlock Text="Тип обробки:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x641}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                 <ComboBox x:Name="CsTypeCombo" SelectionChanged="CsParam_Changed" Margin="0,0,0,8">
-                                    <ComboBoxItem Content="Зенковка (конічна під потай)" IsSelected="True" />
-                                    <ComboBoxItem Content="Цековка (циліндрична під DIN 912)" />
-                                    <ComboBoxItem Content="Зенковка + циліндричне заглиблення" />
+                                    <ComboBoxItem Content="{local:Loc ui.x362}" IsSelected="True" />
+                                    <ComboBoxItem Content="{local:Loc ui.x675}" />
+                                    <ComboBoxItem Content="{local:Loc ui.x363}" />
                                 </ComboBox>
 
-                                <TextBlock Text="Пресет кріплення (DIN 74 / EN 20273):" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x558}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                 <ComboBox x:Name="CsPresetCombo" SelectionChanged="CsPreset_SelectionChanged" Margin="0,0,0,10" />
 
-                                <TextBlock Text="Товщина деталі / стінки t, мм:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x648}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                 <TextBox x:Name="CsThicknessBox" Text="4.0" Padding="5,3" TextChanged="CsParam_Changed" Margin="0,0,0,8" />
 
-                                <TextBlock Text="Діаметр наскрізного отвору d, мм:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x312}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                 <TextBox x:Name="CsHoleDiaBox" Text="4.5" Padding="5,3" TextChanged="CsParam_Changed" Margin="0,0,0,8" />
 
-                                <TextBlock Text="Зовнішній діаметр зенковки / цековки D, мм:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x372}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                 <TextBox x:Name="CsOuterDiaBox" Text="9.0" Padding="5,3" TextChanged="CsParam_Changed" Margin="0,0,0,8" />
 
                                 <StackPanel x:Name="CsAnglePanel" Margin="0,0,0,8">
-                                    <TextBlock Text="Кут зенковки α, ° (стандарт 90°):" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                    <TextBlock Text="{local:Loc ui.x420}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -559,7 +559,7 @@
                                 </StackPanel>
 
                                 <StackPanel x:Name="CsExtraDepthPanel">
-                                    <TextBlock x:Name="CsExtraDepthLabel" Text="Глибина циліндричної частини h₀, мм:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                    <TextBlock x:Name="CsExtraDepthLabel" Text="{local:Loc ui.x291}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                     <TextBox x:Name="CsExtraDepthBox" Text="0" Padding="5,3" TextChanged="CsParam_Changed" />
                                 </StackPanel>
                             </StackPanel>
@@ -594,21 +594,21 @@
 
                     <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,10,0">
                         <StackPanel>
-                            <TextBlock Text="Я наміряв VS Має бути" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,4" />
-                            <TextBlock Text="Введіть значення зі штангенциркуля чи мікрометра, щоб знайти найближчий стандарт і відхилення."
+                            <TextBlock Text="{local:Loc ui.x694}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,4" />
+                            <TextBlock Text="{local:Loc ui.x214}"
                                        FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,0,0,12" />
 
-                            <TextBlock Text="Що вимірюємо:" FontSize="11" Foreground="#334155" Margin="0,0,0,4" />
+                            <TextBlock Text="{local:Loc ui.x693}" FontSize="11" Foreground="#334155" Margin="0,0,0,4" />
                             <ComboBox x:Name="MvnCategoryCombo" SelectionChanged="MvnCategory_Changed" Margin="0,0,0,10">
-                                <ComboBoxItem Content="⭕ Отвір (під різьбу / кріплення / свердло)" IsSelected="True" />
-                                <ComboBoxItem Content="🔩 Різьба (зовнішня болт / внутрішня отвір)" />
-                                <ComboBoxItem Content="📄 Товщина листового металу" />
+                                <ComboBoxItem Content="{local:Loc ui.x085}" IsSelected="True" />
+                                <ComboBoxItem Content="{local:Loc ui.x772}" />
+                                <ComboBoxItem Content="{local:Loc ui.x716}" />
                             </ComboBox>
 
-                            <TextBlock x:Name="MvnSubModeLabel" Text="Уточнення:" FontSize="11" Foreground="#334155" Margin="0,0,0,4" />
+                            <TextBlock x:Name="MvnSubModeLabel" Text="{local:Loc ui.x664}" FontSize="11" Foreground="#334155" Margin="0,0,0,4" />
                             <ComboBox x:Name="MvnSubModeCombo" SelectionChanged="MvnInput_Changed" Margin="0,0,0,10" />
 
-                            <TextBlock Text="Я наміряв, мм:" FontSize="12" FontWeight="SemiBold" Foreground="#1E40AF" Margin="0,0,0,4" />
+                            <TextBlock Text="{local:Loc ui.x695}" FontSize="12" FontWeight="SemiBold" Foreground="#1E40AF" Margin="0,0,0,4" />
                             <TextBox x:Name="MvnMeasuredBox" Text="6.75" FontSize="16" FontWeight="Bold" Padding="8,6"
                                      TextChanged="MvnInput_Changed" Margin="0,0,0,12" />
 
@@ -620,15 +620,15 @@
 
                     <Border Grid.Column="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="Найближчі стандартні значення («Має бути»):" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,8" />
+                            <TextBlock DockPanel.Dock="Top" Text="{local:Loc ui.x474}" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,8" />
                             <DataGrid x:Name="MvnGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E2E8F0">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Стандарт / Призначення" Binding="{Binding StandardName}" Width="200" />
-                                    <DataGridTextColumn Header="Має бути" Binding="{Binding ShouldBeText}" Width="140" />
-                                    <DataGridTextColumn Header="Відхилення (Δ)" Binding="{Binding DeltaText}" Width="190" />
-                                    <DataGridTextColumn Header="Оцінка" Binding="{Binding Verdict}" Width="230" />
-                                    <DataGridTextColumn Header="Довідка" Binding="{Binding Note}" Width="*" />
+                                    <DataGridTextColumn Header="{local:Loc ui.x621}" Binding="{Binding StandardName}" Width="200" />
+                                    <DataGridTextColumn Header="{local:Loc ui.x431}" Binding="{Binding ShouldBeText}" Width="140" />
+                                    <DataGridTextColumn Header="{local:Loc ui.x268}" Binding="{Binding DeltaText}" Width="190" />
+                                    <DataGridTextColumn Header="{local:Loc ui.x517}" Binding="{Binding Verdict}" Width="230" />
+                                    <DataGridTextColumn Header="{local:Loc ui.x326}" Binding="{Binding Note}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -636,7 +636,7 @@
                 </Grid>
             </TabItem>
 
-            <!-- TAB 8: Part Code Builder (Конструктор шифру деталі) -->
+            <!-- TAB 8: Part Code Builder -->
             <TabItem Header="{local:Loc tech.tab.code}">
                 <Grid Margin="6">
                     <Grid.ColumnDefinitions>
@@ -646,16 +646,16 @@
                     <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,10,0">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <TextBlock Text="Конструктор шифру деталі (ЄСКД / Завод)" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
+                                <TextBlock Text="{local:Loc ui.x404}" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" />
 
-                                <TextBlock Text="Стандарт шифрування:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x622}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                 <ComboBox x:Name="CodeStdCombo" SelectionChanged="CodeParam_Changed" Margin="0,0,0,8">
-                                    <ComboBoxItem Content="ЄСКД / Держзавод (АБВГ.XXXXXX.XXX)" IsSelected="True" />
-                                    <ComboBoxItem Content="Заводський технологічний (PRJ-FR-XXX)" />
-                                    <ComboBoxItem Content="Виробничий з матеріалом (PRJ-LT-3mm-XXX)" />
+                                    <ComboBoxItem Content="{local:Loc ui.x337}" IsSelected="True" />
+                                    <ComboBoxItem Content="{local:Loc ui.x343}" />
+                                    <ComboBoxItem Content="{local:Loc ui.x235}" />
                                 </ComboBox>
 
-                                <TextBlock Text="Тип деталі / технологія:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x640}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                 <ComboBox x:Name="CodePresetCombo" SelectionChanged="CodePreset_Changed" Margin="0,0,0,8" />
 
                                 <Grid Margin="0,0,0,8">
@@ -665,11 +665,11 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Код організації / проєкту:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                        <TextBlock Text="{local:Loc ui.x399}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                         <TextBox x:Name="CodeOrgBox" Text="КБМЗ" Padding="4,3" TextChanged="CodeParam_Changed" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Код технології:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                        <TextBlock Text="{local:Loc ui.x400}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                         <TextBox x:Name="CodeTechBox" Text="FR" Padding="4,3" TextChanged="CodeParam_Changed" />
                                     </StackPanel>
                                 </Grid>
@@ -683,29 +683,29 @@
                                         <ColumnDefinition Width="65" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Клас ЄСКД (6 цифр):" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                        <TextBlock Text="{local:Loc ui.x391}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                         <TextBox x:Name="CodeEskdBox" Text="721411" Padding="4,3" TextChanged="CodeParam_Changed" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="№ з/п:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                        <TextBlock Text="{local:Loc ui.x181}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                         <TextBox x:Name="CodeSeqBox" Text="001" Padding="4,3" TextChanged="CodeParam_Changed" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="4">
-                                        <TextBlock Text="Викон.:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
-                                        <TextBox x:Name="CodeVarBox" Text="" Padding="4,3" TextChanged="CodeParam_Changed" ToolTip="Напр. 01 для дзеркальної" />
+                                        <TextBlock Text="{local:Loc ui.x229}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                        <TextBox x:Name="CodeVarBox" Text="" Padding="4,3" TextChanged="CodeParam_Changed" ToolTip="{local:Loc ui.x480}" />
                                     </StackPanel>
                                 </Grid>
 
-                                <TextBlock Text="Матеріал / товщина (для виробничого):" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x440}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                 <TextBox x:Name="CodeMatBox" Text="Ст3" Padding="4,3" TextChanged="CodeParam_Changed" Margin="0,0,0,8" />
 
-                                <TextBlock Text="Найменування деталі:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x476}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                 <TextBox x:Name="CodeTitleBox" Text="Корпус фрезерований" Padding="4,3" TextChanged="CodeParam_Changed" Margin="0,0,0,10" />
 
                                 <WrapPanel>
-                                    <Button Content="📋 Копіювати шифр" Click="CodeCopy_Click" Padding="10,5" Margin="0,0,6,0"
+                                    <Button Content="{local:Loc ui.x730}" Click="CodeCopy_Click" Padding="10,5" Margin="0,0,6,0"
                                             Background="#0284C7" Foreground="White" FontWeight="SemiBold" />
-                                    <Button Content="➕ Наступний (+1)" Click="CodeNext_Click" Padding="10,5" />
+                                    <Button Content="{local:Loc ui.x005}" Click="CodeNext_Click" Padding="10,5" />
                                 </WrapPanel>
                             </StackPanel>
                         </ScrollViewer>
@@ -714,12 +714,12 @@
                         <DockPanel>
                             <Border DockPanel.Dock="Top" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
                                 <StackPanel>
-                                    <TextBlock Text="Згенероване позначення:" FontSize="11" Foreground="#1E40AF" />
+                                    <TextBlock Text="{local:Loc ui.x361}" FontSize="11" Foreground="#1E40AF" />
                                     <TextBox x:Name="CodeResultBox" IsReadOnly="True" FontFamily="Consolas" FontSize="18" FontWeight="Bold"
                                              Foreground="#0F172A" Background="Transparent" BorderThickness="0" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Border>
-                            <TextBlock DockPanel.Dock="Top" Text="Журнал згенерованих шифрів (натисніть «+1», щоб накопичувати специфікацію):"
+                            <TextBlock DockPanel.Dock="Top" Text="{local:Loc ui.x340}"
                                        FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,6" />
                             <TextBox x:Name="CodeHistoryBox" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
                                      FontFamily="Consolas" FontSize="12" Background="#F8FAFC" Padding="8" />
@@ -728,7 +728,7 @@
                 </Grid>
             </TabItem>
 
-            <!-- TAB 9: Bearing Lookup ("Який підшипник?") -->
+            <!-- TAB 9: Bearing Lookup -->
             <TabItem Header="{local:Loc tech.tab.bear}">
                 <Grid Margin="6">
                     <Grid.RowDefinitions>
@@ -738,18 +738,18 @@
                     <Border Grid.Row="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
                         <WrapPanel>
                             <StackPanel Margin="0,0,14,4">
-                                <TextBlock Text="Пошук за номером (ISO / ГОСТ):" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
-                                <TextBox x:Name="BearCodeBox" Width="130" Padding="5,3" TextChanged="BearFilter_Changed" ToolTip="Напр. 6204 або 204" />
+                                <TextBlock Text="{local:Loc ui.x552}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBox x:Name="BearCodeBox" Width="130" Padding="5,3" TextChanged="BearFilter_Changed" ToolTip="{local:Loc ui.x481}" />
                             </StackPanel>
                             <StackPanel Margin="0,0,14,4">
-                                <TextBlock Text="Внутрішній Ø d (вал), мм:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x275}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                 <TextBox x:Name="BearBoreBox" Width="100" Padding="5,3" TextChanged="BearFilter_Changed" Text="20" />
                             </StackPanel>
                             <StackPanel Margin="0,0,14,4">
-                                <TextBlock Text="Зовнішній Ø D (корпус), мм:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x371}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                 <TextBox x:Name="BearOuterBox" Width="100" Padding="5,3" TextChanged="BearFilter_Changed" />
                             </StackPanel>
-                            <Button Content="🔄 Показати всі" Click="BearShowAll_Click" Padding="10,4" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                            <Button Content="{local:Loc ui.x763}" Click="BearShowAll_Click" Padding="10,4" VerticalAlignment="Bottom" Margin="0,0,0,4" />
                         </WrapPanel>
                     </Border>
                     <Border Grid.Row="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="10">
@@ -757,20 +757,20 @@
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E2E8F0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="ISO" Binding="{Binding IsoCode}" Width="80" />
-                                <DataGridTextColumn Header="ГОСТ" Binding="{Binding GostCode}" Width="80" />
-                                <DataGridTextColumn Header="Серія" Binding="{Binding Series}" Width="115" />
-                                <DataGridTextColumn Header="d (вал), мм" Binding="{Binding BoreD}" Width="90" />
-                                <DataGridTextColumn Header="D (корп.), мм" Binding="{Binding OuterD}" Width="100" />
-                                <DataGridTextColumn Header="B (шир.), мм" Binding="{Binding WidthB}" Width="95" />
-                                <DataGridTextColumn Header="Навантаження C, кН" Binding="{Binding DynamicLoadKn}" Width="130" />
-                                <DataGridTextColumn Header="Посадка вал / корпус" Binding="{Binding FitNote}" Width="*" />
+                                <DataGridTextColumn Header="{local:Loc ui.x294}" Binding="{Binding GostCode}" Width="80" />
+                                <DataGridTextColumn Header="{local:Loc ui.x610}" Binding="{Binding Series}" Width="115" />
+                                <DataGridTextColumn Header="{local:Loc ui.x161}" Binding="{Binding BoreD}" Width="90" />
+                                <DataGridTextColumn Header="{local:Loc ui.x162}" Binding="{Binding OuterD}" Width="100" />
+                                <DataGridTextColumn Header="{local:Loc ui.x159}" Binding="{Binding WidthB}" Width="95" />
+                                <DataGridTextColumn Header="{local:Loc ui.x466}" Binding="{Binding DynamicLoadKn}" Width="130" />
+                                <DataGridTextColumn Header="{local:Loc ui.x550}" Binding="{Binding FitNote}" Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Border>
                 </Grid>
             </TabItem>
 
-            <!-- TAB 10: Anchor & Holes ("Який анкер та отвори під нього?") -->
+            <!-- TAB 10: Anchor & Hole Sizing -->
             <TabItem Header="{local:Loc tech.tab.anchor}">
                 <Grid Margin="6">
                     <Grid.RowDefinitions>
@@ -780,17 +780,17 @@
                     <Border Grid.Row="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
                         <WrapPanel>
                             <StackPanel Margin="0,0,14,4">
-                                <TextBlock Text="Тип анкера / дюбеля:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x639}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                 <ComboBox x:Name="AnchorTypeCombo" Width="280" SelectionChanged="AnchorParam_Changed">
-                                    <ComboBoxItem Content="Клиновий анкер (бетон M6–M20)" IsSelected="True" />
-                                    <ComboBoxItem Content="Анкерний болт із гільзою (розпірний)" />
-                                    <ComboBoxItem Content="Забивний анкер / цанга" />
-                                    <ComboBoxItem Content="Рамний / фасадний дюбель" />
-                                    <ComboBoxItem Content="Хімічний анкер (шпилька)" />
+                                    <ComboBoxItem Content="{local:Loc ui.x396}" IsSelected="True" />
+                                    <ComboBoxItem Content="{local:Loc ui.x201}" />
+                                    <ComboBoxItem Content="{local:Loc ui.x341}" />
+                                    <ComboBoxItem Content="{local:Loc ui.x581}" />
+                                    <ComboBoxItem Content="{local:Loc ui.x672}" />
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel Margin="0,0,14,4">
-                                <TextBlock Text="Товщина п'ятки / деталі t, мм:" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
+                                <TextBlock Text="{local:Loc ui.x652}" FontSize="11" Foreground="#334155" Margin="0,0,0,3" />
                                 <TextBox x:Name="AnchorPlateBox" Width="100" Text="8" Padding="5,3" TextChanged="AnchorParam_Changed" />
                             </StackPanel>
                         </WrapPanel>
@@ -799,14 +799,14 @@
                         <DataGrid x:Name="AnchorGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E2E8F0">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Анкер" Binding="{Binding SizeName}" Width="75" />
-                                <DataGridTextColumn Header="Бур (бетон), мм" Binding="{Binding ConcreteDrillMm}" Width="110" />
-                                <DataGridTextColumn Header="Глиб. отвору, мм" Binding="{Binding MinHoleDepthMm}" Width="115" />
-                                <DataGridTextColumn Header="Отвір у пластині, мм" Binding="{Binding PlateHoleMm}" Width="130" />
-                                <DataGridTextColumn Header="Мін. довжина L, мм" Binding="{Binding RecommendedLengthMm}" Width="125" />
-                                <DataGridTextColumn Header="Момент, Н·м" Binding="{Binding TorqueNm}" Width="95" />
-                                <DataGridTextColumn Header="Вирив B25, кН" Binding="{Binding PulloutKnB25}" Width="100" />
-                                <DataGridTextColumn Header="Призначення" Binding="{Binding Note}" Width="*" />
+                                <DataGridTextColumn Header="{local:Loc ui.x200}" Binding="{Binding SizeName}" Width="75" />
+                                <DataGridTextColumn Header="{local:Loc ui.x205}" Binding="{Binding ConcreteDrillMm}" Width="110" />
+                                <DataGridTextColumn Header="{local:Loc ui.x285}" Binding="{Binding MinHoleDepthMm}" Width="115" />
+                                <DataGridTextColumn Header="{local:Loc ui.x512}" Binding="{Binding PlateHoleMm}" Width="130" />
+                                <DataGridTextColumn Header="{local:Loc ui.x453}" Binding="{Binding RecommendedLengthMm}" Width="125" />
+                                <DataGridTextColumn Header="{local:Loc ui.x461}" Binding="{Binding TorqueNm}" Width="95" />
+                                <DataGridTextColumn Header="{local:Loc ui.x233}" Binding="{Binding PulloutKnB25}" Width="100" />
+                                <DataGridTextColumn Header="{local:Loc ui.x559}" Binding="{Binding Note}" Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Border>

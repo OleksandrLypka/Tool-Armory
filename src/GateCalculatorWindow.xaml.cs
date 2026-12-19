@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -27,21 +28,7 @@ namespace ToolArmory
             InitializeComponent();
             Title = Loc.T("win.gate.title");
 
-            FrameProfileCombo.ItemsSource = GateCalculator.StandardProfiles;
-            FrameProfileCombo.DisplayMemberPath = "Name";
-            FrameProfileCombo.SelectedIndex = 0; // 60x40x2
-
-            WicketProfileCombo.ItemsSource = GateCalculator.StandardProfiles;
-            WicketProfileCombo.DisplayMemberPath = "Name";
-            WicketProfileCombo.SelectedIndex = 0; // 60x40x2
-
-            PostProfileCombo.ItemsSource = GateCalculator.StandardPostProfiles;
-            PostProfileCombo.DisplayMemberPath = "Name";
-            PostProfileCombo.SelectedIndex = 0; // 80x80x3
-
-            BraceProfileCombo.ItemsSource = GateCalculator.StandardProfiles;
-            BraceProfileCombo.DisplayMemberPath = "Name";
-            BraceProfileCombo.SelectedIndex = 4; // 40x20x2
+            ReloadGateProfileCombos(initDefaults: true);
 
             _animTimer.Interval = TimeSpan.FromMilliseconds(20);
             _animTimer.Tick += AnimTimer_Tick;
@@ -49,6 +36,44 @@ namespace ToolArmory
             _initialized = true;
             UpdateVisibility();
             Recalculate();
+        }
+
+        private void ReloadGateProfileCombos(bool initDefaults)
+        {
+            var profiles = EditableCatalogStore.GetItems(EditableCatalogStore.GateProfiles)
+                .Select(c => new GateProfileSpec { Name = c.Name, W = Math.Max(5, c.Value1), H = Math.Max(2, c.Value2), T = Math.Max(0.5, c.Value3) })
+                .ToList();
+            var posts = EditableCatalogStore.GetItems(EditableCatalogStore.GatePostProfiles)
+                .Select(c => new GateProfileSpec { Name = c.Name, W = Math.Max(5, c.Value1), H = Math.Max(2, c.Value2), T = Math.Max(0.5, c.Value3) })
+                .ToList();
+
+            BindSpecCombo(FrameProfileCombo, profiles, initDefaults ? 0 : -1);
+            BindSpecCombo(WicketProfileCombo, profiles, initDefaults ? 0 : -1);
+            BindSpecCombo(BraceProfileCombo, profiles, initDefaults ? Math.Min(4, Math.Max(0, profiles.Count - 1)) : -1);
+            BindSpecCombo(PostProfileCombo, posts, initDefaults ? 0 : -1);
+        }
+
+        private static void BindSpecCombo(ComboBox combo, System.Collections.Generic.List<GateProfileSpec> list, int defaultIdx)
+        {
+            string prev = (combo.SelectedItem as GateProfileSpec)?.Name;
+            combo.ItemsSource = list;
+            combo.DisplayMemberPath = "Name";
+            if (list.Count == 0) return;
+            var match = !string.IsNullOrEmpty(prev) ? list.FirstOrDefault(x => x.Name == prev) : null;
+            combo.SelectedItem = match ?? list[Math.Clamp(defaultIdx >= 0 ? defaultIdx : 0, 0, list.Count - 1)];
+        }
+
+        private void EditGateCatalog_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn || btn.Tag is not string key) return;
+            if (CatalogEditorDialog.Edit(key, this))
+            {
+                bool prev = _initialized;
+                _initialized = false;
+                ReloadGateProfileCombos(initDefaults: false);
+                _initialized = prev;
+                Recalculate();
+            }
         }
 
         private static double ParseD(string text, double def)
@@ -143,7 +168,7 @@ namespace ToolArmory
         {
             _zoomFactor = Math.Clamp(z, 0.35, 4.0);
             if (ZoomResetBtn != null)
-                ZoomResetBtn.Content = $"🎯 Центр ({(_zoomFactor * 100):0}%)";
+                ZoomResetBtn.Content = Loc.T("cs.x1484", $"{(_zoomFactor * 100):0}");
             DrawFrontElevation();
             DrawTopPlan();
             RecalcHinges();
@@ -161,12 +186,12 @@ namespace ToolArmory
             {
                 _animTimer.Stop();
                 _animRunning = false;
-                AnimateBtn.Content = "▶ Анімація";
+                AnimateBtn.Content = Loc.T("ui.x014");
             }
             else
             {
                 _animRunning = true;
-                AnimateBtn.Content = "⏹ Стоп";
+                AnimateBtn.Content = Loc.T("swmacro.run.stop");
                 _animTimer.Start();
             }
         }
@@ -244,16 +269,16 @@ namespace ToolArmory
                 bool conflict = _cfg.StructureType == GateStructureType.Sliding && !_cfg.SlidingLeft && _cfg.HasWicket;
                 SlidingWarningBorder.Visibility = conflict ? Visibility.Visible : Visibility.Collapsed;
                 if (conflict)
-                    SlidingWarningText.Text = "⚠ При відкаті вправо полотно з противагою перекриє хвіртку зсередини! Рекомендується відкат вліво або перенести хвіртку.";
+                    SlidingWarningText.Text = Loc.T("cs.x1422");
             }
 
-            KpiFrameM.Text = $"Рама: {_res.FrameTotalM:0.##} м";
-            KpiBraceM.Text = $"Оранжевий: {_res.BraceTotalM:0.##} м";
-            KpiWeight.Text = $"Вага: ~{_res.TotalWeightKg:0.#} кг";
+            KpiFrameM.Text = Loc.T("cs.x0899", $"{_res.FrameTotalM:0.##}");
+            KpiBraceM.Text = Loc.T("cs.x0751", $"{_res.BraceTotalM:0.##}");
+            KpiWeight.Text = Loc.T("cs.x0345", $"{_res.TotalWeightKg:0.#}");
             if (HingeRecText != null)
-                HingeRecText.Text = $"🔩 Порада шарніру: {_res.HingeRecommendation}";
+                HingeRecText.Text = Loc.T("cs.x1495", _res.HingeRecommendation);
             if (InfillPitchText != null)
-                InfillPitchText.Text = $"📏 Крок заповнення: {_res.InfillPitchInfo}";
+                InfillPitchText.Text = Loc.T("cs.x1492", _res.InfillPitchInfo);
             if (CollisionBanner != null && CollisionText != null)
             {
                 CollisionText.Text = _res.CollisionMessage;
@@ -287,7 +312,7 @@ namespace ToolArmory
         private void CopySwDims_Click(object sender, RoutedEventArgs e)
         {
             Clipboard.SetText(_res.SummaryText ?? "");
-            MessageBox.Show(this, "Усі розміри елементів для SolidWorks скопійовано в буфер обміну.", "Готово", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.T("cs.x1069"), Loc.T("proj.parts.col.done"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void RecalcHinges()

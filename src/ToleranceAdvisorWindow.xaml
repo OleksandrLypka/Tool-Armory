@@ -91,9 +91,9 @@
                               GridLinesVisibility="Horizontal" BorderThickness="1" BorderBrush="#E2E8F0">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="{local:Loc tol.col.range}" Width="*" Binding="{Binding Range}" />
-                            <DataGridTextColumn Header="f (точний)" Width="85" Binding="{Binding Fine}" />
-                            <DataGridTextColumn Header="m (середній)" Width="95" Binding="{Binding Medium}" />
-                            <DataGridTextColumn Header="c (грубий)" Width="85" Binding="{Binding Coarse}" />
+                            <DataGridTextColumn Header="{local:Loc ui.x169}" Width="85" Binding="{Binding Fine}" />
+                            <DataGridTextColumn Header="{local:Loc ui.x178}" Width="95" Binding="{Binding Medium}" />
+                            <DataGridTextColumn Header="{local:Loc ui.x160}" Width="85" Binding="{Binding Coarse}" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -105,7 +105,7 @@
                     <DataGrid x:Name="RaGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                               GridLinesVisibility="Horizontal" BorderThickness="1" BorderBrush="#E2E8F0">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Ra (мкм)" Width="80" Binding="{Binding Ra}" />
+                            <DataGridTextColumn Header="{local:Loc ui.x188}" Width="80" Binding="{Binding Ra}" />
                             <DataGridTextColumn Header="{local:Loc tol.col.process}" Width="*" Binding="{Binding Usage}" />
                         </DataGrid.Columns>
                     </DataGrid>

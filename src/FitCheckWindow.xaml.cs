@@ -53,14 +53,14 @@ namespace ToolArmory
             var candidates = allowRotate
                 ? new[]
                 {
-                    (ow, oh, od, "Стандартна (Ш×В×Г)"),
-                    (oh, ow, od, "Поворот 90° у площині (В×Ш×Г)"),
-                    (ow, od, oh, "Поворот на бік (Ш×Г×В)"),
-                    (od, oh, ow, "Поворот 90° по глибині (Г×В×Ш)"),
-                    (oh, od, ow, "Поворот (В×Г×Ш)"),
-                    (od, ow, oh, "Поворот (Г×Ш×В)")
+                    (ow, oh, od, Loc.T("cs.x0951")),
+                    (oh, ow, od, Loc.T("cs.x0789")),
+                    (ow, od, oh, Loc.T("cs.x0790")),
+                    (od, oh, ow, Loc.T("cs.x0788")),
+                    (oh, od, ow, Loc.T("cs.x0786")),
+                    (od, ow, oh, Loc.T("cs.x0787"))
                 }
-                : new[] { (ow, oh, od, "Без повороту (Ш×В×Г)") };
+                : new[] { (ow, oh, od, Loc.T("cs.x0334")) };
 
             var best = candidates[0];
             double bestMinMargin = double.NegativeInfinity;
@@ -105,24 +105,24 @@ namespace ToolArmory
                 VerdictBorder.Background = new SolidColorBrush(Color.FromRgb(220, 252, 231));
                 VerdictBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(134, 239, 172));
                 VerdictTitle.Foreground = new SolidColorBrush(Color.FromRgb(22, 101, 52));
-                VerdictTitle.Text = "✔ ВПИСУЄТЬСЯ";
-                VerdictDetails.Text = $"Орієнтація: {best.Item4} | Запас (з урахуванням зазору {clr:0.#} мм): мін. {bestMinMargin:0.##} мм";
+                VerdictTitle.Text = Loc.T("ui.x021");
+                VerdictDetails.Text = Loc.T("cs.x0756", best.Item4, $"{clr:0.#}", $"{bestMinMargin:0.##}");
             }
             else
             {
                 VerdictBorder.Background = new SolidColorBrush(Color.FromRgb(254, 226, 226));
                 VerdictBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(252, 165, 165));
                 VerdictTitle.Foreground = new SolidColorBrush(Color.FromRgb(153, 27, 27));
-                VerdictTitle.Text = "✖ НЕ ВПИСУЄТЬСЯ";
-                VerdictDetails.Text = $"Найкраща спроба ({best.Item4}): дефіцит {Math.Abs(bestMinMargin):0.##} мм";
+                VerdictTitle.Text = Loc.T("cs.x1472");
+                VerdictDetails.Text = Loc.T("cs.x0685", best.Item4, $"{Math.Abs(bestMinMargin):0.##}");
             }
 
             DetailsBox.Text =
-                $"• Об'єкт ({best.Item4}): {_ow:0.#} × {_oh:0.#} × {_od:0.#} мм\n" +
-                $"• Місце (контейнер): {_bw:0.#} × {_bh:0.#} × {_bd:0.#} мм (необхідний зазор: {clr:0.#} мм)\n" +
-                $"• Запас по ширині (ΔW): {dw:0.##} мм {(dw >= clr ? "✔" : "✖")}\n" +
-                $"• Запас по висоті (ΔH): {dh:0.##} мм {(dh >= clr ? "✔" : "✖")}\n" +
-                $"• Запас по глибині (ΔD): {dd:0.##} мм {(dd >= clr ? "✔" : "✖")}";
+                Loc.T("cs.x1290", best.Item4, $"{_ow:0.#}", $"{_oh:0.#}", $"{_od:0.#}") +
+                Loc.T("cs.x1283", $"{_bw:0.#}", $"{_bh:0.#}", $"{_bd:0.#}", $"{clr:0.#}") +
+                Loc.T("cs.x1252", $"{dw:0.##}", (dw >= clr ? "✔" : "✖")) +
+                Loc.T("cs.x1250", $"{dh:0.##}", (dh >= clr ? "✔" : "✖")) +
+                Loc.T("cs.x1251", $"{dd:0.##}", (dd >= clr ? "✔" : "✖"));
 
             DrawDiagram();
         }
@@ -146,9 +146,9 @@ namespace ToolArmory
             double oy = (ch - maxH * scale) / 2.0;
 
             // Front view (W x H)
-            DrawPair(ox, oy, _bw * scale, _bh * scale, _ow * scale, _oh * scale, "Вид спереду (W × H)");
+            DrawPair(ox, oy, _bw * scale, _bh * scale, _ow * scale, _oh * scale, Loc.T("cs.x0379"));
             // Side view (D x H)
-            DrawPair(ox + maxW * scale + 40, oy, _bd * scale, _bh * scale, _od * scale, _oh * scale, "Вид збоку (D × H)");
+            DrawPair(ox + maxW * scale + 40, oy, _bd * scale, _bh * scale, _od * scale, _oh * scale, Loc.T("cs.x0378"));
         }
 
         private void DrawPair(double x, double y, double bw, double bh, double ow, double oh, string title)
