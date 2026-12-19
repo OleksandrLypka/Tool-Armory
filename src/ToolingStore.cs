@@ -249,6 +249,8 @@ namespace ToolArmory
                             if (p.BodyWidthMm <= 0) p.BodyWidthMm = 26;
                             if (p.MaxTonnagePerMeter <= 0) p.MaxTonnagePerMeter = 100;
                         }
+                        if (data.Punches.Count == 0)
+                            data.Punches.AddRange(CreateFactoryDefaults().Punches);
                         if (data.Presses.Count == 0)
                             data.Presses.AddRange(CreateFactoryDefaults().Presses);
 

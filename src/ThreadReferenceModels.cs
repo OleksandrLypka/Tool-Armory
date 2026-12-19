@@ -92,7 +92,27 @@ namespace ToolArmory
             new() { Group="Кабельна PG (DIN 40430)", Designation="PG 48", MajorDiaMm=59.3, PitchText=Loc.T("cs.x0062"), TapDrillMm="58.0", ClearanceMm="59.8", RivetNutHoleMm="—", PemHoleMm="—", WrenchS="65", Standard="DIN 40430" },
         };
 
-        public static List<PanelCutoutRow> GetPanelCutouts() => new()
+        public static List<PanelCutoutRow> GetPanelCutouts()
+        {
+            var entries = EditableCatalogStore.GetItems(EditableCatalogStore.PanelCutouts);
+            if (entries.Count == 0) return GetBuiltInPanelCutouts();
+            var list = new List<PanelCutoutRow>(entries.Count);
+            foreach (var e in entries)
+            {
+                var parts = (e.TextValue ?? "").Split('|').Select(p => p.Trim()).ToArray();
+                list.Add(new PanelCutoutRow
+                {
+                    Category = parts.Length > 0 && !string.IsNullOrEmpty(parts[0]) ? parts[0] : Loc.T("cs.x0856"),
+                    Name = e.Name,
+                    CutoutSize = parts.Length > 1 ? parts[1] : "",
+                    ExtraInfo = parts.Length > 2 ? parts[2] : "",
+                    MinPitchMm = parts.Length > 3 ? parts[3] : ""
+                });
+            }
+            return list;
+        }
+
+        public static List<PanelCutoutRow> GetBuiltInPanelCutouts() => new()
         {
             // Cable Glands PG
             new() { Category=Loc.T("cs.x0561"), Name=Loc.T("cs.x0181"), CutoutSize=Loc.T("cs.x0286"), ExtraInfo=Loc.T("cs.x0565"), MinPitchMm=Loc.T("cs.x0082") },

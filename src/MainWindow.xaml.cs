@@ -435,6 +435,7 @@ namespace ToolArmory
             if (HomeSubtitleText != null) HomeSubtitleText.Text = Loc.T("home.subtitle");
             if (HomeHideToTrayButton != null) HomeHideToTrayButton.Content = Loc.T("home.hide_tray");
             if (HomeSettingsButton != null) HomeSettingsButton.Content = Loc.T("btn.settings");
+            if (HomeDatabasesButton != null) HomeDatabasesButton.Content = Loc.T("btn.databases");
             if (HomeShortcutsButton != null) HomeShortcutsButton.ToolTip = Loc.T("hk.btn_tip");
             if (BackToLauncherButton != null) BackToLauncherButton.Content = Loc.T("home.back");
 
@@ -513,6 +514,8 @@ namespace ToolArmory
             if (CardBendSimDesc != null) CardBendSimDesc.Text = Loc.T("home.card.bendsim.desc");
             if (CardThreadsTitle != null) CardThreadsTitle.Text = Loc.T("btn.threads");
             if (CardThreadsDesc != null) CardThreadsDesc.Text = Loc.T("home.card.threads.desc");
+            if (CardDbTitle != null) CardDbTitle.Text = Loc.T("db.card.title");
+            if (CardDbDesc != null) CardDbDesc.Text = Loc.T("db.card.desc");
         }
 
         private void BackToLauncher_Click(object sender, RoutedEventArgs e)
@@ -547,6 +550,11 @@ namespace ToolArmory
             OpenOrFocusLauncher();
             var mw = Application.Current.Windows.OfType<MainWindow>().FirstOrDefault();
             mw?.Settings_Click(mw, new RoutedEventArgs());
+        }
+
+        private void Databases_Click(object sender, RoutedEventArgs e)
+        {
+            DatabasesWindow.OpenOrFocus();
         }
 
         private void Shortcuts_Click(object sender, RoutedEventArgs e)
@@ -1322,6 +1330,7 @@ namespace ToolArmory
             if (HomeSubtitleText != null) HomeSubtitleText.Text = Loc.T("home.subtitle");
             if (HomeHideToTrayButton != null) HomeHideToTrayButton.Content = Loc.T("home.hide_tray");
             if (HomeSettingsButton != null) HomeSettingsButton.Content = Loc.T("btn.settings");
+            if (HomeDatabasesButton != null) HomeDatabasesButton.Content = Loc.T("btn.databases");
             if (HomeShortcutsButton != null) HomeShortcutsButton.ToolTip = Loc.T("hk.btn_tip");
             if (BackToLauncherButton != null) BackToLauncherButton.Content = Loc.T("home.back");
 

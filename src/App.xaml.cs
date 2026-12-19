@@ -34,6 +34,7 @@ namespace ToolArmory
             // Last line of defence: show a readable message instead of crashing
             DispatcherUnhandledException += OnUnhandledException;
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnAnyWindowLoaded));
+            MathExpressionHelper.RegisterGlobalTextBoxHook();
         }
 
         protected override void OnStartup(StartupEventArgs e)

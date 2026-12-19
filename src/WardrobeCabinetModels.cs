@@ -86,6 +86,7 @@ namespace ToolArmory
         public int ShelfIndex { get; set; }
         public double HeightFromFloorMm { get; set; }
         public double ThicknessMm { get; set; }
+        public bool HasCollision { get; set; }
     }
 
     public sealed class WardrobeSectionPlan
@@ -443,6 +444,19 @@ namespace ToolArmory
                         HeightFromFloorMm = y,
                         ThicknessMm = shT
                     });
+                }
+                for (int k = 0; k + 1 < plan.Shelves.Count; k++)
+                {
+                    var sh1 = plan.Shelves[k];
+                    var sh2 = plan.Shelves[k + 1];
+                    double gap = sh2.HeightFromFloorMm - sh1.HeightFromFloorMm;
+                    double minGap = Math.Max(25.0, sh1.ThicknessMm + sh2.ThicknessMm + 10.0);
+                    if (gap < minGap)
+                    {
+                        sh1.HasCollision = true;
+                        sh2.HasCollision = true;
+                        res.Warnings.Add(Loc.T("ward.warn.shelf_overlap", s + 1, sh1.ShelfIndex, sh2.ShelfIndex, $"{gap:0.#}"));
+                    }
                 }
                 totalShelvesCount += plan.Shelves.Count;
 

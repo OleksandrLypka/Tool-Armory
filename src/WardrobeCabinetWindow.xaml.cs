@@ -537,9 +537,43 @@ namespace ToolArmory
             }
 
             yFloor = Math.Clamp(Math.Round(yFloor, 1), plinth + 40, H - 40);
-            sec.Shelves.Add(new WardrobeCustomShelf { HeightFromFloorMm = yFloor, ThicknessMm = shelfT > 0 ? shelfT : 0 });
+            if (!TryFindFreeShelfY(sec, yFloor, -1, plinth + 40, H - 40, out double safeY))
+            {
+                MessageBox.Show(this, Loc.T("ward.err.shelf_no_space"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            sec.Shelves.Add(new WardrobeCustomShelf { HeightFromFloorMm = safeY, ThicknessMm = shelfT > 0 ? shelfT : 0 });
             RefreshSectionSelectorAndPanel();
             Recalculate();
+        }
+
+        private const double MinShelfGapMm = 30.0;
+
+        private bool TryFindFreeShelfY(WardrobeCustomSection sec, double targetY, int ignoreIdx, double minY, double maxY, out double freeY)
+        {
+            freeY = Math.Clamp(targetY, minY, maxY);
+            bool Collides(double y)
+            {
+                for (int i = 0; i < sec.Shelves.Count; i++)
+                {
+                    if (i == ignoreIdx) continue;
+                    if (Math.Abs(sec.Shelves[i].HeightFromFloorMm - y) < MinShelfGapMm)
+                        return true;
+                }
+                return false;
+            }
+
+            if (!Collides(freeY)) return true;
+
+            double step = Math.Max(10.0, GetSnapStepMm());
+            for (double offset = step; offset <= (maxY - minY); offset += step)
+            {
+                double up = freeY + offset;
+                if (up <= maxY && !Collides(up)) { freeY = Math.Round(up, 1); return true; }
+                double down = freeY - offset;
+                if (down >= minY && !Collides(down)) { freeY = Math.Round(down, 1); return true; }
+            }
+            return false;
         }
 
         private void DistributeShelves_Click(object sender, RoutedEventArgs e)
@@ -746,7 +780,9 @@ namespace ToolArmory
 
             if (ToolAddShelfRadio?.IsChecked == true)
             {
-                sec.Shelves.Add(new WardrobeCustomShelf { HeightFromFloorMm = snappedY });
+                if (!TryFindFreeShelfY(sec, snappedY, -1, plinth + 40, H - 40, out double freeY))
+                    return;
+                sec.Shelves.Add(new WardrobeCustomShelf { HeightFromFloorMm = freeY });
                 RefreshSectionSelectorAndPanel();
                 Recalculate();
                 return;
@@ -837,9 +873,10 @@ namespace ToolArmory
 
             if (_dragKind == DragKind.Shelf && _dragItemIdx >= 0 && _dragItemIdx < sec.Shelves.Count)
             {
-                if (Math.Abs(sec.Shelves[_dragItemIdx].HeightFromFloorMm - snappedY) > 0.05)
+                if (TryFindFreeShelfY(sec, snappedY, _dragItemIdx, plinth + 40, H - 40, out double freeY)
+                    && Math.Abs(sec.Shelves[_dragItemIdx].HeightFromFloorMm - freeY) > 0.05)
                 {
-                    sec.Shelves[_dragItemIdx].HeightFromFloorMm = snappedY;
+                    sec.Shelves[_dragItemIdx].HeightFromFloorMm = freeY;
                     Recalculate();
                 }
             }
@@ -1023,12 +1060,13 @@ namespace ToolArmory
                 }
 
                 // Shelves
+                var collisionBrush = new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44));
                 foreach (var shelf in sec.Shelves)
                 {
                     double sy = Fy(shelf.HeightFromFloorMm);
                     bool customT = Math.Abs(shelf.ThicknessMm - defaultShelfT) > 0.05;
-                    var br = customT ? thickShelfBrush : shelfBrush;
-                    DrawLine(x0 + 2, sy, x0 + sw - 2, sy, br, customT ? 3.2 : 2.5);
+                    var br = shelf.HasCollision ? collisionBrush : (customT ? thickShelfBrush : shelfBrush);
+                    DrawLine(x0 + 2, sy, x0 + sw - 2, sy, br, shelf.HasCollision ? 3.5 : (customT ? 3.2 : 2.5));
                     string lbl = customT ? $"{shelf.HeightFromFloorMm:0} (t{shelf.ThicknessMm:0.#})" : $"{shelf.HeightFromFloorMm:0}";
                     DrawText(x0 + sw - 4, sy - 13, lbl, br, 9.5, rightAlign: true);
                 }
@@ -1209,6 +1247,8 @@ namespace ToolArmory
 
         private static double ParseD(string raw, double fallback)
         {
+            if (MathExpressionHelper.TryEvaluateExpression(raw, out double exprVal))
+                return exprVal;
             string norm = (raw ?? "").Trim().Replace(',', '.');
             return double.TryParse(norm, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) ? v : fallback;
         }

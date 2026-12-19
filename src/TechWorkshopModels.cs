@@ -82,7 +82,36 @@ namespace ToolArmory
 
     public static class BearingCatalog
     {
-        public static List<BearingSpec> Bearings => new()
+        public static List<BearingSpec> Bearings
+        {
+            get
+            {
+                var entries = EditableCatalogStore.GetItems(EditableCatalogStore.Bearings);
+                if (entries.Count == 0) return GetBuiltInBearings();
+                var list = new List<BearingSpec>(entries.Count);
+                foreach (var e in entries)
+                {
+                    var codeParts = (e.Name ?? "").Split('/').Select(p => p.Trim()).ToArray();
+                    var metaParts = (e.TextValue ?? "").Split('|').Select(p => p.Trim()).ToArray();
+                    double dynLoad = 0;
+                    if (metaParts.Length > 1)
+                        double.TryParse(metaParts[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out dynLoad);
+                    list.Add(new BearingSpec
+                    {
+                        IsoCode = codeParts.Length > 0 ? codeParts[0] : e.Name,
+                        GostCode = codeParts.Length > 1 ? codeParts[1] : "",
+                        Series = metaParts.Length > 0 && !string.IsNullOrEmpty(metaParts[0]) ? metaParts[0] : Loc.T("cs.x0626"),
+                        BoreD = e.Value1,
+                        OuterD = e.Value2,
+                        WidthB = e.Value3,
+                        DynamicLoadKn = dynLoad
+                    });
+                }
+                return list;
+            }
+        }
+
+        public static List<BearingSpec> GetBuiltInBearings() => new()
         {
             new() { IsoCode = "608",  GostCode = "18",   Series = Loc.T("cs.x0677"), BoreD = 8,  OuterD = 22,  WidthB = 7,  DynamicLoadKn = 3.45 },
             new() { IsoCode = "6000", GostCode = "100",  Series = Loc.T("cs.x0683"),  BoreD = 10, OuterD = 26,  WidthB = 8,  DynamicLoadKn = 4.75 },

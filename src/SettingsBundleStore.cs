@@ -42,6 +42,8 @@ namespace ToolArmory
             "projects.json",
             "work_calendar.json",
             "catalogs.json",
+            "materials.json",
+            "profiles.json",
             "Macros/macros.json"
         };
 

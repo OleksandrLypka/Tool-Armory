@@ -11,6 +11,9 @@
                 <!-- Header -->
                 <DockPanel Margin="0,0,0,18">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="HomeDatabasesButton" Click="Databases_Click" Padding="10,6" Margin="0,0,8,0"
+                                Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}"
+                                Foreground="{DynamicResource TaAccentText}" FontWeight="SemiBold" Cursor="Hand" />
                         <Button x:Name="HomeShortcutsButton" Click="Shortcuts_Click" Content="⌨" Padding="9,6" Margin="0,0,8,0"
                                 Background="{DynamicResource TaSurface}" BorderBrush="{DynamicResource TaBorder}"
                                 Foreground="{DynamicResource TaText}" FontWeight="SemiBold" Cursor="Hand" />
@@ -244,6 +247,12 @@
                         <StackPanel>
                             <TextBlock x:Name="CardThreadsTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
                             <TextBlock x:Name="CardThreadsDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="Databases_Click" Style="{StaticResource LauncherCardStyle}" Tag="{DynamicResource TaCatLayout}">
+                        <StackPanel>
+                            <TextBlock x:Name="CardDbTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TaText}" />
+                            <TextBlock x:Name="CardDbDesc" FontSize="11" Foreground="{DynamicResource TaTextMuted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Button>
                 </WrapPanel>

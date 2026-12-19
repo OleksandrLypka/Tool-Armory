@@ -1,0 +1,309 @@
+<Window x:Class="ToolArmory.DatabasesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ToolArmory"
+        Title="{local:Loc db.win.title}"
+        Icon="pack://application:,,,/Resources/ToolArmory.ico"
+        Height="760" Width="1260" MinWidth="980" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource TaBg}">
+    <DockPanel Margin="12">
+        <!-- HEADER + SEARCH + GLOBAL BACKUP ACTIONS -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{local:Loc q.lbl.search}" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource TaTextMuted}" Margin="0,0,5,0" />
+                <TextBox x:Name="SearchBox" Width="190" Padding="6,4" FontSize="12" Margin="0,0,10,0"
+                         TextChanged="SearchBox_Changed" />
+                <Button Content="{local:Loc db.btn.open_dir}" Click="OpenFolder_Click" Padding="9,5" Margin="0,0,6,0" FontSize="11.5"
+                        Background="{DynamicResource TaSurface}" BorderBrush="{DynamicResource TaBorder}" Foreground="{DynamicResource TaText}" Cursor="Hand" />
+                <Button Content="{local:Loc db.btn.export_all}" Click="ExportAll_Click" Padding="9,5" Margin="0,0,6,0" FontSize="11.5"
+                        Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}" Foreground="{DynamicResource TaAccentText}" FontWeight="SemiBold" Cursor="Hand" />
+                <Button Content="{local:Loc db.btn.import_all}" Click="ImportAll_Click" Padding="9,5" FontSize="11.5"
+                        Background="{DynamicResource TaSurface}" BorderBrush="{DynamicResource TaBorder}" Foreground="{DynamicResource TaText}" Cursor="Hand" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="{local:Loc db.hdr}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TaText}" />
+                <TextBlock Text="{local:Loc db.sub}" FontSize="11.5" Foreground="{DynamicResource TaTextMuted}" Margin="0,2,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- STATUS BAR -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource TaSurface}" BorderBrush="{DynamicResource TaBorder}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,8,0,0">
+            <DockPanel>
+                <TextBlock x:Name="StatusText" Text="{local:Loc db.status.ready}" FontSize="11.5" Foreground="{DynamicResource TaTextMuted}" VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{local:Loc db.status.hint}" FontSize="11" Foreground="{DynamicResource TaTextMuted}" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+
+        <!-- 4 UNIFIED TABS -->
+        <TabControl x:Name="MainTabs" Background="{DynamicResource TaSurface}" BorderBrush="{DynamicResource TaBorder}">
+
+            <!-- TAB 1: UNIFIED MATERIALS -->
+            <TabItem Header="{local:Loc db.tab.materials}">
+                <DockPanel Margin="10">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBlock Text="{local:Loc db.desc.materials}" FontSize="11.5" Foreground="{DynamicResource TaTextMuted}" Margin="0,0,0,6" />
+                        <WrapPanel>
+                            <Button Content="{local:Loc db.btn.add_mat}" Click="MatAdd_Click" Padding="10,4" Margin="0,0,6,4" FontWeight="SemiBold"
+                                    Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}" Foreground="{DynamicResource TaAccentText}" />
+                            <Button Content="▲" Click="MatUp_Click" Padding="9,4" Margin="0,0,4,4" />
+                            <Button Content="▼" Click="MatDown_Click" Padding="9,4" Margin="0,0,6,4" />
+                            <Button Content="{local:Loc cat.btn.del}" Click="MatDelete_Click" Padding="10,4" Margin="0,0,6,4" />
+                            <Button Content="{local:Loc db.btn.dedupe}" Click="MatDedupe_Click" Padding="10,4" Margin="0,0,6,4" />
+                            <Button Content="{local:Loc cat.btn.reset}" Click="MatReset_Click" Padding="10,4" Margin="0,0,10,4" />
+                            <Button Content="{local:Loc db.btn.save}" Click="MatSave_Click" Padding="14,4" Margin="0,0,0,4" FontWeight="Bold"
+                                    Background="#2563EB" Foreground="White" BorderThickness="0" Cursor="Hand" />
+                        </WrapPanel>
+                    </StackPanel>
+                    <DataGrid x:Name="MaterialsGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+                              SelectionMode="Single" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{local:Loc cat.col.name}" Width="2*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTextColumn Header="{local:Loc db.col.density}" Width="115" Binding="{Binding DensityKgM3, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTextColumn Header="K-Factor" Width="85" Binding="{Binding KFactor, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTextColumn Header="R/V" Width="75" Binding="{Binding RvCoeff, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTextColumn Header="{local:Loc db.col.def_t}" Width="105" Binding="{Binding DefaultThicknessMm, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTextColumn Header="{local:Loc db.col.flange}" Width="105" Binding="{Binding FlangeAllowanceMm, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridCheckBoxColumn Header="{local:Loc db.col.is_metal}" Width="80" Binding="{Binding IsMetal, UpdateSourceTrigger=PropertyChanged}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- TAB 2: UNIFIED ROLLED PROFILES & TUBES -->
+            <TabItem Header="{local:Loc db.tab.profiles}">
+                <DockPanel Margin="10">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBlock Text="{local:Loc db.desc.profiles}" FontSize="11.5" Foreground="{DynamicResource TaTextMuted}" Margin="0,0,0,6" />
+                        <WrapPanel VerticalAlignment="Center">
+                            <Button Content="{local:Loc db.btn.add_prof}" Click="ProfAdd_Click" Padding="10,4" Margin="0,0,6,4" FontWeight="SemiBold"
+                                    Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}" Foreground="{DynamicResource TaAccentText}" />
+                            <Button Content="▲" Click="ProfUp_Click" Padding="9,4" Margin="0,0,4,4" />
+                            <Button Content="▼" Click="ProfDown_Click" Padding="9,4" Margin="0,0,6,4" />
+                            <Button Content="{local:Loc cat.btn.del}" Click="ProfDelete_Click" Padding="10,4" Margin="0,0,6,4" />
+                            <Button Content="{local:Loc db.btn.dedupe}" Click="ProfDedupe_Click" Padding="10,4" Margin="0,0,6,4" />
+                            <Button Content="{local:Loc cat.btn.reset}" Click="ProfReset_Click" Padding="10,4" Margin="0,0,10,4" />
+                            <Button Content="{local:Loc db.btn.save}" Click="ProfSave_Click" Padding="14,4" Margin="0,0,14,4" FontWeight="Bold"
+                                    Background="#2563EB" Foreground="White" BorderThickness="0" Cursor="Hand" />
+                            <TextBlock Text="{local:Loc db.lbl.role_filter}" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource TaTextMuted}" Margin="0,0,6,4" />
+                            <ComboBox x:Name="ProfileRoleFilterCombo" Width="190" FontSize="11.5" Margin="0,0,0,4" SelectedIndex="0"
+                                      SelectionChanged="ProfileRoleFilterCombo_Changed">
+                                <ComboBoxItem Content="{local:Loc db.role.all}" Tag="All" />
+                                <ComboBoxItem Content="{local:Loc db.role.universal}" Tag="Universal" />
+                                <ComboBoxItem Content="{local:Loc db.role.gate_frame}" Tag="GateFrame" />
+                                <ComboBoxItem Content="{local:Loc db.role.gate_post}" Tag="GatePost" />
+                                <ComboBoxItem Content="{local:Loc db.role.stringer}" Tag="StairsStringer" />
+                                <ComboBoxItem Content="{local:Loc db.role.tread}" Tag="StairsTread" />
+                                <ComboBoxItem Content="{local:Loc db.role.handrail}" Tag="RailHandrail" />
+                                <ComboBoxItem Content="{local:Loc db.role.rail_post}" Tag="RailPost" />
+                            </ComboBox>
+                        </WrapPanel>
+                    </StackPanel>
+                    <DataGrid x:Name="ProfilesGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+                              SelectionMode="Single" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{local:Loc cat.col.name}" Width="2*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridComboBoxColumn x:Name="ProfileRoleCol" Header="{local:Loc db.col.role}" Width="145"
+                                                    SelectedItemBinding="{Binding Role, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTextColumn Header="W (mm)" Width="85" Binding="{Binding WidthMm, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTextColumn Header="H (mm)" Width="85" Binding="{Binding HeightMm, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTextColumn Header="t (mm)" Width="80" Binding="{Binding ThicknessMm, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTextColumn Header="{local:Loc db.col.mass_unit}" Width="130" Binding="{Binding MassPerUnit, UpdateSourceTrigger=PropertyChanged}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- TAB 3: PRESS BRAKE TOOLING (DIES + PUNCHES + PRESSES) -->
+            <TabItem Header="{local:Loc db.tab.bending}">
+                <DockPanel Margin="10">
+                    <!-- Fast switcher (no nested TabControl bubbling!) -->
+                    <Border DockPanel.Dock="Top" Background="{DynamicResource TaSurfaceAlt}" BorderBrush="{DynamicResource TaBorder}" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,0,8">
+                        <DockPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <RadioButton x:Name="SubDiesRadio" GroupName="BendToolSub" Content="{local:Loc db.tab.dies}" IsChecked="True"
+                                             FontSize="12.5" FontWeight="SemiBold" Margin="0,0,16,0" Checked="BendSub_Changed" />
+                                <RadioButton x:Name="SubPunchesRadio" GroupName="BendToolSub" Content="{local:Loc db.tab.punches}"
+                                             FontSize="12.5" FontWeight="SemiBold" Margin="0,0,16,0" Checked="BendSub_Changed" />
+                                <RadioButton x:Name="SubPressesRadio" GroupName="BendToolSub" Content="{local:Loc db.tab.presses}"
+                                             FontSize="12.5" FontWeight="SemiBold" Checked="BendSub_Changed" />
+                            </StackPanel>
+                            <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Content="{local:Loc db.btn.save}" Click="ToolingSave_Click"
+                                    Padding="14,4" FontWeight="Bold" Background="#2563EB" Foreground="White" BorderThickness="0" Cursor="Hand" />
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Sub-panel A: Dies -->
+                    <DockPanel x:Name="DiesPanel" Visibility="Visible">
+                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <Button Content="{local:Loc db.btn.add_die}" Click="DieAdd_Click" Padding="10,4" Margin="0,0,6,0" FontWeight="SemiBold"
+                                    Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}" Foreground="{DynamicResource TaAccentText}" />
+                            <Button Content="{local:Loc cat.btn.del}" Click="DieDelete_Click" Padding="10,4" Margin="0,0,6,0" />
+                            <Button Content="{local:Loc cat.btn.reset}" Click="DiesReset_Click" Padding="10,4" />
+                        </WrapPanel>
+                        <DataGrid x:Name="DiesGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+                                  SelectionMode="Single" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="V (mm)" Width="70" Binding="{Binding V, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="Ri (mm)" Width="72" Binding="{Binding Ri, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="B_min" Width="70" Binding="{Binding Bmin, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.angle}" Width="70" Binding="{Binding DieAngleDeg, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="H (mm)" Width="70" Binding="{Binding DieHeightMm, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="W (mm)" Width="70" Binding="{Binding DieWidthMm, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.max_tm}" Width="82" Binding="{Binding MaxTonnagePerMeter, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.model}" Width="140" Binding="{Binding ModelName, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.tonnage_map}" Width="*" Binding="{Binding TonnageMapText, UpdateSourceTrigger=PropertyChanged}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+
+                    <!-- Sub-panel B: Punches -->
+                    <DockPanel x:Name="PunchesPanel" Visibility="Collapsed">
+                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <Button Content="{local:Loc db.btn.add_punch}" Click="PunchAdd_Click" Padding="10,4" Margin="0,0,6,0" FontWeight="SemiBold"
+                                    Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}" Foreground="{DynamicResource TaAccentText}" />
+                            <Button Content="{local:Loc cat.btn.del}" Click="PunchDelete_Click" Padding="10,4" Margin="0,0,6,0" />
+                            <Button Content="{local:Loc cat.btn.reset}" Click="PunchesReset_Click" Padding="10,4" />
+                        </WrapPanel>
+                        <DataGrid x:Name="PunchesGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+                                  SelectionMode="Single" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="{local:Loc cat.col.name}" Width="1.6*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridComboBoxColumn x:Name="PunchKindCol" Header="{local:Loc db.col.kind}" Width="115"
+                                                        SelectedItemBinding="{Binding Kind, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="R (mm)" Width="70" Binding="{Binding TipRadiusMm, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.angle}" Width="70" Binding="{Binding TipAngleDeg, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="H (mm)" Width="72" Binding="{Binding HeightMm, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="W (mm)" Width="72" Binding="{Binding BodyWidthMm, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.neck_d}" Width="84" Binding="{Binding NeckDepthMm, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.neck_h}" Width="84" Binding="{Binding NeckHeightMm, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.offset_x}" Width="80" Binding="{Binding TipOffsetXMm, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.max_tm}" Width="82" Binding="{Binding MaxTonnagePerMeter, UpdateSourceTrigger=PropertyChanged}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+
+                    <!-- Sub-panel C: Press Brakes -->
+                    <DockPanel x:Name="PressesPanel" Visibility="Collapsed">
+                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <Button Content="{local:Loc db.btn.add_press}" Click="PressAdd_Click" Padding="10,4" Margin="0,0,6,0" FontWeight="SemiBold"
+                                    Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}" Foreground="{DynamicResource TaAccentText}" />
+                            <Button Content="{local:Loc cat.btn.del}" Click="PressDelete_Click" Padding="10,4" Margin="0,0,6,0" />
+                            <Button Content="{local:Loc cat.btn.reset}" Click="PressesReset_Click" Padding="10,4" />
+                        </WrapPanel>
+                        <DataGrid x:Name="PressesGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+                                  SelectionMode="Single" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="{local:Loc cat.col.name}" Width="1.5*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.cnc}" Width="1.3*" Binding="{Binding ControllerName, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.force_t}" Width="90" Binding="{Binding MaxForceTons, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.max_len}" Width="100" Binding="{Binding MaxBendLengthMm, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.daylight}" Width="95" Binding="{Binding DaylightMm, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.beam_h}" Width="88" Binding="{Binding UpperBeamHeightMm, UpdateSourceTrigger=PropertyChanged}" />
+                                <DataGridTextColumn Header="{local:Loc db.col.beam_d}" Width="88" Binding="{Binding UpperBeamDepthMm, UpdateSourceTrigger=PropertyChanged}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </DockPanel>
+            </TabItem>
+
+            <!-- TAB 4: SPECIALIZED REFERENCE CATALOGS & PRESETS -->
+            <TabItem Header="{local:Loc db.tab.refs}">
+                <Grid Margin="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="265" MinWidth="220" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left list of 5 specialized items -->
+                    <Border Grid.Column="0" Background="{DynamicResource TaSurfaceAlt}" BorderBrush="{DynamicResource TaBorder}" BorderThickness="1" CornerRadius="6" Padding="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{local:Loc db.lbl.select_cat}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource TaTextMuted}" Margin="4,2,4,6" />
+                            <ListBox x:Name="RefListBox" BorderThickness="0" Background="Transparent" SelectionChanged="RefListBox_SelectionChanged">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="2,4">
+                                            <Border DockPanel.Dock="Right" Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}" BorderThickness="1" CornerRadius="10" Padding="6,1" Margin="6,0,0,0">
+                                                <TextBlock Text="{Binding Count}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TaAccentText}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Title}" FontSize="12" Foreground="{DynamicResource TaText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Right dynamic editor: Catalog Grid OR Print Presets Grid OR SW Presets Grid -->
+                    <Grid Grid.Column="2">
+                        <!-- Generic specialized catalog (Cutouts / Bearings / Labor Ops) -->
+                        <DockPanel x:Name="RefCatalogPanel" Visibility="Visible">
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button Content="{local:Loc cat.btn.add}" Click="CatAdd_Click" Padding="10,4" Margin="0,0,6,4" FontWeight="SemiBold"
+                                        Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}" Foreground="{DynamicResource TaAccentText}" />
+                                <Button Content="▲" Click="CatUp_Click" Padding="9,4" Margin="0,0,4,4" />
+                                <Button Content="▼" Click="CatDown_Click" Padding="9,4" Margin="0,0,6,4" />
+                                <Button Content="{local:Loc cat.btn.del}" Click="CatDelete_Click" Padding="10,4" Margin="0,0,6,4" />
+                                <Button Content="{local:Loc cat.btn.reset}" Click="CatReset_Click" Padding="10,4" Margin="0,0,10,4" />
+                                <Button Content="{local:Loc db.btn.save}" Click="CatSave_Click" Padding="14,4" Margin="0,0,0,4" FontWeight="Bold"
+                                        Background="#2563EB" Foreground="White" BorderThickness="0" Cursor="Hand" />
+                            </WrapPanel>
+                            <DataGrid x:Name="CatalogGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+                                      SelectionMode="Single" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{local:Loc cat.col.name}" Width="2*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridTextColumn x:Name="CatVal1Col" Width="105" Binding="{Binding Value1, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridTextColumn x:Name="CatVal2Col" Width="105" Binding="{Binding Value2, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridTextColumn x:Name="CatVal3Col" Width="105" Binding="{Binding Value3, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridTextColumn x:Name="CatTextCol" Width="2*" Binding="{Binding TextValue, UpdateSourceTrigger=PropertyChanged}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+
+                        <!-- Print Presets -->
+                        <DockPanel x:Name="RefPrintPresetsPanel" Visibility="Collapsed">
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button Content="{local:Loc cat.btn.add}" Click="PrintPresetAdd_Click" Padding="10,4" Margin="0,0,6,4" FontWeight="SemiBold"
+                                        Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}" Foreground="{DynamicResource TaAccentText}" />
+                                <Button Content="{local:Loc cat.btn.del}" Click="PrintPresetDel_Click" Padding="10,4" Margin="0,0,6,4" />
+                                <Button Content="{local:Loc cat.btn.reset}" Click="PrintPresetReset_Click" Padding="10,4" Margin="0,0,10,4" />
+                                <Button Content="{local:Loc db.btn.save}" Click="PrintPresetSave_Click" Padding="14,4" Margin="0,0,0,4" FontWeight="Bold"
+                                        Background="#2563EB" Foreground="White" BorderThickness="0" Cursor="Hand" />
+                            </WrapPanel>
+                            <DataGrid x:Name="PrintPresetsGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+                                      SelectionMode="Single" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{local:Loc cat.col.name}" Width="1.2*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridTextColumn Header="{local:Loc swp.lbl.printer}" Width="1.6*" Binding="{Binding PrinterName, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridTextColumn Header="{local:Loc swmacro.export.format}" Width="80" Binding="{Binding PaperSize, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridTextColumn Header="{local:Loc swp.lbl.orient}" Width="105" Binding="{Binding Orientation, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridTextColumn Header="{local:Loc swp.lbl.copies}" Width="70" Binding="{Binding Copies, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridCheckBoxColumn Header="{local:Loc swp.chk.fit}" Width="90" Binding="{Binding ScaleToFit, UpdateSourceTrigger=PropertyChanged}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+
+                        <!-- SolidWorks Property Presets -->
+                        <DockPanel x:Name="RefSwPresetsPanel" Visibility="Collapsed">
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button Content="{local:Loc cat.btn.del}" Click="SwPresetDel_Click" Padding="10,4" Margin="0,0,6,4" />
+                                <Button Content="{local:Loc cat.btn.reset}" Click="SwPresetReset_Click" Padding="10,4" Margin="0,0,10,4" />
+                                <Button Content="{local:Loc db.btn.open_macros}" Click="OpenMacros_Click" Padding="10,4" Margin="0,0,0,4" FontWeight="SemiBold"
+                                        Background="{DynamicResource TaAccentSoft}" BorderBrush="{DynamicResource TaAccentBorder}" Foreground="{DynamicResource TaAccentText}" />
+                            </WrapPanel>
+                            <DataGrid x:Name="SwPresetsGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                      SelectionMode="Single" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{local:Loc cat.col.name}" Width="1.4*" Binding="{Binding Name}" />
+                                    <DataGridTextColumn Header="{local:Loc db.col.rules_cnt}" Width="90" Binding="{Binding RulesCount}" />
+                                    <DataGridTextColumn Header="{local:Loc db.col.rules_summary}" Width="2.5*" Binding="{Binding Summary}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

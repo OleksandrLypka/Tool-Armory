@@ -12,11 +12,16 @@ namespace ToolArmory
     public partial class SolidWorksDoctorWindow : Window
     {
         private List<SwTemplateAuditRow> _templateRows = new();
+        private SldmatScanResult _lastSldmatScan;
 
         public SolidWorksDoctorWindow()
         {
             InitializeComponent();
-            Loaded += (_, _) => RefreshStartupDiagnostics();
+            Loaded += (_, _) =>
+            {
+                RefreshStartupDiagnostics();
+                PopulateDetectedSldmatFiles();
+            };
         }
 
         // ═══════════════════════════════════════════════════════════════
@@ -253,6 +258,143 @@ namespace ToolArmory
                 FlatLogBox.AppendText(Environment.NewLine + Environment.NewLine);
             FlatLogBox.AppendText(line);
             FlatLogBox.ScrollToEnd();
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        //  TAB 3: SOLIDWORKS MATERIAL DATABASE (.SLDMAT) CLEANER
+        // ═══════════════════════════════════════════════════════════════
+
+        private void PopulateDetectedSldmatFiles()
+        {
+            if (SldmatFileCombo == null) return;
+            var found = SolidWorksSldmatCleaner.DiscoverInstalledSldmatFiles();
+            SldmatFileCombo.ItemsSource = found;
+            if (found.Count > 0 && string.IsNullOrWhiteSpace(SldmatFileCombo.Text))
+                SldmatFileCombo.SelectedIndex = 0;
+        }
+
+        private void BrowseSldmat_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new OpenFileDialog
+            {
+                Title = Loc.T("sldmat.btn.browse"),
+                Filter = "SolidWorks Material Database (*.sldmat)|*.sldmat|XML (*.xml)|*.xml|All (*.*)|*.*"
+            };
+            string cur = SldmatFileCombo?.Text?.Trim();
+            if (!string.IsNullOrWhiteSpace(cur) && File.Exists(cur))
+                dlg.InitialDirectory = Path.GetDirectoryName(cur);
+
+            if (dlg.ShowDialog(this) == true)
+            {
+                SldmatFileCombo.Text = dlg.FileName;
+                RunSldmatScan();
+            }
+        }
+
+        private void ScanSldmat_Click(object sender, RoutedEventArgs e) => RunSldmatScan();
+
+        private void RunSldmatScan()
+        {
+            string path = SldmatFileCombo?.Text?.Trim() ?? "";
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            {
+                MessageBox.Show(this, Loc.T("sldmat.err.no_file"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                bool crossCat = SldmatCrossCatCheck?.IsChecked == true;
+                bool fuzzy = SldmatFuzzyCheck?.IsChecked == true;
+                _lastSldmatScan = SolidWorksSldmatCleaner.ScanFile(path, crossCat, fuzzy);
+                SldmatGrid.ItemsSource = _lastSldmatScan.Rows;
+
+                int marked = _lastSldmatScan.Rows.Count(r => r.DeleteChecked);
+                SldmatStatusText.Text = Loc.T("sldmat.status.scanned",
+                    _lastSldmatScan.TotalMaterials,
+                    _lastSldmatScan.DuplicateGroupsCount,
+                    marked,
+                    _lastSldmatScan.EmptyCategoriesCount);
+            }
+            catch (Exception ex)
+            {
+                SldmatStatusText.Text = ex.Message;
+                MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void SldmatSelectDups_Click(object sender, RoutedEventArgs e)
+        {
+            if (_lastSldmatScan == null) return;
+            foreach (var r in _lastSldmatScan.Rows)
+                r.DeleteChecked = !r.IsRecommendedKeep;
+        }
+
+        private void SldmatUnselectAll_Click(object sender, RoutedEventArgs e)
+        {
+            if (_lastSldmatScan == null) return;
+            foreach (var r in _lastSldmatScan.Rows)
+                r.DeleteChecked = false;
+        }
+
+        private void SldmatCleanInPlace_Click(object sender, RoutedEventArgs e)
+        {
+            if (_lastSldmatScan == null)
+            {
+                RunSldmatScan();
+                if (_lastSldmatScan == null) return;
+            }
+            ExecuteSldmatSave(_lastSldmatScan.FilePath);
+        }
+
+        private void SldmatSaveCopy_Click(object sender, RoutedEventArgs e)
+        {
+            if (_lastSldmatScan == null)
+            {
+                RunSldmatScan();
+                if (_lastSldmatScan == null) return;
+            }
+            var dlg = new SaveFileDialog
+            {
+                Title = Loc.T("sldmat.btn.save_copy"),
+                Filter = "SolidWorks Material Database (*.sldmat)|*.sldmat",
+                FileName = Path.GetFileNameWithoutExtension(_lastSldmatScan.FilePath) + "_clean.sldmat",
+                InitialDirectory = Path.GetDirectoryName(_lastSldmatScan.FilePath)
+            };
+            if (dlg.ShowDialog(this) == true)
+                ExecuteSldmatSave(dlg.FileName);
+        }
+
+        private void ExecuteSldmatSave(string targetPath)
+        {
+            bool remEmpty = SldmatRemoveEmptyCatCheck?.IsChecked == true;
+            int selectedCnt = _lastSldmatScan.Rows.Count(r => r.DeleteChecked);
+            if (selectedCnt == 0 && (!remEmpty || _lastSldmatScan.EmptyCategoriesCount == 0))
+            {
+                MessageBox.Show(this, Loc.T("sldmat.status.nothing"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (MessageBox.Show(this, Loc.T("sldmat.confirm.clean", selectedCnt, Path.GetFileName(targetPath)),
+                    Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+
+            try
+            {
+                var (remMats, remCats, bak) = SolidWorksSldmatCleaner.ApplyCleanup(_lastSldmatScan, targetPath, remEmpty);
+                string bakInfo = string.IsNullOrEmpty(bak) ? "—" : Path.GetFileName(bak);
+                string msg = Loc.T("sldmat.status.done", remMats, remCats, bakInfo);
+                SldmatStatusText.Text = msg;
+                MessageBox.Show(this, msg, Title, MessageBoxButton.OK, MessageBoxImage.Information);
+
+                // Re-scan target file so the grid shows updated state immediately
+                SldmatFileCombo.Text = targetPath;
+                RunSldmatScan();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
     }
 }

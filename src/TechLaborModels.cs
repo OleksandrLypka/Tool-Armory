@@ -46,7 +46,23 @@ namespace ToolArmory
             Loc.T("cs.x0359")
         };
 
-        public static LaborOperationInfo[] Operations => new LaborOperationInfo[] {
+        public static LaborOperationInfo[] Operations
+        {
+            get
+            {
+                var entries = EditableCatalogStore.GetItems(EditableCatalogStore.LaborOperations);
+                if (entries.Count == 0) return GetBuiltInOperations();
+                return entries.Select(e => new LaborOperationInfo
+                {
+                    Name = e.Name,
+                    BaseTimeMin = Math.Max(0.1, e.Value1),
+                    AuxTimeMin = Math.Max(0.0, e.Value2),
+                    DefaultMachineGroup = Math.Clamp((int)Math.Round(e.Value3), 0, Math.Max(0, MachineGroups.Length - 1))
+                }).ToArray();
+            }
+        }
+
+        public static LaborOperationInfo[] GetBuiltInOperations() => new LaborOperationInfo[] {
             new() { Name = Loc.T("cs.x1104"), DefaultMachineGroup = 0, BaseTimeMin = 2.4, AuxTimeMin = 1.2 },
             new() { Name = Loc.T("cs.x1099"), DefaultMachineGroup = 0, BaseTimeMin = 3.1, AuxTimeMin = 1.4 },
             new() { Name = Loc.T("cs.x1100"), DefaultMachineGroup = 0, BaseTimeMin = 4.2, AuxTimeMin = 1.6 },
