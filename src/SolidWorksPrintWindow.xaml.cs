@@ -58,7 +58,13 @@ namespace ToolArmory
             ApplyFolderGrouping();
             ApplyQueueFilter();
             UpdateMissingFilesAlert();
-            _queue.CollectionChanged += (_, _) => UpdateFilterCount();
+            QueueHelper.TrackSelectionChanges(_queue, nameof(PrintJobItem.IsEnabled), () =>
+            {
+                UpdateFilterCount();
+                UpdatePdfTargetPreview();
+            });
+            UpdateFilterCount();
+            UpdatePdfTargetPreview();
             _undo = UndoRedoManager.Attach(this, CaptureQueueSnapshot, RestoreQueueSnapshot);
 
             Closing += (_, _) => SaveQueue();
@@ -156,6 +162,12 @@ namespace ToolArmory
         {
             var s = SettingsStore.Load();
             PdfOutputFolderBox.Text = s.PrintPdfOutputFolder ?? "";
+            int pdfMode = s.PrintPdfOutputMode;
+            if (!s.HasConfiguredPdfMode && !string.IsNullOrWhiteSpace(s.PrintPdfOutputFolder))
+                pdfMode = 2; // Keep existing custom folder for upgraded users
+            PdfOutputModeCombo.SelectedIndex = Math.Clamp(pdfMode, 0, 2);
+            PreservePdfSubfoldersCheck.IsChecked = s.PrintPdfPreserveSubfolders;
+            UpdatePdfTargetPreview();
             int mode = s.PrintFolderFileMode;
             if (mode == 0 && !s.PrintIncludePdfInFolder) mode = 1;
             FolderFileModeCombo.SelectedIndex = Math.Clamp(mode, 0, 4);
@@ -208,9 +220,14 @@ namespace ToolArmory
             bool incPdf = folderMode != 1;
             string excludeMask = ExcludeMaskBox?.Text?.Trim() ?? "";
             bool incSub = IncludeSubfoldersCheck?.IsChecked == true;
+            int pdfMode = Math.Clamp(PdfOutputModeCombo?.SelectedIndex ?? 0, 0, 2);
+            bool pdfPreserveSub = PreservePdfSubfoldersCheck?.IsChecked == true;
             SettingsStore.Update(s =>
             {
                 s.PrintPdfOutputFolder = pdfDir;
+                s.PrintPdfOutputMode = pdfMode;
+                s.PrintPdfPreserveSubfolders = pdfPreserveSub;
+                s.HasConfiguredPdfMode = true;
                 s.PrintIncludePdfInFolder = incPdf;
                 s.PrintFolderFileMode = folderMode;
                 s.PrintExcludeMask = excludeMask;
@@ -390,7 +407,8 @@ namespace ToolArmory
             if (FilterCountText == null) return;
             var view = CollectionViewSource.GetDefaultView(_queue);
             int shown = view?.Cast<object>().Count() ?? _queue.Count;
-            FilterCountText.Text = Loc.T("q.shown", shown, _queue.Count);
+            int selected = _queue.Count(x => x.IsEnabled);
+            FilterCountText.Text = Loc.T("q.shown_selected", shown, _queue.Count, selected);
         }
 
         private List<PrintJobItem> GetVisibleQueueItems()
@@ -726,7 +744,64 @@ namespace ToolArmory
             if (dlg.ShowDialog(this) == true)
             {
                 PdfOutputFolderBox.Text = dlg.FolderName;
+                PdfOutputModeCombo.SelectedIndex = 2;
+                UpdatePdfTargetPreview();
                 SaveQueue();
+            }
+        }
+
+        private void PdfOptions_Changed(object sender, RoutedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            UpdatePdfTargetPreview();
+            SaveQueue();
+        }
+
+        private void PdfFolderText_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            UpdatePdfTargetPreview();
+        }
+
+        private void UpdatePdfTargetPreview()
+        {
+            if (PdfOutputModeCombo == null || CustomPdfFolderGrid == null || PreservePdfSubfoldersCheck == null || PdfTargetPreviewText == null)
+                return;
+
+            int mode = Math.Clamp(PdfOutputModeCombo.SelectedIndex, 0, 2);
+            CustomPdfFolderGrid.Visibility = mode == 2 ? Visibility.Visible : Visibility.Collapsed;
+            PreservePdfSubfoldersCheck.Visibility = mode == 1 ? Visibility.Collapsed : Visibility.Visible;
+
+            if (mode == 1)
+            {
+                PdfTargetPreviewText.Text = Loc.T("swp.pdf.preview.nextto");
+            }
+            else
+            {
+                string effective = SolidWorksPrintPipeline.ResolveEffectivePdfFolder(_queue, PdfOutputFolderBox?.Text, mode);
+                PdfTargetPreviewText.Text = string.IsNullOrWhiteSpace(effective)
+                    ? Loc.T("swp.pdf.preview.auto")
+                    : $"→ {effective}";
+            }
+        }
+
+        private void OpenPdfFolder_Click(object sender, RoutedEventArgs e)
+        {
+            int mode = Math.Clamp(PdfOutputModeCombo?.SelectedIndex ?? 0, 0, 2);
+            string target = SolidWorksPrintPipeline.ResolveEffectivePdfFolder(_queue, PdfOutputFolderBox?.Text, mode);
+            if (!string.IsNullOrWhiteSpace(target) && !Directory.Exists(target))
+            {
+                string parent = Path.GetDirectoryName(target);
+                if (!string.IsNullOrWhiteSpace(parent) && Directory.Exists(parent))
+                    target = parent;
+            }
+            if (!string.IsNullOrWhiteSpace(target) && Directory.Exists(target))
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = target,
+                    UseShellExecute = true
+                });
             }
         }
 
@@ -978,6 +1053,8 @@ namespace ToolArmory
 
             bool launchSw = LaunchSwCheck.IsChecked == true;
             string pdfFolder = PdfOutputFolderBox.Text?.Trim() ?? "";
+            int pdfMode = Math.Clamp(PdfOutputModeCombo?.SelectedIndex ?? 0, 0, 2);
+            bool pdfPreserveSub = PreservePdfSubfoldersCheck?.IsChecked == true;
             SaveQueue();
 
             List<PrintJobItem> list;
@@ -1003,21 +1080,29 @@ namespace ToolArmory
                 list = _queue.ToList();
             }
 
+            int enabledCount = list.Count(x => x.IsEnabled);
+            if (enabledCount == 0)
+            {
+                MessageBox.Show(this, Loc.T("swmacro.err.noqueue"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
             _cts = new CancellationTokenSource();
             SetBusy(true, forcePdf ? Loc.T("cs.x0525") : Loc.T("cs.x0526"));
-            PrintProgress.Maximum = list.Count;
+            PrintProgress.Maximum = Math.Max(1, enabledCount);
             PrintProgress.Value = 0;
 
             var progress = new Progress<PrintProgressInfo>(p =>
             {
-                PrintProgress.Value = p.Current;
+                PrintProgress.Maximum = Math.Max(1, p.Total);
+                PrintProgress.Value = Math.Min(p.Current, PrintProgress.Maximum);
                 StatusText.Text = p.Message;
             });
 
             try
             {
                 var summary = await Task.Run(() =>
-                    SolidWorksPrintPipeline.PrintAll(list, launchSw, progress, _cts.Token, pdfFolder));
+                    SolidWorksPrintPipeline.PrintAll(list, launchSw, progress, _cts.Token, pdfFolder, pdfMode, pdfPreserveSub));
 
                 if (forcePdf)
                 {
@@ -1027,6 +1112,9 @@ namespace ToolArmory
                         _queue[i].Details = list[i].Details;
                     }
                 }
+
+                if (!summary.Cancelled)
+                    PrintProgress.Value = PrintProgress.Maximum;
 
                 StatusText.Text = summary.Cancelled
                     ? Loc.T("cs.x0555", summary.Printed)

@@ -260,6 +260,9 @@ namespace ToolArmory
         public List<PrintPreset> PrintPresets { get; set; } = new();
         public string PrintLastFolder { get; set; } = "";
         public string PrintPdfOutputFolder { get; set; } = "";
+        public int PrintPdfOutputMode { get; set; } = 0; // 0: Subfolder \PDF, 1: Next to drawing, 2: Custom folder
+        public bool PrintPdfPreserveSubfolders { get; set; } = true;
+        public bool HasConfiguredPdfMode { get; set; } = false;
         public bool PrintIncludePdfInFolder { get; set; } = true;
         public int PrintFolderFileMode { get; set; } = 0; // 0: All, 1: SLDDRW only, 2: PDF only, 3: Dedup PDF, 4: Dedup SLDDRW
         public string PrintExcludeMask { get; set; } = "";
@@ -356,6 +359,7 @@ namespace ToolArmory
 
         // SolidWorks batch Save As Previous Version state
         public int MacroPrevVerMode { get; set; } = 0;
+        public int MacroPrevVerFolderMode { get; set; } = 0; // 0: Auto subfolder \SW_<year>, 1: Custom folder
         public string MacroPrevVerFolder { get; set; } = "";
         public string MacroPrevVerPrefix { get; set; } = "";
         public string MacroPrevVerSuffix { get; set; } = "";
@@ -363,6 +367,7 @@ namespace ToolArmory
         public bool MacroPrevVerIncludeToolbox { get; set; } = false;
         public bool MacroPrevVerPreserveSub { get; set; } = true;
         public bool MacroPrevVerSkipExisting { get; set; } = true;
+        public bool MacroQueueIncludeSubfolders { get; set; } = true;
 
         // Stairs & Railing configurator persisted state
         public double StairsHeightMm { get; set; } = 2800.0;

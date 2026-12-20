@@ -35,6 +35,15 @@ namespace ToolArmory
             Title = Loc.T("win.cleaner.title");
             AssembliesList.ItemsSource = _assemblies;
             UnusedGrid.ItemsSource = _unused;
+            QueueHelper.TrackSelectionChanges(_unused, nameof(UnusedSwFileItem.IsSelected), UpdateSelectionCount);
+            UpdateSelectionCount();
+        }
+
+        private void UpdateSelectionCount()
+        {
+            if (SelectionCountText == null) return;
+            int selected = _unused.Count(x => x.IsSelected);
+            SelectionCountText.Text = Loc.T("q.selected_only", selected, _unused.Count);
         }
 
         private void AddAssembly_Click(object sender, RoutedEventArgs e)

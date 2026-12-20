@@ -62,7 +62,9 @@
                             Padding="12,6" Margin="0,0,8,4" FontWeight="SemiBold"
                             Background="#DC2626" Foreground="White" BorderBrush="#B91C1C" />
                     <Button Content="{local:Loc swp.btn.en_all}" Click="SelectAll_Click" Padding="8,6" Margin="0,0,6,4" />
-                    <Button Content="{local:Loc swp.btn.dis_all}" Click="DeselectAll_Click" Padding="8,6" Margin="0,0,0,4" />
+                    <Button Content="{local:Loc swp.btn.dis_all}" Click="DeselectAll_Click" Padding="8,6" Margin="0,0,12,4" />
+                    <TextBlock x:Name="SelectionCountText" VerticalAlignment="Center" FontSize="11.5"
+                               FontWeight="SemiBold" Foreground="{DynamicResource TaTextSecondary}" Margin="0,0,0,4" />
                 </WrapPanel>
 
                 <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,8,0,0" Foreground="#475569" FontSize="12" TextWrapping="Wrap"

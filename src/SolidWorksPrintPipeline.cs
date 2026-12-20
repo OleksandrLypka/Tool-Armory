@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Printing;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -275,10 +276,16 @@ namespace ToolArmory
             bool launchIfNotRunning,
             IProgress<PrintProgressInfo> progress,
             CancellationToken ct,
-            string pdfOutputFolder = "")
+            string pdfOutputFolder = "",
+            int pdfOutputMode = 0,
+            bool preservePdfSubfolders = true)
         {
             var summary = new PrintPipelineSummary { Total = items.Count };
             if (items.Count == 0) return summary;
+
+            string commonRoot = ComputeCommonRootFolder(items.Where(x => x.IsEnabled));
+            int enabledTotal = items.Count(x => x.IsEnabled);
+            int processedEnabled = 0;
 
             object swApp = null;
             string origTitle = "";
@@ -312,13 +319,14 @@ namespace ToolArmory
                     bool isPdfExport = item.PrinterName.Equals(PdfExportPrinterName, StringComparison.OrdinalIgnoreCase);
                     bool isInputPdf = item.FilePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
 
+                    processedEnabled++;
                     progress?.Report(new PrintProgressInfo
                     {
-                        Current = i + 1,
-                        Total = items.Count,
+                        Current = processedEnabled,
+                        Total = Math.Max(1, enabledTotal),
                         Message = isPdfExport
-                            ? Loc.T("cs.x0497", i + 1, items.Count, item.FileName)
-                            : Loc.T("cs.x0486", i + 1, items.Count, item.FileName, item.PrinterName)
+                            ? Loc.T("cs.x0497", processedEnabled, enabledTotal, item.FileName)
+                            : Loc.T("cs.x0486", processedEnabled, enabledTotal, item.FileName, item.PrinterName)
                     });
 
                     // Ready PDF files are printed directly without launching SolidWorks
@@ -328,7 +336,7 @@ namespace ToolArmory
                         {
                             if (isPdfExport)
                             {
-                                string dest = BuildPdfPath(item.FilePath, pdfOutputFolder);
+                                string dest = BuildPdfPath(item.FilePath, pdfOutputFolder, pdfOutputMode, preservePdfSubfolders, commonRoot);
                                 if (!string.Equals(Path.GetFullPath(item.FilePath), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
                                 {
                                     File.Copy(item.FilePath, dest, overwrite: true);
@@ -439,7 +447,7 @@ namespace ToolArmory
 
                         if (isPdfExport)
                         {
-                            string pdfPath = BuildPdfPath(item.FilePath, pdfOutputFolder);
+                            string pdfPath = BuildPdfPath(item.FilePath, pdfOutputFolder, pdfOutputMode, preservePdfSubfolders, commonRoot);
                             ExportDrawingToPdf(swApp, doc, ext, pdfPath);
                             item.StatusText = Loc.T("cs.x1458");
                             item.Details = pdfPath;
@@ -448,7 +456,7 @@ namespace ToolArmory
                         else
                         {
                             string printToFile = item.PrinterName.Contains("Print to PDF", StringComparison.OrdinalIgnoreCase)
-                                ? BuildPdfPath(item.FilePath, pdfOutputFolder)
+                                ? BuildPdfPath(item.FilePath, pdfOutputFolder, pdfOutputMode, preservePdfSubfolders, commonRoot)
                                 : "";
 
                             PrintDocument(doc, ext, item.Copies, item.PrinterName, printToFile);
@@ -459,8 +467,9 @@ namespace ToolArmory
                     }
                     catch (Exception ex)
                     {
+                        var realEx = ex is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
                         item.StatusText = Loc.T("cs.x1474");
-                        item.Details = ex.Message;
+                        item.Details = realEx.Message;
                         summary.Errors++;
                     }
                     finally
@@ -483,15 +492,100 @@ namespace ToolArmory
             return summary;
         }
 
-        private static string BuildPdfPath(string drawingPath, string pdfOutputFolder)
+        /// <summary>
+        /// Computes the deepest common parent directory across all queued items.
+        /// </summary>
+        public static string ComputeCommonRootFolder(IEnumerable<PrintJobItem> items)
+        {
+            var dirs = items?
+                .Select(i => string.IsNullOrWhiteSpace(i?.FilePath) ? "" : Path.GetDirectoryName(i.FilePath))
+                .Where(d => !string.IsNullOrWhiteSpace(d))
+                .Select(d => Path.GetFullPath(d).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (dirs == null || dirs.Count == 0) return "";
+            if (dirs.Count == 1) return dirs[0];
+
+            string[] firstParts = dirs[0].Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            int commonLen = firstParts.Length;
+
+            for (int i = 1; i < dirs.Count; i++)
+            {
+                string[] parts = dirs[i].Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                commonLen = Math.Min(commonLen, parts.Length);
+                for (int k = 0; k < commonLen; k++)
+                {
+                    if (!string.Equals(firstParts[k], parts[k], StringComparison.OrdinalIgnoreCase))
+                    {
+                        commonLen = k;
+                        break;
+                    }
+                }
+                if (commonLen == 0) return "";
+            }
+
+            string joined = string.Join(Path.DirectorySeparatorChar.ToString(), firstParts.Take(commonLen));
+            if (joined.Length == 2 && joined[1] == ':')
+                joined += Path.DirectorySeparatorChar;
+            return joined;
+        }
+
+        public static string ResolveEffectivePdfFolder(IEnumerable<PrintJobItem> items, string customFolder, int pdfOutputMode)
+        {
+            string commonRoot = ComputeCommonRootFolder(items);
+            if (pdfOutputMode == 2 && !string.IsNullOrWhiteSpace(customFolder))
+                return customFolder.Trim();
+            if (pdfOutputMode == 0 && !string.IsNullOrWhiteSpace(commonRoot))
+                return Path.Combine(commonRoot, "PDF");
+            return commonRoot;
+        }
+
+        private static string BuildPdfPath(
+            string drawingPath,
+            string pdfOutputFolder,
+            int pdfOutputMode = 0,
+            bool preservePdfSubfolders = true,
+            string commonRoot = "")
         {
             string baseName = Path.GetFileNameWithoutExtension(drawingPath) + ".pdf";
-            if (!string.IsNullOrWhiteSpace(pdfOutputFolder))
+            string srcDir = Path.GetDirectoryName(drawingPath) ?? "";
+
+            // Mode 1: Save directly next to each drawing
+            if (pdfOutputMode == 1)
+                return Path.ChangeExtension(drawingPath, ".pdf");
+
+            // Mode 2: Custom folder; Mode 0: Subfolder \PDF under common root (or next to drawing if no root)
+            string targetBaseDir;
+            if (pdfOutputMode == 2)
             {
-                Directory.CreateDirectory(pdfOutputFolder);
-                return Path.Combine(pdfOutputFolder, baseName);
+                if (string.IsNullOrWhiteSpace(pdfOutputFolder))
+                    return Path.ChangeExtension(drawingPath, ".pdf");
+                targetBaseDir = pdfOutputFolder.Trim();
             }
-            return Path.ChangeExtension(drawingPath, ".pdf");
+            else
+            {
+                string rootForSub = !string.IsNullOrWhiteSpace(commonRoot) ? commonRoot : srcDir;
+                targetBaseDir = string.IsNullOrWhiteSpace(rootForSub) ? "" : Path.Combine(rootForSub, "PDF");
+            }
+
+            if (string.IsNullOrWhiteSpace(targetBaseDir))
+                return Path.ChangeExtension(drawingPath, ".pdf");
+
+            string finalDir = targetBaseDir;
+            if (preservePdfSubfolders && !string.IsNullOrWhiteSpace(commonRoot) && !string.IsNullOrWhiteSpace(srcDir))
+            {
+                try
+                {
+                    string rel = Path.GetRelativePath(commonRoot, srcDir);
+                    if (!string.IsNullOrWhiteSpace(rel) && rel != "." && !rel.StartsWith("..", StringComparison.Ordinal))
+                        finalDir = Path.Combine(targetBaseDir, rel);
+                }
+                catch { }
+            }
+
+            Directory.CreateDirectory(finalDir);
+            return Path.Combine(finalDir, baseName);
         }
 
         private static int[] GetSheetPageArray(object doc)
@@ -542,46 +636,106 @@ namespace ToolArmory
 
         private static void ExportDrawingToPdf(object swApp, object doc, object ext, string pdfPath)
         {
+            string outDir = Path.GetDirectoryName(pdfPath);
+            if (!string.IsNullOrEmpty(outDir))
+                Directory.CreateDirectory(outDir);
+
+            // Prepare IExportPdfData: export all sheets silently without opening PDF viewer after save
             object exportPdfData = null;
-            try { exportPdfData = ComCall(swApp, "GetExportFileData", 1); } catch { }
-
-            // SaveAs3(Name, Version=0, Options=1(Silent), ExportData, AdvancedSaveAsOptions=null, ref Errors, ref Warnings)
             try
             {
-                object[] args = { pdfPath, 0, 1, exportPdfData, null, 0, 0 };
-                var pmod = new ParameterModifier(7);
-                pmod[5] = true;
-                pmod[6] = true;
-                object res = ext.GetType().InvokeMember("SaveAs3", BindingFlags.InvokeMethod, null, ext, args, new[] { pmod }, null, null);
-                if (res != null && Convert.ToBoolean(res))
-                    return;
-                int err = args[5] != null ? Convert.ToInt32(args[5]) : 0;
-                if (err != 0)
-                    throw new InvalidOperationException(Loc.T("cs.x0194", err));
+                exportPdfData = ComCall(swApp, "GetExportFileData", 1); // swExportPdfData = 1
+                if (exportPdfData != null)
+                {
+                    try { ComCall(exportPdfData, "SetSheets", 1, null); } catch { } // swExportData_ExportAllSheets = 1
+                    try { ComSetProp(exportPdfData, "ViewPdfAfterSaving", false); } catch { }
+                }
             }
-            catch (MissingMethodException) { }
+            catch { exportPdfData = null; }
 
-            // Fallback: SaveAs2(Name, Version=0, Options=1, ExportData, ReadOnly=false, ref Errors, ref Warnings)
+            Exception lastEx = null;
+            int lastErr = 0;
+
+            // Attempt 1: IModelDocExtension.SaveAs3 with DispatchWrapper(exportPdfData) + DispatchWrapper(null)
+            // SolidWorks 2024-2026 requires explicit VT_DISPATCH wrappers; raw C# null sends VT_EMPTY and throws DISP_E_TYPEMISMATCH.
+            if (exportPdfData != null)
+            {
+                if (TryInvokeSaveAs3(ext, pdfPath, exportPdfData, out int err1, out Exception ex1))
+                    return;
+                lastErr = err1;
+                lastEx = ex1;
+            }
+
+            // Attempt 2: IModelDocExtension.SaveAs3 with null ExportData (uses SolidWorks built-in PDF settings)
+            if (TryInvokeSaveAs3(ext, pdfPath, null, out int err2, out Exception ex2))
+                return;
+            if (err2 != 0) lastErr = err2;
+            if (ex2 != null) lastEx = ex2;
+
+            // Attempt 3: IModelDocExtension.SaveAs2 with DispatchWrapper(exportPdfData)
             try
             {
-                object[] args = { pdfPath, 0, 1, exportPdfData, false, 0, 0 };
+                object[] args = { pdfPath, 0, 1, new DispatchWrapper(exportPdfData), false, 0, 0 };
                 var pmod = new ParameterModifier(7);
                 pmod[5] = true;
                 pmod[6] = true;
                 object res = ext.GetType().InvokeMember("SaveAs2", BindingFlags.InvokeMethod, null, ext, args, new[] { pmod }, null, null);
                 if (res != null && Convert.ToBoolean(res))
                     return;
+                int err = args[5] != null ? Convert.ToInt32(args[5]) : 0;
+                if (err != 0) lastErr = err;
             }
-            catch (MissingMethodException) { }
+            catch (Exception ex)
+            {
+                lastEx = ex is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
+            }
 
-            // Fallback: IModelDoc2.SaveAs4
-            object[] args4 = { pdfPath, 0, 1, 0, 0 };
-            var pmod4 = new ParameterModifier(5);
-            pmod4[3] = true;
-            pmod4[4] = true;
-            object res4 = doc.GetType().InvokeMember("SaveAs4", BindingFlags.InvokeMethod, null, doc, args4, new[] { pmod4 }, null, null);
-            if (res4 == null || !Convert.ToBoolean(res4))
-                throw new InvalidOperationException(Loc.T("cs.x0703"));
+            // Attempt 4: IModelDoc2.SaveAs4 (zero IDispatch params, universal fallback across all SW versions)
+            try
+            {
+                object[] args4 = { pdfPath, 0, 1, 0, 0 };
+                var pmod4 = new ParameterModifier(5);
+                pmod4[3] = true;
+                pmod4[4] = true;
+                object res4 = doc.GetType().InvokeMember("SaveAs4", BindingFlags.InvokeMethod, null, doc, args4, new[] { pmod4 }, null, null);
+                if (res4 != null && Convert.ToBoolean(res4))
+                    return;
+                int err4 = args4[3] != null ? Convert.ToInt32(args4[3]) : 0;
+                if (err4 != 0) lastErr = err4;
+            }
+            catch (Exception ex)
+            {
+                lastEx = ex is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
+            }
+
+            if (lastErr != 0)
+                throw new InvalidOperationException(Loc.T("cs.x0194", lastErr));
+            if (lastEx != null)
+                throw new InvalidOperationException(Loc.T("cs.x0703") + " (" + lastEx.Message + ")", lastEx);
+            throw new InvalidOperationException(Loc.T("cs.x0703"));
+        }
+
+        private static bool TryInvokeSaveAs3(object ext, string pdfPath, object exportPdfData, out int errCode, out Exception error)
+        {
+            errCode = 0;
+            error = null;
+            try
+            {
+                object[] args = { pdfPath, 0, 1, new DispatchWrapper(exportPdfData), new DispatchWrapper(null), 0, 0 };
+                var pmod = new ParameterModifier(7);
+                pmod[5] = true;
+                pmod[6] = true;
+                object res = ext.GetType().InvokeMember("SaveAs3", BindingFlags.InvokeMethod, null, ext, args, new[] { pmod }, null, null);
+                if (res != null && Convert.ToBoolean(res))
+                    return true;
+                errCode = args[5] != null ? Convert.ToInt32(args[5]) : 0;
+                return false;
+            }
+            catch (Exception ex)
+            {
+                error = ex is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
+                return false;
+            }
         }
 
         /// <summary>

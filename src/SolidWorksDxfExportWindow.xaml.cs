@@ -32,7 +32,8 @@ namespace ToolArmory
             LoadSavedState();
             ApplyFolderGrouping();
             ApplyQueueFilter();
-            _items.CollectionChanged += (_, _) => UpdateFilterCount();
+            QueueHelper.TrackSelectionChanges(_items, nameof(DxfExportItem.IsSelected), UpdateFilterCount);
+            UpdateFilterCount();
             UpdateModeVisibility();
             RefreshMacroPreview();
             _undo = UndoRedoManager.Attach(this, CaptureQueueSnapshot, RestoreQueueSnapshot);
@@ -394,7 +395,8 @@ namespace ToolArmory
             if (FilterCountText == null) return;
             var view = CollectionViewSource.GetDefaultView(_items);
             int shown = view?.Cast<object>().Count() ?? _items.Count;
-            FilterCountText.Text = Loc.T("q.shown", shown, _items.Count);
+            int selected = _items.Count(x => x.IsSelected);
+            FilterCountText.Text = Loc.T("q.shown_selected", shown, _items.Count, selected);
         }
 
         private List<DxfExportItem> GetVisibleItems()

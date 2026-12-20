@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -19,6 +21,63 @@ namespace ToolArmory
     /// </summary>
     internal static class QueueHelper
     {
+        /// <summary>
+        /// Subscribes to collection additions/removals and item PropertyChanged events for a specific selection property,
+        /// invoking <paramref name="onChanged"/> whenever the selected count or total item count changes.
+        /// </summary>
+        public static void TrackSelectionChanges<T>(
+            ObservableCollection<T> collection,
+            string selectionPropertyName,
+            Action onChanged) where T : INotifyPropertyChanged
+        {
+            if (collection == null || onChanged == null) return;
+
+            var tracked = new HashSet<T>();
+            PropertyChangedEventHandler itemHandler = (_, args) =>
+            {
+                if (string.IsNullOrEmpty(args.PropertyName) ||
+                    string.Equals(args.PropertyName, selectionPropertyName, StringComparison.Ordinal))
+                {
+                    onChanged();
+                }
+            };
+
+            void Attach(T item)
+            {
+                if (item != null && tracked.Add(item))
+                    item.PropertyChanged += itemHandler;
+            }
+
+            void Detach(T item)
+            {
+                if (item != null && tracked.Remove(item))
+                    item.PropertyChanged -= itemHandler;
+            }
+
+            foreach (var item in collection)
+                Attach(item);
+
+            collection.CollectionChanged += (_, e) =>
+            {
+                if (e.Action == NotifyCollectionChangedAction.Reset)
+                {
+                    foreach (var old in tracked.ToList())
+                        old.PropertyChanged -= itemHandler;
+                    tracked.Clear();
+                    foreach (var item in collection)
+                        Attach(item);
+                }
+                else
+                {
+                    if (e.OldItems != null)
+                        foreach (T old in e.OldItems) Detach(old);
+                    if (e.NewItems != null)
+                        foreach (T added in e.NewItems) Attach(added);
+                }
+                onChanged();
+            };
+        }
+
         public static bool MoveFolderGroup<T>(
             ObservableCollection<T> collection,
             Func<T, string> getFolder,

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Windows.Media.Imaging;
 
 namespace ToolArmory
 {
@@ -208,6 +209,7 @@ namespace ToolArmory
         public string FilePath { get; set; } = "";
         public string FolderPath { get; set; } = "";
         public string DocTypeLabel { get; set; } = "";
+        public BitmapSource FileIcon => SolidWorksThumbnailHelper.GetFileIcon(FilePath);
 
         public string Status
         {

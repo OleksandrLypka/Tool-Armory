@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using Microsoft.Win32;
 
@@ -67,6 +68,13 @@ namespace ToolArmory
             PropertyRulesGrid.ItemsSource = _propertyRules;
             ExtMacroParamsGrid.ItemsSource = _extMacroParams;
             QueueGrid.ItemsSource = _queue;
+            QueueHelper.TrackSelectionChanges(_queue, nameof(MacroQueueItem.IsSelected), () =>
+            {
+                UpdateQueueSelectionCount();
+                UpdatePrevVerTargetPreview();
+            });
+            ApplyFolderGrouping();
+            ApplyQueueFilter();
 
             // Default starter rule and quick buttons from SW property dictionary (UK / EN / PL)
             var swDict = SwPropertyDictionary.Current;
@@ -160,6 +168,7 @@ namespace ToolArmory
             PropCreateMissingCheck.IsChecked = s.MacroPropCreateMissing;
 
             SelectPrevVerModeCombo(s.MacroPrevVerMode);
+            PrevVerFolderModeCombo.SelectedIndex = Math.Clamp(s.MacroPrevVerFolderMode, 0, 1);
             if (!string.IsNullOrWhiteSpace(s.MacroPrevVerFolder))
                 PrevVerFolderBox.Text = s.MacroPrevVerFolder;
             PrevVerPrefixBox.Text = s.MacroPrevVerPrefix ?? "";
@@ -168,6 +177,8 @@ namespace ToolArmory
             PrevVerToolboxCheck.IsChecked = s.MacroPrevVerIncludeToolbox;
             PrevVerPreserveSubCheck.IsChecked = s.MacroPrevVerPreserveSub;
             PrevVerSkipExistingCheck.IsChecked = s.MacroPrevVerSkipExisting;
+            QueueSubfoldersCheck.IsChecked = s.MacroQueueIncludeSubfolders;
+            UpdatePrevVerTargetPreview();
         }
 
         private void SelectPrevVerModeCombo(int modeOrYear)
@@ -229,6 +240,7 @@ namespace ToolArmory
                 s.MacroPropCreateMissing = PropCreateMissingCheck.IsChecked == true;
 
                 s.MacroPrevVerMode = ReadPrevVerModeCombo();
+                s.MacroPrevVerFolderMode = Math.Clamp(PrevVerFolderModeCombo?.SelectedIndex ?? 0, 0, 1);
                 s.MacroPrevVerFolder = PrevVerFolderBox.Text?.Trim() ?? "";
                 s.MacroPrevVerPrefix = PrevVerPrefixBox.Text ?? "";
                 s.MacroPrevVerSuffix = PrevVerSuffixBox.Text ?? "";
@@ -236,6 +248,7 @@ namespace ToolArmory
                 s.MacroPrevVerIncludeToolbox = PrevVerToolboxCheck.IsChecked == true;
                 s.MacroPrevVerPreserveSub = PrevVerPreserveSubCheck.IsChecked == true;
                 s.MacroPrevVerSkipExisting = PrevVerSkipExistingCheck.IsChecked == true;
+                s.MacroQueueIncludeSubfolders = QueueSubfoldersCheck?.IsChecked == true;
             });
         }
 
@@ -752,7 +765,7 @@ namespace ToolArmory
             var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".sldprt", ".sldasm", ".slddrw", ".prtdot", ".asmdot", ".drwdot" };
             var enumOpts = new EnumerationOptions
             {
-                RecurseSubdirectories = true,
+                RecurseSubdirectories = QueueSubfoldersCheck?.IsChecked != false,
                 IgnoreInaccessible = true,
                 AttributesToSkip = FileAttributes.ReparsePoint
             };
@@ -842,12 +855,102 @@ namespace ToolArmory
 
         private void SelectAllQueue_Click(object sender, RoutedEventArgs e)
         {
-            foreach (var item in _queue) item.IsSelected = true;
+            foreach (var item in GetVisibleQueueItems()) item.IsSelected = true;
         }
 
         private void SelectNoneQueue_Click(object sender, RoutedEventArgs e)
         {
-            foreach (var item in _queue) item.IsSelected = false;
+            foreach (var item in GetVisibleQueueItems()) item.IsSelected = false;
+        }
+
+        private List<MacroQueueItem> GetVisibleQueueItems()
+        {
+            var view = CollectionViewSource.GetDefaultView(_queue);
+            return view != null ? view.OfType<MacroQueueItem>().ToList() : _queue.ToList();
+        }
+
+        private void GroupByFolderCheck_Changed(object sender, RoutedEventArgs e) => ApplyFolderGrouping();
+
+        private void ApplyFolderGrouping()
+        {
+            var view = CollectionViewSource.GetDefaultView(_queue);
+            if (view == null) return;
+            view.GroupDescriptions.Clear();
+            if (GroupByFolderCheck?.IsChecked == true)
+                view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(MacroQueueItem.FolderPath)));
+        }
+
+        private void CollapseAllFolders_Click(object sender, RoutedEventArgs e) =>
+            QueueHelper.SetAllFolderGroupsExpanded(QueueGrid, false);
+
+        private void ExpandAllFolders_Click(object sender, RoutedEventArgs e) =>
+            QueueHelper.SetAllFolderGroupsExpanded(QueueGrid, true);
+
+        private void FolderEnable_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.Tag is string folder)
+                QueueHelper.SetFolderEnabled(_queue, x => x.FolderPath, (x, v) => x.IsSelected = v, folder, true);
+        }
+
+        private void FolderDisable_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.Tag is string folder)
+                QueueHelper.SetFolderEnabled(_queue, x => x.FolderPath, (x, v) => x.IsSelected = v, folder, false);
+        }
+
+        private void FolderRemove_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn || btn.Tag is not string folder) return;
+            var toRemove = _queue.Where(x => string.Equals(x.FolderPath, folder, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (toRemove.Count == 0) return;
+            if (!QueueHelper.ConfirmDelete(this, Loc.T("cs.x0393", folder, toRemove.Count))) return;
+            foreach (var item in toRemove) _queue.Remove(item);
+            ReindexQueue();
+        }
+
+        private void QueueFilter_Changed(object sender, EventArgs e)
+        {
+            if (IsLoaded) ApplyQueueFilter();
+        }
+
+        private void ClearQueueFilter_Click(object sender, RoutedEventArgs e)
+        {
+            if (QueueSearchBox != null) QueueSearchBox.Text = "";
+            if (QueueTypeFilterCombo != null) QueueTypeFilterCombo.SelectedIndex = 0;
+            ApplyQueueFilter();
+        }
+
+        private void ApplyQueueFilter()
+        {
+            var view = CollectionViewSource.GetDefaultView(_queue);
+            if (view == null) return;
+
+            string query = QueueSearchBox?.Text?.Trim() ?? "";
+            int flt = QueueTypeFilterCombo?.SelectedIndex ?? 0;
+
+            if (string.IsNullOrEmpty(query) && flt == 0)
+            {
+                view.Filter = null;
+            }
+            else
+            {
+                view.Filter = obj =>
+                {
+                    if (obj is not MacroQueueItem item) return false;
+                    if (!QueueHelper.MatchesSearch(query, item.FileName, item.FolderPath, item.DocTypeLabel, item.Status))
+                        return false;
+
+                    return flt switch
+                    {
+                        1 => item.FilePath.EndsWith(".sldprt", StringComparison.OrdinalIgnoreCase) || item.FilePath.EndsWith(".prtdot", StringComparison.OrdinalIgnoreCase),
+                        2 => item.FilePath.EndsWith(".sldasm", StringComparison.OrdinalIgnoreCase) || item.FilePath.EndsWith(".asmdot", StringComparison.OrdinalIgnoreCase),
+                        3 => item.FilePath.EndsWith(".slddrw", StringComparison.OrdinalIgnoreCase) || item.FilePath.EndsWith(".drwdot", StringComparison.OrdinalIgnoreCase),
+                        4 => item.IsSelected,
+                        _ => true
+                    };
+                };
+            }
+            UpdateQueueSelectionCount();
         }
 
         private void RemoveSelectedQueue_Click(object sender, RoutedEventArgs e)
@@ -886,7 +989,100 @@ namespace ToolArmory
             if (Directory.Exists(PrevVerFolderBox.Text?.Trim()))
                 dlg.InitialDirectory = PrevVerFolderBox.Text.Trim();
             if (dlg.ShowDialog(this) == true)
+            {
                 PrevVerFolderBox.Text = dlg.FolderName;
+                PrevVerFolderModeCombo.SelectedIndex = 1;
+                UpdatePrevVerTargetPreview();
+            }
+        }
+
+        private void PrevVerOptions_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (IsLoaded) UpdatePrevVerTargetPreview();
+        }
+
+        private void PrevVerFolderText_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (IsLoaded) UpdatePrevVerTargetPreview();
+        }
+
+        private string ResolvePrevVerPreviewFolder()
+        {
+            int folderMode = Math.Clamp(PrevVerFolderModeCombo?.SelectedIndex ?? 0, 0, 1);
+            if (folderMode == 1)
+                return PrevVerFolderBox?.Text?.Trim() ?? "";
+
+            int verMode = ReadPrevVerModeCombo();
+            string folderTag = verMode >= 2020 ? $"SW_{verMode}" : (verMode == 1 ? "SW_prev2" : "SW_prev1");
+
+            var selected = _queue.Where(x => x.IsSelected && !string.IsNullOrWhiteSpace(x.FilePath)).ToList();
+            if (selected.Count == 0)
+                selected = _queue.Where(x => !string.IsNullOrWhiteSpace(x.FilePath)).ToList();
+
+            string commonRoot = ComputeCommonFolder(selected.Select(x => x.FilePath));
+            return string.IsNullOrWhiteSpace(commonRoot) ? "" : Path.Combine(commonRoot, folderTag);
+        }
+
+        private static string ComputeCommonFolder(IEnumerable<string> filePaths)
+        {
+            var dirs = filePaths?
+                .Select(p => Path.GetDirectoryName(Path.GetFullPath(p)))
+                .Where(d => !string.IsNullOrWhiteSpace(d))
+                .Select(d => d.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (dirs == null || dirs.Count == 0) return "";
+            if (dirs.Count == 1) return dirs[0];
+
+            string[] first = dirs[0].Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            int commonLen = first.Length;
+            for (int i = 1; i < dirs.Count; i++)
+            {
+                string[] parts = dirs[i].Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                commonLen = Math.Min(commonLen, parts.Length);
+                for (int k = 0; k < commonLen; k++)
+                {
+                    if (!string.Equals(first[k], parts[k], StringComparison.OrdinalIgnoreCase))
+                    {
+                        commonLen = k;
+                        break;
+                    }
+                }
+                if (commonLen == 0) return "";
+            }
+            string joined = string.Join(Path.DirectorySeparatorChar.ToString(), first.Take(commonLen));
+            if (joined.Length == 2 && joined[1] == ':') joined += Path.DirectorySeparatorChar;
+            return joined;
+        }
+
+        private void UpdatePrevVerTargetPreview()
+        {
+            if (PrevVerFolderModeCombo == null || PrevVerCustomFolderGrid == null || PrevVerTargetPreviewText == null)
+                return;
+
+            int folderMode = Math.Clamp(PrevVerFolderModeCombo.SelectedIndex, 0, 1);
+            PrevVerCustomFolderGrid.Visibility = folderMode == 1 ? Visibility.Visible : Visibility.Collapsed;
+
+            string target = ResolvePrevVerPreviewFolder();
+            PrevVerTargetPreviewText.Text = string.IsNullOrWhiteSpace(target)
+                ? Loc.T("swmacro.prevver.preview_auto")
+                : $"→ {target}";
+            PrevVerTargetPreviewText.ToolTip = PrevVerTargetPreviewText.Text;
+        }
+
+        private void OpenPrevVerFolder_Click(object sender, RoutedEventArgs e)
+        {
+            string target = ResolvePrevVerPreviewFolder();
+            if (!string.IsNullOrWhiteSpace(target) && !Directory.Exists(target))
+            {
+                string parent = Path.GetDirectoryName(target);
+                if (!string.IsNullOrWhiteSpace(parent) && Directory.Exists(parent))
+                    target = parent;
+            }
+            if (!string.IsNullOrWhiteSpace(target) && Directory.Exists(target))
+            {
+                Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true });
+            }
         }
 
         private void BrowseSheetFormat_Click(object sender, RoutedEventArgs e)
@@ -1575,7 +1771,7 @@ namespace ToolArmory
                 SavePrevVersionOptions = new SavePreviousVersionOptions
                 {
                     TargetVersionMode = ReadPrevVerModeCombo(),
-                    OutputFolder = PrevVerFolderBox.Text?.Trim() ?? "",
+                    OutputFolder = (PrevVerFolderModeCombo?.SelectedIndex ?? 0) == 0 ? "" : (PrevVerFolderBox.Text?.Trim() ?? ""),
                     Prefix = PrevVerPrefixBox.Text ?? "",
                     Suffix = PrevVerSuffixBox.Text ?? "",
                     IncludeReferences = PrevVerRefsCheck.IsChecked == true,
@@ -1737,6 +1933,15 @@ namespace ToolArmory
         {
             LogBox.AppendText(line + Environment.NewLine);
             LogBox.ScrollToEnd();
+        }
+
+        private void UpdateQueueSelectionCount()
+        {
+            if (QueueSelectionCountText == null) return;
+            var view = CollectionViewSource.GetDefaultView(_queue);
+            int shown = view?.Cast<object>().Count() ?? _queue.Count;
+            int selected = _queue.Count(x => x.IsSelected);
+            QueueSelectionCountText.Text = Loc.T("q.shown_selected", shown, _queue.Count, selected);
         }
 
         #endregion
