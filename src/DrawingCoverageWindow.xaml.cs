@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 namespace ToolArmory
@@ -16,8 +17,10 @@ namespace ToolArmory
             public string DocType { get; set; }
             public string ModelName { get; set; }
             public string ModelPath { get; set; }
+            public BitmapSource ModelIcon => SolidWorksThumbnailHelper.GetFileIcon(ModelPath);
             public string DrawingName { get; set; }
             public string DrawingPath { get; set; }
+            public BitmapSource DrawingIcon => string.IsNullOrWhiteSpace(DrawingPath) ? null : SolidWorksThumbnailHelper.GetFileIcon(DrawingPath);
             public string FolderPath { get; set; }
         }
 

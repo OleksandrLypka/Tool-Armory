@@ -5,6 +5,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace ToolArmory
@@ -26,6 +27,16 @@ namespace ToolArmory
         private static EventWaitHandle _wakeEvent;
         private static bool _isShuttingDown;
         private static bool _suppressAutoShutdownOnce;
+        private static readonly Lazy<ImageSource> DefaultAppIcon = new(() =>
+        {
+            try
+            {
+                var frame = BitmapFrame.Create(new Uri("pack://application:,,,/Resources/ToolArmory.ico", UriKind.Absolute));
+                frame.Freeze();
+                return frame;
+            }
+            catch { return null; }
+        });
 
         public static TrayReminderService TrayService { get; private set; }
 
@@ -176,6 +187,9 @@ namespace ToolArmory
         {
             if (sender is not Window win) return;
             _suppressAutoShutdownOnce = false;
+
+            if (win.Icon == null && DefaultAppIcon.Value != null)
+                win.Icon = DefaultAppIcon.Value;
 
             if (win.Owner == null && win.ShowInTaskbar && !_trackedWindows.TryGetValue(win, out _))
             {

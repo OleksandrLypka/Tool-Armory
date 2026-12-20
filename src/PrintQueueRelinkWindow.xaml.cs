@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 namespace ToolArmory
@@ -23,6 +24,7 @@ namespace ToolArmory
 
             public PrintJobItem SourceItem { get; init; }
             public string OldPath => SourceItem?.FilePath ?? "";
+            public BitmapSource FileIcon => SolidWorksThumbnailHelper.GetFileIcon(OldPath);
 
             public string NewPath
             {

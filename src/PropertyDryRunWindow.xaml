@@ -36,7 +36,16 @@
                 </Style>
             </DataGrid.RowStyle>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="{local:Loc swmacro.dryrun.col.file}" Binding="{Binding FileName}" Width="180" />
+                <DataGridTemplateColumn Header="{local:Loc swmacro.dryrun.col.file}" Width="200" IsReadOnly="True">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Image Source="{Binding FileIcon}" Width="16" Height="16" Margin="0,0,5,0" />
+                                <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTextColumn Header="{local:Loc swmacro.dryrun.col.scope}" Binding="{Binding Scope}" Width="135" />
                 <DataGridTextColumn Header="{local:Loc swmacro.dryrun.col.prop}" Binding="{Binding PropertyName}" Width="135" />
                 <DataGridTextColumn Header="{local:Loc swmacro.dryrun.col.before}" Binding="{Binding BeforeValue}" Width="155" />

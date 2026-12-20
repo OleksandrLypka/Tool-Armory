@@ -53,8 +53,26 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="{local:Loc drwcheck.col.status}" Width="155" Binding="{Binding StatusLabel}" />
                 <DataGridTextColumn Header="{local:Loc swmacro.queue.col.type}" Width="55" Binding="{Binding DocType}" />
-                <DataGridTextColumn Header="{local:Loc drwcheck.col.model}" Width="240" Binding="{Binding ModelName}" />
-                <DataGridTextColumn Header="{local:Loc drwcheck.col.drawing}" Width="240" Binding="{Binding DrawingName}" />
+                <DataGridTemplateColumn Header="{local:Loc drwcheck.col.model}" Width="240" IsReadOnly="True">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Image Source="{Binding ModelIcon}" Width="16" Height="16" Margin="0,0,5,0" />
+                                <TextBlock Text="{Binding ModelName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="{local:Loc drwcheck.col.drawing}" Width="240" IsReadOnly="True">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Image Source="{Binding DrawingIcon}" Width="16" Height="16" Margin="0,0,5,0" />
+                                <TextBlock Text="{Binding DrawingName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTextColumn Header="{local:Loc swmacro.queue.col.folder}" Width="*" Binding="{Binding FolderPath}" />
             </DataGrid.Columns>
         </DataGrid>

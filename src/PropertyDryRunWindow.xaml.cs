@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace ToolArmory
 {
@@ -12,6 +13,8 @@ namespace ToolArmory
         public class DryRunRowView
         {
             public string FileName { get; set; } = "";
+            public string FilePath { get; set; } = "";
+            public BitmapSource FileIcon => SolidWorksThumbnailHelper.GetFileIcon(string.IsNullOrWhiteSpace(FilePath) ? FileName : FilePath);
             public string Scope { get; set; } = "";
             public string PropertyName { get; set; } = "";
             public string BeforeValue { get; set; } = "";
@@ -34,6 +37,7 @@ namespace ToolArmory
             _rows = list.Select(e => new DryRunRowView
             {
                 FileName = e.FileName,
+                FilePath = e.FilePath,
                 Scope = e.Scope,
                 PropertyName = e.PropertyName,
                 BeforeValue = e.BeforeValue,
